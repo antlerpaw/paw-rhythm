@@ -1,0 +1,159 @@
+// Catch and mania mechanics for Paw Rhythm.
+// Numbers studied from the osu! wiki and ppy/osu FOSS (MIT licence).
+// Original code and assets only. No branding, beatmaps, skins or music copied.
+import {clamp,sliderBallAt} from './rhythm.js';
+
+// ---- catch ---------------------------------------------------------------
+// Catcher base size 106.75, allowed catch range 0.8, scale from CS:
+// (1 - 0.7 * (CS - 5) / 5). Walk speed 0.5 px/ms, dash 1.0 px/ms.
+export function catcherScale(cs){return 1-.7*(cs-5)/5}
+export function catchWidth(cs){return 106.75*catcherScale(cs)*.8}
+export const CATCH_WALK_SPEED=.5;
+export const CATCH_DASH_SPEED=1;
+// Hyperfruit: next object unreachable even dashing, accounting for plate.
+export function hyperDashModifier(fromX,fromTime,toX,toTime,cs){
+  const dist=Math.abs(toX-fromX)-catchWidth(cs)/2;
+  if(dist<=0)return 1;
+  const dt=Math.max(1,toTime-fromTime-1000/60);
+  const velocity=dist/dt;
+  return velocity>CATCH_DASH_SPEED?velocity/CATCH_DASH_SPEED:1;
+}
+// Convert a parsed map to catch objects. Circles become fruit, sliders
+// become juice streams (fruit, large droplets at ticks and repeats, small
+// droplets along the path, fruit at the end), spinners become banana
+// showers. Native catch maps use the same object types in the file.
+export function catchObjects(map){
+  const out=[];
+  for(const o of map.objects||[]){
+    if(o.kind==='circle'||o.kind==='hold'){
+      out.push({kind:'fruit',x:o.x,time:o.time,color:o.color,newCombo:o.newCombo});
+    }else if(o.kind==='slider'){
+      out.push({kind:'fruit',x:o.x,time:o.time,color:o.color,newCombo:o.newCombo});
+      const tickTimes=new Set((o.ticks||[]).map(t=>Math.round(t.time)));
+      for(const tick of o.ticks||[])
+        out.push({kind:'droplet',large:true,x:tick.pos.x,time:tick.time,color:o.color});
+      for(const repeat of o.repeats||[]){
+        const p=sliderBallAt(o,repeat);
+        out.push({kind:'fruit',x:p.x,time:repeat,color:o.color});
+      }
+      // small droplets between ticks, sampled along the slider ball path
+      const stepMs=90;
+      for(let t=o.time+stepMs;t<o.endTime-40;t+=stepMs){
+        if([...tickTimes].some(tt=>Math.abs(tt-t)<45))continue;
+        const p=sliderBallAt(o,t);
+        out.push({kind:'droplet',large:false,x:p.x,time:t,color:o.color});
+      }
+      const end=o.endPos||sliderBallAt(o,o.endTime);
+      out.push({kind:'fruit',x:end.x,time:o.endTime,color:o.color});
+    }else if(o.kind==='spinner'){
+      // deterministic banana shower, seeded by start time
+      let seed=Math.floor(o.time)||1;
+      const rand=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+      for(let t=o.time;t<o.endTime;t+=110)
+        out.push({kind:'banana',x:40+rand()*432,time:t,color:'#ffd23f'});
+    }
+  }
+  out.sort((a,b)=>a.time-b.time);
+  // mark hyperfruit: a fruit whose next fruit or large droplet is
+  // unreachable at dash speed from this fruit position
+  const cs=map.difficulty?.cs??4;
+  const targets=out.filter(o=>o.kind==='fruit'||(o.kind==='droplet'&&o.large));
+  for(let i=0;i<targets.length-1;i++){
+    const a=targets[i],b=targets[i+1];
+    const mod=hyperDashModifier(a.x,a.time,b.x,b.time,cs);
+    if(mod>1&&a.kind==='fruit'){a.hyper=true;a.hyperModifier=mod;a.hyperTargetX=b.x}
+  }
+  return out;
+}
+export function catchJudge(obj,caught){
+  if(obj.kind==='banana')return{score:caught?1100:0,combo:0,counts:null};
+  if(obj.kind==='droplet'&&!obj.large)
+    return{score:caught?10:0,combo:0,counts:caught?'n50':'dropletMiss'};
+  if(obj.kind==='droplet'&&obj.large)
+    return{score:caught?30:0,combo:caught?1:-1,counts:caught?'n100':'nMiss'};
+  return{score:caught?300:0,combo:caught?1:-1,counts:caught?'n300':'nMiss'};
+}
+export function catchAccuracy(counts){
+  const total=counts.n300+counts.n100+counts.n50+counts.nMiss+(counts.dropletMiss||0);
+  if(!total)return 100;
+  return (counts.n300*300+counts.n100*100+counts.n50*50)/(total*300)*100;
+}
+
+// ---- mania ---------------------------------------------------------------
+// Native mania windows by OD, converted maps use the fixed convert set.
+export function maniaWindows(od,converted=false){
+  if(converted)return{perfect:16,great:od>4?34:47,good:od>4?67:77,ok:97,meh:121,miss:158};
+  return{perfect:16,great:64-3*od,good:97-3*od,ok:127-3*od,meh:151-3*od,miss:188-3*od};
+}
+export function judgeMania(errorMs,od,converted=false){
+  const w=maniaWindows(od,converted),e=Math.abs(Math.round(errorMs));
+  if(e<=w.perfect)return{label:'PERFECT',value:320,counts:'perfect'};
+  if(e<=w.great)return{label:'GREAT',value:300,counts:'great'};
+  if(e<=w.good)return{label:'GOOD',value:200,counts:'good'};
+  if(e<=w.ok)return{label:'OK',value:100,counts:'ok'};
+  if(e<=w.meh)return{label:'MEH',value:50,counts:'meh'};
+  return{label:'MISS',value:0,counts:'miss'};
+}
+// Hold note: one judgement from head error and tail release error.
+// Releasing during the body caps the judgement at MEH.
+export function judgeManiaHold(headErrorMs,tailErrorMs,od,converted=false,broke=false){
+  const w=maniaWindows(od,converted);
+  const head=Math.abs(headErrorMs),combined=head+Math.abs(tailErrorMs);
+  const tiers=[
+    ['PERFECT',320,'perfect',w.perfect*1.2,w.perfect*2.4],
+    ['GREAT',300,'great',w.great*1.1,w.great*2.2],
+    ['GOOD',200,'good',w.good,w.good*2],
+    ['OK',100,'ok',w.ok,w.ok*2],
+    ['MEH',50,'meh',w.meh,w.meh*2],
+  ];
+  for(const[label,value,counts,headMax,combinedMax]of tiers){
+    if(head<=headMax&&combined<=combinedMax){
+      if(broke&&value>50)return{label:'MEH',value:50,counts:'meh'};
+      return{label,value,counts};
+    }
+  }
+  return{label:'MISS',value:0,counts:'miss'};
+}
+export function maniaKeyCount(map,override=0){
+  if(override>0)return clamp(Math.round(override),1,10);
+  if(map.mode===3)return clamp(Math.round(map.difficulty?.cs||4),1,18);
+  return 4; // converted maps default to 4K in Paw Rhythm, see docs gaps
+}
+export function maniaColumn(x,keys){return clamp(Math.floor(x/512*keys),0,keys-1)}
+export function maniaNotes(map,override=0){
+  const keys=maniaKeyCount(map,override);
+  const notes=[];
+  for(const o of map.objects||[]){
+    if(o.kind==='spinner')continue; // spinners do not convert to mania notes
+    const hold=o.kind==='hold'||o.kind==='slider';
+    notes.push({time:o.time,endTime:hold?o.endTime:o.time,
+      column:maniaColumn(o.x,keys),hold,keys,color:o.color});
+  }
+  return notes.sort((a,b)=>a.time-b.time||a.column-b.column);
+}
+export function maniaAccuracy(counts){
+  const total=(counts.perfect||0)+(counts.great||0)+(counts.good||0)
+    +(counts.ok||0)+(counts.meh||0)+(counts.miss||0);
+  if(!total)return 100;
+  const weighted=((counts.perfect||0)+(counts.great||0))*300
+    +(counts.good||0)*200+(counts.ok||0)*100+(counts.meh||0)*50;
+  return weighted/(total*300)*100;
+}
+export const MANIA_KEY_LAYOUTS={
+  1:['Space'],2:['KeyF','KeyJ'],3:['KeyF','Space','KeyJ'],
+  4:['KeyD','KeyF','KeyJ','KeyK'],5:['KeyD','KeyF','Space','KeyJ','KeyK'],
+  6:['KeyS','KeyD','KeyF','KeyJ','KeyK','KeyL'],
+  7:['KeyS','KeyD','KeyF','Space','KeyJ','KeyK','KeyL'],
+  8:['KeyA','KeyS','KeyD','KeyF','KeyJ','KeyK','KeyL','Semicolon'],
+  9:['KeyA','KeyS','KeyD','KeyF','Space','KeyJ','KeyK','KeyL','Semicolon'],
+  10:['KeyA','KeyS','KeyD','KeyF','KeyV','KeyN','KeyJ','KeyK','KeyL','Semicolon'],
+};
+export function maniaKeys(keys){
+  return MANIA_KEY_LAYOUTS[clamp(keys,1,10)]||MANIA_KEY_LAYOUTS[4];
+}
+export const GAME_MODES=[
+  {id:'standard',label:'Standard',nativeMode:0},
+  {id:'taiko',label:'Taiko',nativeMode:1},
+  {id:'catch',label:'Catch',nativeMode:2},
+  {id:'mania',label:'Mania',nativeMode:3},
+];

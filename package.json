@@ -1,0 +1,1 @@
+{"description":"Paw Rhythm by Antler and Paw Labs - separate four mode rhythm web game, zero build step","license":"MIT","name":"paw-rhythm","private":true,"scripts":{"serve":"python3 -m http.server 8000","test":"node --test 'tests/*.test.mjs'"},"type":"module","version":"1.0.0"}

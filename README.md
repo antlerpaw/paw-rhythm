@@ -1,0 +1,83 @@
+# Paw Rhythm
+
+Paw Rhythm is a separate four mode rhythm web game by Antler & Paw Labs.
+It is not part of Snake 3D. Snake 3D only links here:
+https://antlerpaw.github.io/snake-3d/
+
+Play: https://antlerpaw.github.io/paw-rhythm/
+
+Mechanics numbers and layout structure were studied from the osu! wiki and
+the ppy/osu FOSS project under the MIT licence. All code, names and artwork
+in this repository are original. No osu! branding, assets, beatmaps, skins
+or music are copied or redistributed. Beatmaps and skins you import are
+files you downloaded yourself, played locally in your browser, never
+uploaded.
+
+## News
+
+- 2026-12-26: Paw Rhythm split out of Snake 3D as its own game and
+  repository, extracted from the standalone route in snake-3d commit
+  `a8005c9`. Catch and Mania added, so all four modes are playable:
+  Standard, Taiko, Catch and Mania. Startup animation, main menu with
+  music visualizer, song preview from imported beatmap audio, gameplay
+  music sync and original synthesized hitsounds added. Browsers block
+  audio before a tap, so music starts on the first tap or key press.
+
+## Mode catalog
+
+| Mode | Play | Judgement |
+|---|---|---|
+| Standard | Tap circles, hold sliders, circle spinners on the 512x384 playfield | 300 / 100 / 50 / Miss, hit windows 80-6*OD, 140-8*OD, 200-10*OD ms |
+| Taiko | F don, J kat, or tap left and right | GREAT / OK / MISS, windows 50-3*OD and piecewise OK |
+| Catch | Move the catcher, Shift dash at twice walk speed, red hyperfruit grants hyperdash | Fruit 300, large droplet 30 and combo, small droplet 10, banana 1100 |
+| Mania | Column keys, hold notes, release at the tail, 1K to 10K layouts, native key count from CS | PERFECT 320 / GREAT 300 / GOOD 200 / OK 100 / MEH 50 / MISS, windows by OD, fixed convert windows |
+
+Full flow: startup animation, main menu, song select, gameplay, pause,
+results. Menu and preview music plays imported beatmap audio from the
+preview point, or original synthesized Paw Rhythm music for builtin maps.
+Hitsounds are original synthesized samples for every mode.
+
+Every mode shares song select with search, difficulty carousel, beatmap
+panel with AR OD CS HP, mods EZ NF HT HR DT HD, pause, results with grade
+and counts, local scores per map, mode and mods, settings for offset,
+volume, background dim and keybinds, and editor basics with .osu export.
+
+## Import
+
+- `.osu` single difficulty, any of the four native modes. Selecting a map
+  switches to its native mode, and every map can also be played as a
+  convert in the other modes.
+- `.osz` beatmap set with difficulties and audio, played locally.
+- `.osk` skin, combo colours and slider colours applied. Skin images are
+  not rendered, see honest gaps in `docs/mechanics.md`.
+
+## Controls
+
+- Standard: mouse, touch, Z and X by default, rebindable.
+- Taiko: F don and J kat by default, rebindable, tap halves on touch.
+- Catch: Left and Right arrows or Z and X, Shift dash, drag on touch.
+- Mania: 4K is D F J K, 5K adds Space, 6K is S D F J K L, 7K adds Space,
+  tap columns on touch. Scroll speed and key count in Settings.
+
+## Develop
+
+Zero build step, plain HTML and ES modules.
+
+```sh
+npm test
+npm run serve
+```
+
+Then open http://localhost:8000/ . Deep links: `?mode=catch&play=1`,
+`?mode=mania&play=1`, `?ui=editor`, `?ui=settings`, `?results=1`.
+
+## Honest gaps
+
+See `docs/mechanics.md`. In short: no online scores, pp, ScoreV2,
+storyboard, skin images or hitsound samples, editor is basics only, taiko
+has no drum rolls or swells, catch banana placement and mania convert
+column generation are simplified, HP passive drain is approximated.
+
+## Licence
+
+MIT, see `LICENSE`. Attribution for studied mechanics in `NOTICE.md`.

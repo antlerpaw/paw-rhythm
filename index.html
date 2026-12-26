@@ -1,0 +1,383 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Paw Rhythm</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#171321;color:#fff;min-height:100dvh}
+button,input,select{font:inherit}button{min-height:48px;border:0;border-radius:999px;padding:10px 16px;background:#3b3159;color:#fff;font-weight:800;cursor:pointer}
+button.sel,button.primary{background:#ff66aa;color:#20101a}.top{display:flex;gap:8px;padding:12px;align-items:center;flex-wrap:wrap}.top input{flex:1;min-width:160px;min-height:48px;border-radius:999px;border:0;padding:0 16px}
+main{padding:0 12px 24px;max-width:1100px;margin:auto}.grid{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}}
+.card{background:#241d3d;border-radius:28px;padding:18px}.song{display:block;width:100%;text-align:left;margin:8px 0;border-radius:20px}.mods,.modes{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#play{width:112px;height:112px;border-radius:50%;font-size:20px}canvas{width:100%;aspect-ratio:4/3;background:#100d1d;border-radius:24px;touch-action:none}
+.hidden{display:none!important}.hud{display:flex;justify-content:space-between;gap:8px;font-weight:900;padding:8px 2px;flex-wrap:wrap}label{display:block;margin:12px 0}input[type=range]{width:100%}
+.small{opacity:.85;font-size:14px}.scores li{margin:6px 0}a{color:#ff9ec7}
+#startup{position:fixed;inset:0;background:radial-gradient(circle at 50% 42%,#3b2a5e,#100d1d 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10;cursor:pointer;text-align:center;padding:20px}
+.startup-ring{width:190px;height:190px;border-radius:50%;border:14px solid #ff66aa;display:flex;align-items:center;justify-content:center;font-size:74px;animation:pawpop 1.6s ease both;box-shadow:0 0 0 0 rgba(255,102,170,.55)}
+@keyframes pawpop{0%{transform:scale(.2);opacity:0;box-shadow:0 0 0 0 rgba(255,102,170,.7)}55%{transform:scale(1.12);opacity:1}75%{transform:scale(.96)}100%{transform:scale(1);box-shadow:0 0 0 90px rgba(255,102,170,0)}}
+.startup-title{font-size:clamp(38px,10vw,72px);font-weight:950;letter-spacing:2px;margin:22px 0 4px;animation:pawrise .9s .35s ease both}
+.startup-sub{opacity:.85;animation:pawrise .9s .6s ease both}
+@keyframes pawrise{from{transform:translateY(26px);opacity:0}to{transform:none;opacity:1}}
+.startup-bar{width:min(420px,80vw);height:10px;border-radius:99px;background:#332a55;margin-top:28px;overflow:hidden}
+.startup-bar i{display:block;height:100%;background:#ff66aa;animation:pawload 2.1s ease both}
+@keyframes pawload{from{width:0}to{width:100%}}
+#menu{text-align:center;padding-top:18px}
+.menu-logo{width:230px;height:230px;border-radius:50%;border:16px solid #ff66aa;margin:8px auto;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#241d3d;cursor:pointer;animation:pawpulse 1.5s ease-in-out infinite}
+@keyframes pawpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+.menu-logo b{font-size:34px}.menu-logo span{font-size:54px}
+.menu-items{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0}
+.menu-items button{min-width:128px;font-size:18px}
+#visualizer{display:flex;gap:4px;align-items:flex-end;justify-content:center;height:54px;margin:12px auto}
+#visualizer i{width:10px;background:#ff66aa;border-radius:6px 6px 0 0;height:12px;transition:height .12s}
+#nowPlaying{font-weight:800}
+</style></head><body>
+<header class="top"><input id="search" placeholder="Search title, artist, difficulty, mapper"><button id="importBtn">Import .osz/.osu/.osk</button><input id="file" type="file" accept=".osz,.osu,.osk" class="hidden"></header>
+<main>
+<section id="startup" aria-label="Paw Rhythm startup">
+<div class="startup-ring">🐾</div>
+<div class="startup-title">PAW RHYTHM</div>
+<div class="startup-sub">Antler &amp; Paw Labs · Standard · Taiko · Catch · Mania</div>
+<div class="startup-bar"><i></i></div>
+<p class="small">Tap to start with music, browsers block audio before a tap.</p>
+</section>
+<section id="menu" class="hidden">
+<div class="menu-logo" id="menuLogo" role="button" aria-label="Play"><span>🐾</span><b>PAW</b><b>RHYTHM</b></div>
+<div id="visualizer" aria-hidden="true"></div>
+<p id="nowPlaying">Now playing: Paw Rhythm original menu music</p>
+<div class="menu-items">
+<button id="menuPlay" class="primary">Play</button>
+<button id="menuEdit">Edit</button>
+<button id="menuSettings">Settings</button>
+<button id="menuImport">Import</button>
+</div>
+<p class="small">Main menu music starts after your first tap. Imported beatmap previews play in song select from the map preview point, and gameplay plays the imported audio in sync.</p>
+</section>
+<section id="select" class="grid hidden"><div class="card"><p class="small">Paw Rhythm by Antler &amp; Paw Labs. A separate rhythm game, original assets, mechanics studied from ppy/osu FOSS MIT. Snake 3D is a <a href="https://antlerpaw.github.io/snake-3d/">separate game that links here</a>.</p><h1 id="title"></h1><p id="meta"></p><p id="stats"></p>
+<div class="modes" id="modes"></div><div class="mods" id="mods"></div>
+<p><button id="selectMenuBtn">Main menu</button> <button id="previewBtn">Preview music</button></p><p><button id="play" class="primary">PLAY</button> <button id="editorBtn">Editor</button> <button id="settingsBtn">Settings</button></p>
+<h2>Local scores</h2><ol class="scores" id="scores"></ol></div>
+<div class="card"><h2>Song select</h2><div id="songs"></div><p id="status" class="small"></p>
+<p class="small">All four modes: Standard circles sliders spinners, Taiko don kat, Catch fruit droplets bananas hyperdash, Mania keys and hold notes. Imported beatmaps and skins stay on your device, nothing is uploaded.</p></div></section>
+
+<section id="game" class="hidden"><div class="hud"><span id="hp">HP 100</span><span id="modeLabel"></span><span id="score">00000000</span><span id="acc">100.00%</span><span id="combo">0x</span><span id="judge"></span></div>
+<canvas id="cv" width="512" height="384"></canvas><p><button id="pauseBtn">Pause</button> <button id="retryBtn">Retry</button> <button id="quitBtn">Song select</button></p>
+<p class="small" id="help"></p></section>
+
+<section id="results" class="card hidden"><h1 id="grade">S</h1><p id="resultText"></p><button id="againBtn" class="primary">Retry</button> <button id="backBtn">Song select</button> <button id="resultsMenuBtn">Main menu</button></section>
+
+<section id="settings" class="card hidden"><h2>Settings</h2>
+<label>Universal offset ms <input id="offset" type="number" min="-500" max="500"></label>
+<label>Volume <input id="volume" type="range" min="0" max="1" step=".01"></label>
+<label><input id="musicOn" type="checkbox"> Music and previews</label><label><input id="hitsoundsOn" type="checkbox"> Hitsounds, original synthesized samples</label><label>Background dim <input id="dim" type="range" min="0" max="1" step=".01"></label>
+<label>Mania keys <select id="maniaKeys"><option value="0">Auto from map</option><option value="4">4K</option><option value="5">5K</option><option value="6">6K</option><option value="7">7K</option></select></label>
+<label>Mania scroll speed <input id="maniaSpeed" type="range" min="8" max="40" step="1"></label>
+<label>Standard key 1 <button id="key1"></button></label><label>Standard key 2 <button id="key2"></button></label>
+<label>Taiko don <button id="donKey"></button></label><label>Taiko kat <button id="katKey"></button></label>
+<p class="small">Catch: Left/Right or Z/X move, Shift dash, drag on touch. Mania: D F J K for 4K, layouts for other key counts in the README, tap columns on touch.</p>
+<button id="settingsBack" class="primary">Done</button></section>
+
+<section id="editor" class="card hidden"><h2>Editor basics</h2><p class="small">Click the canvas to place objects at snapped time. Export creates a local .osu file for the chosen mode.</p>
+<label>Mode <select id="editorMode"><option value="0">Standard</option><option value="1">Taiko</option><option value="2">Catch</option><option value="3">Mania</option></select></label>
+<label>Tool <select id="tool"><option value="circle">Hit circle / fruit / note</option><option value="slider">Slider / stream / hold</option><option value="spinner">Spinner / bananas</option></select></label>
+<label>BPM <input id="bpm" type="number" value="120"></label><label>Time ms <input id="etime" type="number" value="1000" step="250"></label>
+<canvas id="ecv" width="512" height="384"></canvas><p id="ecount"></p><button id="undo">Undo</button> <button id="clear">Clear</button> <button id="export" class="primary">Export .osu</button> <button id="editorBack">Back</button></section>
+</main>
+<script type="module">
+import {builtinMap,parseOsu,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,parseSkinIni,accuracy,gradeFor,preemptMs,circleRadius,sliderBallAt,judgeTaiko,applyMods} from './rhythm.js';
+import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod} from './ui.js';
+import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject,taikoNotes} from './port.js';
+import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
+import {GAME_MODES,catchObjects,catchWidth,catchJudge,catchAccuracy,CATCH_WALK_SPEED,CATCH_DASH_SPEED,maniaNotes,maniaKeys,judgeMania,judgeManiaHold,maniaAccuracy,maniaWindows} from './modes.js';
+const $=id=>document.getElementById(id);
+let settings=normalizePortSettings(JSON.parse(localStorage.getItem(PORT_SETTINGS_KEY)||'{}'));
+settings.maniaKeys=settings.maniaKeys||0;settings.maniaSpeed=settings.maniaSpeed||20;
+if(settings.musicOn===undefined)settings.musicOn=true;if(settings.hitsoundsOn===undefined)settings.hitsoundsOn=true;
+const pawAudio=new PawAudio();let audioStarted=false,previewTimer=null,visualizerTimer=null;
+let maps=['Easy','Normal','Hard'].map((v,i)=>songEntry(builtinMap(v),'builtin',i));
+let selected=1,mods=new Set(),skin=null,audio=null,state=null,map=maps[1].map;
+let mode='standard',startAt=0,pausedAt=0,pauseTotal=0,lastFrame=0;
+let cursor={x:256,y:192},target={...cursor},held=false,bindTarget=null,editObjects=[];
+// custom mode state
+let notes=[],custom=null;
+try{JSON.parse(localStorage.getItem('paw-rhythm-imported')||'[]').forEach((m,i)=>maps.push(songEntry(parseOsu(m.text),'imported',i)))}catch(e){}
+function saveSettings(){localStorage.setItem(PORT_SETTINGS_KEY,JSON.stringify(settings))}
+function hit(kind){if(settings.hitsoundsOn&&audioStarted)pawAudio.hitsound(kind)}
+function stopPreview(){if(previewTimer)clearTimeout(previewTimer);previewTimer=null;
+ if(audio&&!$('game').classList.contains('hidden')===false)audio.pause()}
+function startMenuMusic(){
+ if(!settings.musicOn)return;
+ pawAudio.setVolumes(settings.volume,settings.volume);
+ if(audio&&maps[selected]?.source==='imported'){pawAudio.stopBuiltin();
+  audio.volume=settings.volume;audio.playbackRate=1;
+  audio.currentTime=previewStartMs(map)/1000;audio.play().catch(()=>{});
+  $('nowPlaying').textContent='Now playing preview: '+map.title}
+ else{audio?.pause();pawAudio.startBuiltin(map?.version||'Normal',1);
+  $('nowPlaying').textContent='Now playing: Paw Rhythm original menu music ('+(map?.version||'Normal')+')'}}
+function startPreview(){
+ if(!settings.musicOn){$('status').textContent='Music is off in Settings.';return}
+ audioStarted=true;pawAudio.ensure();pawAudio.setVolumes(settings.volume,settings.volume);
+ if(audio&&maps[selected]?.source==='imported'){pawAudio.stopBuiltin();
+  audio.volume=settings.volume;audio.playbackRate=1;
+  audio.currentTime=previewStartMs(map)/1000;
+  audio.play().then(()=>{$('status').textContent='Preview playing from '+Math.round(previewStartMs(map)/1000)+'s, imported audio stays local.'})
+   .catch(()=>{$('status').textContent='Preview blocked, tap Preview music again.'});
+  clearTimeout(previewTimer);previewTimer=setTimeout(()=>{if($('game').classList.contains('hidden'))audio.pause()},30000)}
+ else{audio?.pause();pawAudio.startBuiltin(map.version,1);
+  $('status').textContent='Preview playing: original Paw Rhythm music for '+map.version+'. Import a beatmap set for its own audio preview.'}}
+function enterMenu(){show('menu');if(audioStarted)startMenuMusic();startVisualizer()}
+function startVisualizer(){
+ const v=$('visualizer');if(!v.children.length)for(let i=0;i<24;i++)v.appendChild(document.createElement('i'));
+ clearInterval(visualizerTimer);
+ visualizerTimer=setInterval(()=>{[...v.children].forEach((bar,i)=>{
+  const on=settings.musicOn&&audioStarted;
+  bar.style.height=(on?10+Math.abs(Math.sin(Date.now()/180+i))*42:10)+'px'})},120)}
+function dismissStartup(){
+ if($('startup').classList.contains('hidden'))return;
+ audioStarted=true;pawAudio.ensure();hit('start');enterMenu()}
+function show(id){['startup','menu','select','game','results','settings','editor'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='select')renderSelect();if(id==='editor')drawEditor()}
+const HELP={standard:'Tap, click or Z/X on circles. Hold sliders, circle the spinner.',
+taiko:'F don, J kat, or tap left and right halves.',
+catch:'Left/Right or Z/X move the catcher, Shift dashes twice as fast, red hyperfruit gives hyperdash. Drag on touch.',
+mania:'Press the column keys as notes reach the line, hold long notes and release at the tail. Tap columns on touch.'};
+function renderSelect(){
+ const visible=filterSongs(maps,$('search').value);$('songs').innerHTML='';
+ visible.forEach(e=>{const i=maps.indexOf(e),b=document.createElement('button');b.className='song'+(i===selected?' sel':'');
+  b.textContent=`${e.title} [${e.version}] ★${e.stars.toFixed(2)} · ${e.length} · ${e.objects} objects · ${GAME_MODES[e.map.mode||0].label}`;
+  b.onclick=()=>{selected=i;mode=GAME_MODES[maps[i].map.mode||0].id;renderSelect();hit('select');if(audioStarted)startPreview()};b.ondblclick=()=>start();$('songs').appendChild(b)});
+ const e=maps[selected];map=e.map;$('title').textContent=e.title;$('meta').textContent=`[${e.version}] mapped by ${e.creator}`;
+ const d=map.difficulty;$('stats').textContent=`AR ${d.ar} OD ${d.od} CS ${d.cs} HP ${d.hp} · native ${GAME_MODES[map.mode||0].label} · playing ${mode}`;
+ $('modes').innerHTML='';GAME_MODES.forEach(m=>{const b=document.createElement('button');b.textContent=m.label;b.className=mode===m.id?'sel':'';b.onclick=()=>{mode=m.id;renderSelect()};$('modes').appendChild(b)});
+ $('mods').innerHTML='';RHYTHM_MODS.forEach(m=>{const b=document.createElement('button');b.textContent=m.id+' '+m.label;b.className=mods.has(m.id)?'sel':'';b.onclick=()=>{mods=toggleMod(mods,m.id);renderSelect()};$('mods').appendChild(b)});
+ const scores=JSON.parse(localStorage.getItem(PORT_SCORES_KEY)||'{}')[scoreKey(map,[...mods],mode)]||[];
+ $('scores').innerHTML=scores.map(s=>`<li>${formatScore(s.score)} · ${s.accuracy.toFixed(2)}% · ${s.grade} · ${s.maxCombo}x</li>`).join('')||'<li>No local score yet</li>'}
+function now(){return (audio&&!audio.paused&&audio.currentTime>0?audio.currentTime*1000:performance.now()-startAt-pauseTotal)+settings.offsetMs}
+function start(){
+ map=maps[selected].map;
+ state=createRhythmState(map,{mods:[...mods],skinColors:skin?.comboColors||[]});
+ const diff=applyMods(map.difficulty,[...mods]);
+ custom={score:0,combo:0,maxCombo:0,hp:100,judge:'',diff,failed:false,
+  counts:{n300:0,n100:0,n50:0,nMiss:0,dropletMiss:0,perfect:0,great:0,good:0,ok:0,meh:0,miss:0},
+  catcherX:256,catcherTarget:256,hyper:1,hyperTargetX:null,keys:new Set(),pressedAt:{}};
+ if(mode==='taiko')notes=taikoNotes(map);
+ if(mode==='catch')notes=catchObjects(map);
+ if(mode==='mania')notes=maniaNotes(map,settings.maniaKeys);
+ notes.forEach(n=>{n.done=false;n.headError=null;n.holding=false});
+ cursor={x:256,y:192};target={...cursor};pauseTotal=0;pausedAt=0;lastFrame=performance.now();
+ startAt=performance.now()+state.leadIn/state.speed;
+ clearTimeout(previewTimer);
+ if(settings.musicOn&&audio&&maps[selected]?.source==='imported'){pawAudio.stopBuiltin();audio.volume=settings.volume;audio.playbackRate=state.speed;audio.currentTime=0;audio.play().catch(()=>{})}
+ else if(settings.musicOn&&audioStarted){audio?.pause();pawAudio.setVolumes(settings.volume,settings.volume);pawAudio.startBuiltin(map.version,state.speed)}
+ $('modeLabel').textContent=GAME_MODES.find(m=>m.id===mode).label;$('help').textContent=HELP[mode];
+ show('game');requestAnimationFrame(loop)}
+function saveScore(score,acc,grade,maxCombo){
+ const all=JSON.parse(localStorage.getItem(PORT_SCORES_KEY)||'{}'),k=scoreKey(map,[...mods],mode);
+ all[k]=addLocalScore(all[k],{score,accuracy:acc,grade,maxCombo,date:Date.now()});
+ localStorage.setItem(PORT_SCORES_KEY,JSON.stringify(all))}
+function finish(){
+ let acc,grade,text,score,maxCombo;
+ if(mode==='standard'){acc=accuracy(state.counts);grade=state.failed?'F':gradeFor(state.counts);score=state.score;maxCombo=state.maxCombo;
+  text=`Standard ${map.title} [${map.version}] score ${formatScore(score)} accuracy ${acc.toFixed(2)}% max combo ${maxCombo}x counts 300 ${state.counts.n300} 100 ${state.counts.n100} 50 ${state.counts.n50} miss ${state.counts.nMiss}`}
+ else if(mode==='taiko'){const c=custom.counts,total=c.n300+c.n100+c.nMiss||1;acc=(c.n300*300+c.n100*150)/(total*300)*100;
+  grade=custom.failed?'F':acc>95?'S':acc>85?'A':acc>70?'B':'C';score=custom.score;maxCombo=custom.maxCombo;
+  text=`Taiko score ${formatScore(score)} accuracy ${acc.toFixed(2)}% max combo ${maxCombo}x GREAT ${c.n300} OK ${c.n100} MISS ${c.nMiss}`}
+ else if(mode==='catch'){const c=custom.counts;acc=catchAccuracy(c);
+  grade=custom.failed?'F':acc===100?'SS':acc>98?'S':acc>94?'A':acc>90?'B':'C';score=custom.score;maxCombo=custom.maxCombo;
+  text=`Catch score ${formatScore(score)} accuracy ${acc.toFixed(2)}% max combo ${maxCombo}x fruit ${c.n300} large droplets ${c.n100} small droplets ${c.n50} miss ${c.nMiss} droplet miss ${c.dropletMiss}`}
+ else{const c=custom.counts;acc=maniaAccuracy(c);
+  grade=custom.failed?'F':acc===100?'SS':acc>95?'S':acc>90?'A':acc>80?'B':'C';score=custom.score;maxCombo=custom.maxCombo;
+  text=`Mania score ${formatScore(score)} accuracy ${acc.toFixed(2)}% max combo ${maxCombo}x PERFECT ${c.perfect} GREAT ${c.great} GOOD ${c.good} OK ${c.ok} MEH ${c.meh} MISS ${c.miss}`}
+ pawAudio.stopBuiltin();audio?.pause();hit(grade==='F'?'miss':'finish');$('grade').textContent=grade;$('resultText').textContent=text;saveScore(score,acc,grade,maxCombo);show('results')}
+function customAward(value,comboDelta,countsKey){
+ if(countsKey)custom.counts[countsKey]++;
+ custom.score+=value;
+ if(comboDelta>0){custom.combo++;custom.maxCombo=Math.max(custom.maxCombo,custom.combo);custom.hp=Math.min(100,custom.hp+2)}
+ else if(comboDelta<0){custom.combo=0;custom.hp=Math.max(0,custom.hp-8)}
+ if(custom.hp<=0&&!custom.diff.noFail)custom.failed=true}
+function draw(){
+ const c=$('cv'),x=c.getContext('2d');x.fillStyle=`rgba(16,13,29,${settings.backgroundDim})`;x.fillRect(0,0,512,384);
+ const t=now();
+ if(mode==='taiko'){x.fillStyle='#2a2147';x.fillRect(0,150,512,90);x.strokeStyle='#fff';x.beginPath();x.arc(90,195,42,0,7);x.stroke();
+  for(const n of notes){if(n.done)continue;const px=90+(n.time-t)*.35;if(px<40||px>540)continue;
+   x.fillStyle=n.kat?'#55bbff':'#ff5544';x.beginPath();x.arc(px,195,28,0,7);x.fill()}}
+ else if(mode==='catch'){
+  const pre=preemptMs(custom.diff.ar),plateY=340,w=catchWidth(custom.diff.cs);
+  for(const n of notes){if(n.done||t<n.time-pre||t>n.time+200)continue;
+   const y=plateY-(n.time-t)/pre*plateY;
+   x.fillStyle=n.hyper?'#ff2222':n.color||'#ff66aa';
+   const r=n.kind==='banana'?16:n.kind==='droplet'?(n.large?11:6):18;
+   x.beginPath();x.arc(n.x,y,r,0,7);x.fill();
+   if(n.kind==='fruit'){x.fillStyle='#69f0ae';x.fillRect(n.x-3,y-r-8,6,8)}}
+  x.fillStyle=custom.hyper>1?'#ff4444':held?'#ffe082':'#fff';
+  x.beginPath();x.ellipse(custom.catcherX,plateY+14,w/2,14,0,0,7);x.fill();
+  x.fillStyle='#ff66aa';x.beginPath();x.arc(custom.catcherX,plateY+34,16,0,7);x.fill()}
+ else if(mode==='mania'){
+  const keys=notes[0]?.keys||4,laneW=Math.min(72,420/keys),left=(512-laneW*keys)/2,lineY=330;
+  const fallMs=24000/settings.maniaSpeed;
+  for(let i=0;i<keys;i++){x.fillStyle=custom.keys.has(i)?'#4a3a7a':'#241d3d';x.fillRect(left+i*laneW,0,laneW-2,384)}
+  x.fillStyle='#fff';x.fillRect(left,lineY,laneW*keys,3);
+  for(const n of notes){if(n.done)continue;
+   const y=lineY-(n.time-t)/fallMs*lineY;if(y<-80||y>420)continue;
+   x.fillStyle=n.color||'#ff66aa';
+   if(n.hold){const y2=lineY-(n.endTime-t)/fallMs*lineY;x.fillRect(left+n.column*laneW+4,y2,laneW-10,Math.max(14,y-y2))}
+   else x.fillRect(left+n.column*laneW+4,y-12,laneW-10,16)}
+  x.fillStyle='#fff';x.font='bold 14px system-ui';
+  maniaKeys(keys).forEach((k,i)=>x.fillText(k.replace('Key',''),left+i*laneW+laneW/2-8,368))}
+ else{
+  const pre=preemptMs(state.difficulty.ar),r=circleRadius(state.difficulty.cs);
+  for(const o of [...state.objects].reverse()){if(o.state==='done'||t<o.time-pre||t>o.endTime+300)continue;
+   const col=o.color||'#ff66aa';x.strokeStyle=col;x.fillStyle=col;x.lineWidth=5;
+   if(o.kind==='slider'){x.beginPath();o.curve.points.forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y));x.globalAlpha=.75;x.stroke();x.globalAlpha=1;
+    if(t>=o.time&&t<=o.endTime){const b=sliderBallAt(o,t);x.beginPath();x.arc(b.x,b.y,r*.8,0,7);x.stroke()}}
+   if(o.kind==='spinner'){x.beginPath();x.arc(256,192,90,0,7);x.stroke();x.fillStyle='#fff';x.fillText('SPIN '+Math.floor(o.spins)+'/'+Math.ceil(o.requiredSpins),225,192);continue}
+   if(o.kind==='hold')continue;
+   const p=o.kind==='slider'?o.curve.points[0]:o;x.beginPath();x.arc(p.x,p.y,r,0,7);x.globalAlpha=.35;x.fill();x.globalAlpha=1;x.stroke();
+   const approach=r*(1+2*Math.max(0,(o.time-t)/pre));x.beginPath();x.arc(p.x,p.y,approach,0,7);x.stroke();
+   x.fillStyle='#fff';x.font='bold 20px system-ui';x.fillText(String(o.number||1),p.x-6,p.y+7)}
+  x.fillStyle='#fff';x.beginPath();x.arc(cursor.x,cursor.y,10,0,7);x.fill()}
+ const hp=mode==='standard'?state.hp:custom.hp;
+ const score=mode==='standard'?state.score:custom.score;
+ const combo=mode==='standard'?state.combo:custom.combo;
+ const acc=mode==='standard'?accuracy(state.counts):mode==='catch'?catchAccuracy(custom.counts)
+  :mode==='mania'?maniaAccuracy(custom.counts)
+  :(()=>{const c=custom.counts,tot=c.n300+c.n100+c.nMiss;return tot?(c.n300*300+c.n100*150)/(tot*300)*100:100})();
+ $('hp').textContent='HP '+Math.round(hp);$('score').textContent=formatScore(score);
+ $('acc').textContent=acc.toFixed(2)+'%';$('combo').textContent=combo+'x';
+ $('judge').textContent=mode==='standard'?state.judge:custom.judge}
+function loop(){
+ if($('game').classList.contains('hidden')||pausedAt)return;
+ const frameNow=performance.now(),dt=Math.min(50,frameNow-lastFrame);lastFrame=frameNow;
+ const t=now();
+ if(mode==='standard'){cursor={...target};rhythmMove(state,t,cursor.x,cursor.y,held);rhythmUpdate(state,t);
+  if(state.finished||state.failed){draw();return finish()}}
+ else if(mode==='taiko'){
+  for(const n of notes)if(!n.done&&t>n.time+180){n.done=true;customAward(0,-1,'nMiss');custom.judge='MISS'}
+  if(notes.every(n=>n.done)||custom.failed){draw();return finish()}}
+ else if(mode==='catch'){
+  const dash=held||custom.keys.has('dash');
+  const speed=(dash?CATCH_DASH_SPEED:CATCH_WALK_SPEED)*custom.hyper;
+  let dir=0;if(custom.keys.has('left'))dir-=1;if(custom.keys.has('right'))dir+=1;
+  if(dir)custom.catcherX+=dir*speed*dt;
+  else{const dx=custom.catcherTarget-custom.catcherX;
+   custom.catcherX+=Math.sign(dx)*Math.min(Math.abs(dx),speed*dt)}
+  custom.catcherX=Math.max(0,Math.min(512,custom.catcherX));
+  if(custom.hyper>1&&custom.hyperTargetX!==null&&Math.abs(custom.catcherX-custom.hyperTargetX)<4)custom.hyper=1;
+  const half=catchWidth(custom.diff.cs)/2;
+  for(const n of notes){if(n.done||t<n.time)continue;n.done=true;
+   const caught=Math.abs(n.x-custom.catcherX)<=half;
+   const j=catchJudge(n,caught);customAward(j.score,j.combo,j.counts);
+   custom.judge=n.kind==='banana'?(caught?'BANANA':''):caught?'GREAT':'MISS';if(caught)hit(n.kind==='banana'?'banana':n.kind==='droplet'?'droplet':'fruit');else if(n.kind==='fruit')hit('miss');
+   if(n.hyper&&caught){custom.hyper=n.hyperModifier;custom.hyperTargetX=n.hyperTargetX}
+   else if(n.kind==='fruit')custom.hyper=1}
+  if(notes.every(n=>n.done)||custom.failed){draw();return finish()}}
+ else if(mode==='mania'){
+  const converted=map.mode!==3,w=maniaWindows(custom.diff.od,converted);
+  for(const n of notes){if(n.done)continue;
+   if(n.hold&&n.holding&&t>=n.endTime){n.done=true;
+    const j=judgeManiaHold(n.headError,0,custom.diff.od,converted,false);
+    customAward(j.value,j.value>0?1:-1,j.counts);custom.judge=j.label}
+   else if(!n.holding&&t>n.time+w.miss){n.done=true;customAward(0,-1,'miss');custom.judge='MISS'}}
+  if(notes.every(n=>n.done)||custom.failed){draw();return finish()}}
+ draw();requestAnimationFrame(loop)}
+function hitTaiko(kat){const t=now(),n=notes.find(n=>!n.done&&Math.abs(n.time-t)<220);if(!n)return;
+ const j=judgeTaiko(t-n.time,map.difficulty.od);n.done=true;
+ if(n.kat!==kat||j.label==='MISS'){customAward(0,-1,'nMiss');custom.judge='MISS';hit('miss')}
+ else{customAward(Math.round(j.great*(1+custom.combo/20)),1,j.label==='GREAT'?'n300':'n100');custom.judge=j.label;hit(kat?'kat':'don')}}
+function maniaPress(column){
+ if(mode!=='mania'||!custom||custom.keys.has(column))return;custom.keys.add(column);
+ const t=now(),converted=map.mode!==3,w=maniaWindows(custom.diff.od,converted);
+ const n=notes.find(n=>!n.done&&n.column===column&&Math.abs(n.time-t)<=w.miss);
+ if(!n)return;
+ if(n.hold){n.holding=true;n.headError=t-n.time;custom.judge='HOLD';hit('key')}
+ else{n.done=true;const j=judgeMania(t-n.time,custom.diff.od,converted);hit(j.value>0?'key':'miss');
+  customAward(j.value,j.value>0?1:-1,j.counts);custom.judge=j.label}}
+function maniaRelease(column){
+ if(mode!=='mania'||!custom)return;custom.keys.delete(column);
+ const t=now(),converted=map.mode!==3;
+ const n=notes.find(n=>!n.done&&n.hold&&n.holding&&n.column===column);
+ if(!n)return;n.done=true;n.holding=false;
+ const broke=t<n.endTime-maniaWindows(custom.diff.od,converted).meh;
+ const j=judgeManiaHold(n.headError,t-n.endTime,custom.diff.od,converted,broke);
+ customAward(j.value,j.value>0?1:-1,j.counts);custom.judge=j.label}
+function pos(e){const r=$('cv').getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*512,y:(e.clientY-r.top)/r.height*384}}
+function maniaColumnAt(px){const keys=notes[0]?.keys||4,laneW=Math.min(72,420/keys),left=(512-laneW*keys)/2;
+ return Math.max(0,Math.min(keys-1,Math.floor((px-left)/laneW)))}
+$('cv').addEventListener('pointermove',e=>{target=pos(e);if(custom)custom.catcherTarget=target.x});
+$('cv').addEventListener('pointerdown',e=>{target=pos(e);held=true;if(custom)custom.catcherTarget=target.x;
+ if(mode==='taiko')hitTaiko(e.clientX>innerWidth/2);
+ else if(mode==='mania')maniaPress(maniaColumnAt(target.x));
+ else if(mode==='standard'){const before=state.combo;const j=rhythmTap(state,now(),target.x,target.y);if(j&&j!=='MISS')hit('normal');else if(before>0&&state.combo===0)hit('combobreak')}});
+addEventListener('pointerup',e=>{held=false;if(mode==='mania'&&custom)[...custom.keys].forEach(k=>{if(typeof k==='number')maniaRelease(k)})});
+addEventListener('keydown',e=>{
+ if(bindTarget){settings[bindTarget]=e.code;bindTarget=null;saveSettings();syncSettings();return}
+ if(e.code==='Escape'&&!$('game').classList.contains('hidden'))return pause();
+ if(!custom)return;
+ if(mode==='catch'){if(e.code==='ArrowLeft'||e.code==='KeyZ')custom.keys.add('left');
+  if(e.code==='ArrowRight'||e.code==='KeyX')custom.keys.add('right');
+  if(e.code==='ShiftLeft'||e.code==='ShiftRight')custom.keys.add('dash')}
+ if(mode==='taiko'&&(e.code===settings.donKey||e.code===settings.katKey)&&!e.repeat)hitTaiko(e.code===settings.katKey);
+ if(mode==='mania'&&!e.repeat){const keys=notes[0]?.keys||4,idx=maniaKeys(keys).indexOf(e.code);if(idx>=0)maniaPress(idx)}
+ if(mode==='standard'&&state&&(e.code===settings.key1||e.code===settings.key2)&&!e.repeat){held=true;const j=rhythmTap(state,now(),cursor.x,cursor.y);if(j&&j!=='MISS')hit('normal')}});
+addEventListener('keyup',e=>{
+ if(e.code===settings.key1||e.code===settings.key2)held=false;
+ if(!custom)return;
+ if(mode==='catch'){if(e.code==='ArrowLeft'||e.code==='KeyZ')custom.keys.delete('left');
+  if(e.code==='ArrowRight'||e.code==='KeyX')custom.keys.delete('right');
+  if(e.code==='ShiftLeft'||e.code==='ShiftRight')custom.keys.delete('dash')}
+ if(mode==='mania'){const keys=notes[0]?.keys||4,idx=maniaKeys(keys).indexOf(e.code);if(idx>=0)maniaRelease(idx)}});
+function pause(){if(pausedAt){pauseTotal+=performance.now()-pausedAt;pausedAt=0;lastFrame=performance.now();if(settings.musicOn&&audio&&maps[selected]?.source==='imported')audio.play().catch(()=>{});else if(settings.musicOn&&audioStarted)pawAudio.startBuiltin(map.version,state.speed);requestAnimationFrame(loop);$('pauseBtn').textContent='Pause'}
+ else{pausedAt=performance.now();audio?.pause();pawAudio.stopBuiltin();$('pauseBtn').textContent='Resume'}}
+$('pauseBtn').onclick=pause;$('retryBtn').onclick=start;$('quitBtn').onclick=()=>{pawAudio.stopBuiltin();audio?.pause();show('select');if(audioStarted)startPreview()};
+$('againBtn').onclick=start;$('backBtn').onclick=()=>{show('select');if(audioStarted)startPreview()};
+$('play').onclick=start;$('search').oninput=renderSelect;$('importBtn').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const name=f.name.toLowerCase();
+ if(name.endsWith('.osu')){const text=await f.text(),m=parseOsu(text);maps.unshift(songEntry(m,'imported',0));selected=0;mode=GAME_MODES[m.mode||0].id}
+ else{const entries=await unzipEntries(await f.arrayBuffer());
+  if(name.endsWith('.osk')){const ini=entries.find(x=>x.name.toLowerCase().endsWith('skin.ini'));
+   skin=parseSkinIni(ini?new TextDecoder().decode(ini.data):'');$('status').textContent='Skin colors imported: '+skin.name}
+  else{const files=entries.filter(x=>x.name.toLowerCase().endsWith('.osu'));
+   files.forEach(x=>maps.unshift(songEntry(parseOsu(new TextDecoder().decode(x.data)),'imported',0)));
+   selected=0;mode=GAME_MODES[maps[0].map.mode||0].id;
+   const a=entries.find(x=>x.name.split('/').pop().toLowerCase()===(maps[0].map.audioFile||'').split(/[\\/]/).pop().toLowerCase());
+   audio=a?new Audio(URL.createObjectURL(new Blob([a.data]))):null}}
+ $('status').textContent='Imported locally, nothing uploaded.';renderSelect()}catch(err){$('status').textContent='Import failed: '+err.message}};
+function syncSettings(){$('musicOn').checked=settings.musicOn;$('hitsoundsOn').checked=settings.hitsoundsOn;$('offset').value=settings.offsetMs;$('volume').value=settings.volume;$('dim').value=settings.backgroundDim;
+ $('maniaKeys').value=String(settings.maniaKeys);$('maniaSpeed').value=settings.maniaSpeed;
+ ['key1','key2','donKey','katKey'].forEach(k=>$(k).textContent=settings[k])}
+$('settingsBtn').onclick=()=>{syncSettings();show('settings')};$('settingsBack').onclick=()=>show('select');
+$('offset').onchange=e=>{settings.offsetMs=+e.target.value;settings=normalizePortSettings(settings);saveSettings()};
+$('volume').oninput=e=>{settings.volume=+e.target.value;if(audio)audio.volume=settings.volume;pawAudio.setVolumes(settings.volume,settings.volume);saveSettings()};
+$('musicOn').onchange=e=>{settings.musicOn=e.target.checked;saveSettings();if(!settings.musicOn){pawAudio.stopBuiltin();audio?.pause()}};
+$('hitsoundsOn').onchange=e=>{settings.hitsoundsOn=e.target.checked;saveSettings()};
+$('dim').oninput=e=>{settings.backgroundDim=+e.target.value;saveSettings()};
+$('maniaKeys').onchange=e=>{settings.maniaKeys=+e.target.value;saveSettings()};
+$('maniaSpeed').oninput=e=>{settings.maniaSpeed=+e.target.value;saveSettings()};
+['key1','key2','donKey','katKey'].forEach(k=>$(k).onclick=()=>{bindTarget=k;$(k).textContent='Press key'});
+function drawEditor(){const x=$('ecv').getContext('2d');x.fillStyle='#100d1d';x.fillRect(0,0,512,384);x.strokeStyle='#443a6b';
+ for(let i=0;i<=512;i+=64){x.beginPath();x.moveTo(i,0);x.lineTo(i,384);x.stroke()}
+ for(let i=0;i<=384;i+=64){x.beginPath();x.moveTo(0,i);x.lineTo(512,i);x.stroke()}
+ editObjects.forEach((o,i)=>{x.fillStyle=o.kind==='spinner'?'#ffd23f':o.kind==='slider'?'#55bbff':'#ff66aa';
+  x.beginPath();x.arc(o.x,o.y,o.kind==='spinner'?70:28,0,7);x.fill();x.fillStyle='#fff';x.fillText(String(i+1),o.x-4,o.y+4)});
+ $('ecount').textContent=editObjects.length+' objects'}
+$('editorBtn').onclick=()=>show('editor');$('editorBack').onclick=()=>show('select');
+$('undo').onclick=()=>{editObjects.pop();drawEditor()};$('clear').onclick=()=>{editObjects=[];drawEditor()};
+$('ecv').onclick=e=>{const r=$('ecv').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*512,y=(e.clientY-r.top)/r.height*384,t=+$('etime').value;
+ editObjects.push(editorObject($('tool').value,x,y,t,t+2000));$('etime').value=t+Math.round(60000/+$('bpm').value);drawEditor()};
+$('export').onclick=()=>{const blob=new Blob([exportOsu({bpm:+$('bpm').value,objects:editObjects,mode:+$('editorMode').value})],{type:'text/plain'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='paw-rhythm-edit.osu';a.click()};
+$('startup').onclick=dismissStartup;
+addEventListener('keydown',e=>{if(!$('startup').classList.contains('hidden'))dismissStartup()});
+setTimeout(()=>{if(!$('startup').classList.contains('hidden')&&!new URLSearchParams(location.search).get('ui'))enterMenu()},2400);
+$('menuLogo').onclick=()=>{audioStarted=true;pawAudio.ensure();hit('select');show('select');startPreview()};
+$('menuPlay').onclick=()=>{audioStarted=true;pawAudio.ensure();hit('select');show('select');startPreview()};
+$('menuEdit').onclick=()=>{audioStarted=true;show('editor')};
+$('menuSettings').onclick=()=>{audioStarted=true;syncSettings();show('settings')};
+$('menuImport').onclick=()=>{audioStarted=true;show('select');$('file').click()};
+$('selectMenuBtn').onclick=enterMenu;
+$('previewBtn').onclick=startPreview;
+$('resultsMenuBtn').onclick=enterMenu;
+renderSelect();startVisualizer();
+const q=new URLSearchParams(location.search);
+if(GAME_MODES.some(m=>m.id===q.get('mode'))){mode=q.get('mode');renderSelect()}
+if(q.get('ui')==='menu')enterMenu();
+if(q.get('ui')==='select')show('select');
+if(q.get('ui')==='editor')show('editor');
+if(q.get('ui')==='settings'){syncSettings();show('settings')}
+if(q.get('play')==='1'){audioStarted=true;start()}
+if(q.get('results')==='1'){state=createRhythmState(map,{mods:[]});state.counts={n300:20,n100:2,n50:0,nMiss:0};state.score=123456;state.maxCombo=22;finish()}
+</script></body></html>
