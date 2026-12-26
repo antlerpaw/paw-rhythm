@@ -15,6 +15,21 @@ uploaded.
 
 ## News
 
+- 2026-12-26: Beatmap browsing like the osu! listing. Browse beatmaps
+  from the main menu, the top bar or song select, search a title or
+  artist (for example Rockefeller Street), filter by mode and status
+  (Ranked, Loved, Qualified, Pending, Graveyard), sort by relevance,
+  favourites, plays, newest or star rating, preview the song, then
+  Download and play drops the set straight into your local library.
+  Pressing Enter in the song select search also opens browsing, so a
+  title that is not in your library yet is findable. Search uses the
+  public osu.direct mirror API, one debounced and cached request per
+  search, no login bypass, no scraping. The official osu! API search
+  needs OAuth credentials and official downloads need a logged in
+  session, so every card also links to the official beatmap page and
+  a plain Download .osz link. Downloaded sets stay on your device,
+  nothing is uploaded or redistributed by this repository.
+
 - 2026-12-26: Paw Rhythm split out of Snake 3D as its own game and
   repository, extracted from the standalone route in snake-3d commit
   `a8005c9`. Catch and Mania added, so all four modes are playable:
@@ -41,6 +56,14 @@ Every mode shares song select with search, difficulty carousel, beatmap
 panel with AR OD CS HP, mods EZ NF HT HR DT HD, pause, results with grade
 and counts, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
+
+## Browse and download beatmaps
+
+Open `?ui=browse&q=Rockefeller%20Street` or tap Browse beatmaps.
+Cards show cover, title, artist, mapper, status, favourites, plays
+and difficulty stars per mode. Preview plays the official public
+preview, Download and play fetches the .osz from the mirror, unzips
+it locally and adds every difficulty plus its audio to song select.
 
 ## Import
 
@@ -69,7 +92,8 @@ npm run serve
 ```
 
 Then open http://localhost:8000/ . Deep links: `?mode=catch&play=1`,
-`?mode=mania&play=1`, `?ui=editor`, `?ui=settings`, `?results=1`.
+`?mode=mania&play=1`, `?ui=editor`, `?ui=settings`, `?ui=browse&q=Rockefeller%20Street`,
+`?results=1`.
 
 ## Honest gaps
 

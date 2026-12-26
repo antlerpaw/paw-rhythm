@@ -53,6 +53,34 @@ is why no music plays on a cold page load.
 | Mania | Native key count from CS, column from x position | same, layouts 1K to 10K |
 | All | .osu parsing, .osz and .osk local unzip, skin combo colours | same subset, local only |
 
+## Beatmap browsing and local download
+
+Listing structure studied from the ppy/osu beatmap listing flow:
+search box, mode filter, status filter, sort, beatmapset cards with
+cover, title, artist, mapper, difficulty stars, plays and favourites,
+audio preview, then download into the local library. Original code
+and names, no osu! assets stored in this repository.
+
+Source choice, legal first: the official osu! API v2 beatmapset
+search requires OAuth client credentials and official .osz downloads
+require a logged in session. Paw Rhythm does not bypass a login,
+does not scrape osu.ppy.sh pages and does not bulk download. Search
+and download use the public osu.direct mirror API
+(`https://osu.direct/api/search`, `https://osu.direct/api/d/{id}`),
+which answers without a key and sends CORS headers. One debounced
+request per user search, results cached in the page, amount capped
+at 24, mode and status passed to the API, sort applied locally.
+Cover and preview are hotlinked at runtime from the official public
+CDN (`assets.ppy.sh`, `b.ppy.sh/preview`), never stored here.
+Downloaded sets are unzipped in the browser and played locally,
+nothing is uploaded and nothing is redistributed. Every card links
+to the official beatmap page, and if the mirror is down the UI says
+so and links to the official listing plus manual Import.
+
+Verified 2026-12-26: searching Rockefeller Street returns ranked
+Getter Jaani sets from the mirror, and the download endpoint answers
+200 with the .osz for the top set.
+
 ## Honest gaps
 
 | Gap | State |
@@ -66,3 +94,4 @@ is why no music plays on a cold page load.
 | Mania converts | column generation defaults to 4K from x position, not the full convert algorithm |
 | HP passive drain | approximated rate by HP value |
 | Music | builtin track is a simple original synth loop, imported audio is the real song |
+| Beatmap browsing | mirror search and download, no official account features, no pp or online scores, genre and language filters not exposed by the mirror |
