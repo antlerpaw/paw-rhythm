@@ -65,21 +65,42 @@ Source choice, legal first: the official osu! API v2 beatmapset
 search requires OAuth client credentials and official .osz downloads
 require a logged in session. Paw Rhythm does not bypass a login,
 does not scrape osu.ppy.sh pages and does not bulk download. Search
-and download use the public osu.direct mirror API
-(`https://osu.direct/api/search`, `https://osu.direct/api/d/{id}`),
-which answers without a key and sends CORS headers. One debounced
-request per user search, results cached in the page, amount capped
+and download use public beatmap mirror APIs that answer without a
+key and send CORS headers, tried in order with a hard timeout each
+so a slow mirror can never hang the UI:
+
+1. hinai (`https://mirror.hinamizawa.ai/api/v1/hinai/search`,
+   `.../api/v1/hinai/d/{id}`), CheeseGull shaped JSON, CORS `*`.
+2. catboy.best (`https://catboy.best/api/search`,
+   `https://catboy.best/d/{id}`), same shape, CORS `*`.
+3. osu.direct (`https://osu.direct/api/search`,
+   `https://osu.direct/api/d/{id}`), same shape, kept last because
+   it was observed hanging far past 12 seconds on 2026-12-26, which
+   is what left the phone UI stuck on "Searching beatmapsets..."
+   for Freedom Dive in the single mirror, no timeout build.
+
+Search timeout is 8 seconds per mirror. HTTP errors, invalid JSON,
+non-list responses and empty or fully filtered results fall through
+to the next mirror, the status line names the mirror being tried,
+and if every mirror fails the UI shows the per mirror errors with a
+Retry search button plus the official listing link. One search at a
+time, debounced 700 ms, results cached in the page, amount capped
 at 24, mode and status passed to the API, sort applied locally.
+Download and play tries the same mirrors in order with a 45 second
+timeout each and verifies the .osz zip signature before unzipping.
 Cover and preview are hotlinked at runtime from the official public
 CDN (`assets.ppy.sh`, `b.ppy.sh/preview`), never stored here.
 Downloaded sets are unzipped in the browser and played locally,
 nothing is uploaded and nothing is redistributed. Every card links
-to the official beatmap page, and if the mirror is down the UI says
-so and links to the official listing plus manual Import.
+to the official beatmap page. Some mirrors omit favourites and
+play counts, those chips are hidden instead of showing zeroes.
 
-Verified 2026-12-26: searching Rockefeller Street returns ranked
-Getter Jaani sets from the mirror, and the download endpoint answers
-200 with the .osz for the top set.
+Verified live 2026-12-26 after the fix: Freedom Dive returns 24
+sets with xi - FREEDOM DiVE (39804, Approved) first, Rockefeller
+Street returns 24 sets with Getter Jaani sets first, both in about
+2 to 3 seconds from the hinai mirror, and the download endpoints
+answer 200 with .osz bytes. Before the fix the same Freedom Dive
+search hung with no results on a real phone.
 
 ## Honest gaps
 

@@ -15,6 +15,19 @@ uploaded.
 
 ## News
 
+- 2026-12-26: Beatmap browse search no longer hangs on
+  "Searching beatmapsets...". The old build fetched only the
+  osu.direct mirror with no timeout, and that mirror can take far
+  longer than a phone user will wait (Freedom Dive search reported
+  stuck on a real phone). Search now tries public mirrors in order,
+  hinai, catboy.best, then osu.direct, with an 8 second timeout
+  each, falls through on HTTP errors, invalid data and empty
+  results, shows which mirror is being tried, and offers Retry
+  search if every mirror fails. Download and play uses the same
+  mirror cascade with a longer timeout and checks the file really
+  is a .osz before importing it locally. Verified live: Freedom
+  Dive and Rockefeller Street both return 24 beatmapsets.
+
 - 2026-12-26: Beatmap browsing like the osu! listing. Browse beatmaps
   from the main menu, the top bar or song select, search a title or
   artist (for example Rockefeller Street), filter by mode and status
@@ -22,9 +35,9 @@ uploaded.
   favourites, plays, newest or star rating, preview the song, then
   Download and play drops the set straight into your local library.
   Pressing Enter in the song select search also opens browsing, so a
-  title that is not in your library yet is findable. Search uses the
-  public osu.direct mirror API, one debounced and cached request per
-  search, no login bypass, no scraping. The official osu! API search
+  title that is not in your library yet is findable. Search uses
+  public mirror APIs with timeout and fallback (see the newest News
+  entry), debounced and cached, no login bypass, no scraping. The official osu! API search
   needs OAuth credentials and official downloads need a logged in
   session, so every card also links to the official beatmap page and
   a plain Download .osz link. Downloaded sets stay on your device,
@@ -59,7 +72,8 @@ volume, background dim and keybinds, and editor basics with .osu export.
 
 ## Browse and download beatmaps
 
-Open `?ui=browse&q=Rockefeller%20Street` or tap Browse beatmaps.
+Open `?ui=browse&q=Freedom%20Dive`, `?ui=browse&q=Rockefeller%20Street`
+or tap Browse beatmaps.
 Cards show cover, title, artist, mapper, status, favourites, plays
 and difficulty stars per mode. Preview plays the official public
 preview, Download and play fetches the .osz from the mirror, unzips

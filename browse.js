@@ -6,18 +6,33 @@
 // difficulty stars, plays and favourites, audio preview, then download
 // into the local library. All code, names and artwork here are original.
 //
-// Data source: the public osu.direct mirror API (no login, no key).
-// The official osu! API v2 beatmapset search needs OAuth credentials,
+// Data sources: public beatmap mirror APIs (no login, no key), tried
+// in order with a hard timeout each: hinai, catboy.best, then
+// osu.direct. A mirror that hangs, errors or returns nothing for the
+// filters falls through to the next one, so search can never sit on
+// "Searching..." forever the way a single no-timeout fetch to a slow
+// osu.direct did on a real phone (2026-12-26, Freedom Dive). The
+// official osu! API v2 beatmapset search needs OAuth credentials,
 // and official downloads need a logged in session, so Paw Rhythm never
-// bypasses a login and never scrapes pages. One search request per
-// user search, debounced and cached in the page, amount capped.
+// bypasses a login and never scrapes pages. One search at a time,
+// debounced and cached in the page, amount capped.
 // Beatmaps are downloaded by the player into their own browser library
 // and played locally. Nothing is redistributed by this repository:
 // no beatmaps, music, covers or previews are stored here, cover and
 // preview are hotlinked from the official public CDN at runtime, and
 // every card links back to the official beatmap page.
-export const BROWSE_API='https://osu.direct/api/search';
-export const BROWSE_DOWNLOAD='https://osu.direct/api/d/';
+export const BROWSE_MIRRORS=[
+  {name:'hinai mirror',api:'https://mirror.hinamizawa.ai/api/v1/hinai/search',
+   download:'https://mirror.hinamizawa.ai/api/v1/hinai/d/'},
+  {name:'catboy.best mirror',api:'https://catboy.best/api/search',
+   download:'https://catboy.best/d/'},
+  {name:'osu.direct mirror',api:'https://osu.direct/api/search',
+   download:'https://osu.direct/api/d/'},
+];
+export const BROWSE_API=BROWSE_MIRRORS[0].api;
+export const BROWSE_DOWNLOAD=BROWSE_MIRRORS[0].download;
+export const BROWSE_TIMEOUT_MS=8000;
+export const BROWSE_DOWNLOAD_TIMEOUT_MS=45000;
 export const BROWSE_MAX_AMOUNT=24;
 export const BROWSE_MODES=[
   {id:-1,label:'All modes'},{id:0,label:'Standard'},{id:1,label:'Taiko'},
@@ -49,7 +64,10 @@ export function buildSearchUrl(query,{mode=-1,status='any',amount=BROWSE_MAX_AMO
     params.set('status',String(status));
   return String(apiBase||BROWSE_API)+'?'+params.toString();
 }
-export function downloadUrl(setId){return BROWSE_DOWNLOAD+Number(setId)}
+export function downloadUrls(setId,mirrors=BROWSE_MIRRORS){
+  return mirrors.map(m=>m.download+Number(setId));
+}
+export function downloadUrl(setId){return downloadUrls(setId)[0]}
 export function previewUrl(setId){return 'https://b.ppy.sh/preview/'+Number(setId)+'.mp3'}
 export function coverUrl(setId){
   return 'https://assets.ppy.sh/beatmaps/'+Number(setId)+'/covers/cover.jpg';
@@ -61,20 +79,21 @@ export function normalizeSet(raw={}){
   const diffs=(raw.ChildrenBeatmaps||[]).map(d=>({
     id:d.BeatmapID,name:d.DiffName||'Normal',mode:d.Mode|0,
     stars:Math.round((d.DifficultyRating||0)*100)/100,
-    length:d.TotalLength|0,plays:d.Playcount|0,bpm:d.BPM||0,
+    length:d.TotalLength|0,plays:(d.Playcount??d.PlayCount)|0,bpm:d.BPM||0,
     ar:d.AR,od:d.OD,cs:d.CS,hp:d.HP,
   })).sort((a,b)=>a.stars-b.stars);
   return {
     id:raw.SetID,title:raw.Title||'Untitled',artist:raw.Artist||'Unknown artist',
     creator:raw.Creator||'Unknown mapper',source:raw.Source||'',
     status:raw.RankedStatus,statusLabel:statusLabel(raw.RankedStatus),
-    favourites:raw.Favourites|0,hasVideo:!!raw.HasVideo,
-    submitted:raw.SubmittedDate||'',updated:raw.LastUpdate||'',
+    favourites:(raw.Favourites??raw.FavoriteCount)|0,hasVideo:!!raw.HasVideo,
+    submitted:raw.SubmittedDate||raw.LastUpdate||'',updated:raw.LastUpdate||'',
     plays:diffs.reduce((sum,d)=>sum+d.plays,0),
     maxStars:diffs.length?Math.max(...diffs.map(d=>d.stars)):0,
     difficulties:diffs,
     cover:coverUrl(raw.SetID),preview:previewUrl(raw.SetID),
-    download:downloadUrl(raw.SetID),official:officialUrl(raw.SetID),
+    download:downloadUrl(raw.SetID),downloads:downloadUrls(raw.SetID),
+    official:officialUrl(raw.SetID),
   };
 }
 export function filterSets(sets,{mode=-1,status='any'}={}){
@@ -93,17 +112,73 @@ export function sortSets(sets,sort='relevance'){
     list.sort((a,b)=>String(b.submitted).localeCompare(String(a.submitted)));
   return list;
 }
-export async function searchBeatmaps(query,options={},fetchFn=fetch){
-  const q=String(query||'').trim();
-  if(!q)return [];
-  const response=await fetchFn(buildSearchUrl(q,options),{
-    headers:{Accept:'application/json'},
-    signal:options.signal,
+export async function fetchWithTimeout(url,{signal,timeoutMs=BROWSE_TIMEOUT_MS,
+    headers,fetchFn=fetch}={}){
+  const controller=new AbortController();
+  const onAbort=()=>controller.abort(signal?.reason);
+  if(signal?.aborted)onAbort();
+  else signal?.addEventListener?.('abort',onAbort,{once:true});
+  let timer=null;
+  const timeout=new Promise((_,reject)=>{
+    timer=setTimeout(()=>{
+      controller.abort();
+      const err=new Error('timed out after '+Math.round(timeoutMs/1000)+'s');
+      err.name='TimeoutError';reject(err);
+    },timeoutMs);
   });
-  if(!response.ok)throw new Error('Beatmap search failed with HTTP '+response.status);
-  const data=await response.json();
-  if(!Array.isArray(data))throw new Error('Beatmap search returned no list');
-  return sortSets(filterSets(data.map(normalizeSet),options),options.sort);
+  try{
+    return await Promise.race([
+      fetchFn(url,{headers,signal:controller.signal}),timeout]);
+  }finally{
+    clearTimeout(timer);
+    signal?.removeEventListener?.('abort',onAbort);
+  }
+}
+function abortError(signal){
+  const err=new Error('Search cancelled');
+  err.name='AbortError';
+  if(signal?.reason&&signal.reason.name==='AbortError')return signal.reason;
+  return err;
+}
+export async function searchBeatmapsWithSource(query,options={},fetchFn=fetch){
+  const q=String(query||'').trim();
+  if(!q)return {sets:[],source:null};
+  const mirrors=options.mirrors||(options.apiBase
+    ?[{name:'custom mirror',api:options.apiBase,
+       download:options.downloadBase||BROWSE_DOWNLOAD}]
+    :BROWSE_MIRRORS);
+  const failures=[];
+  let emptySource=null;
+  for(let i=0;i<mirrors.length;i++){
+    const mirror=mirrors[i];
+    if(options.signal?.aborted)throw abortError(options.signal);
+    options.onMirror?.(mirror,i,mirrors.length);
+    try{
+      const response=await fetchWithTimeout(
+        buildSearchUrl(q,{...options,apiBase:mirror.api}),
+        {headers:{Accept:'application/json'},signal:options.signal,
+         timeoutMs:options.timeoutMs??BROWSE_TIMEOUT_MS,fetchFn});
+      if(options.signal?.aborted)throw abortError(options.signal);
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      let data;
+      try{data=await response.json()}
+      catch{throw new Error('returned invalid JSON')}
+      if(!Array.isArray(data))throw new Error('returned no list');
+      const sets=sortSets(filterSets(data.map(normalizeSet),options),
+        options.sort);
+      if(sets.length)return {sets,source:mirror.name};
+      emptySource=mirror.name;
+    }catch(err){
+      if(options.signal?.aborted)throw abortError(options.signal);
+      failures.push(mirror.name+' '+err.message);
+    }
+  }
+  if(emptySource)return {sets:[],source:emptySource};
+  throw new Error('all beatmap mirrors failed ('+failures.join('; ')+')');
+}
+export async function searchBeatmaps(query,options={},fetchFn=fetch){
+  const {sets}=await searchBeatmapsWithSource(query,options,fetchFn);
+  return sets;
 }
 export function formatPlays(plays){
   const n=Number(plays)||0;

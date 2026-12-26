@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {buildSearchUrl,normalizeSet,filterSets,sortSets,searchBeatmaps,
-  statusLabel,downloadUrl,previewUrl,coverUrl,officialUrl,formatPlays}
+  searchBeatmapsWithSource,fetchWithTimeout,BROWSE_MIRRORS,BROWSE_TIMEOUT_MS,
+  statusLabel,downloadUrl,downloadUrls,previewUrl,coverUrl,officialUrl,formatPlays}
   from '../browse.js';
 
 const rockefeller={SetID:2534222,Title:'Rockefeller Street',
@@ -42,7 +43,14 @@ test('normalize, filter and sort beatmapsets like the listing',()=>{
 });
 
 test('urls point at mirror download, official page, cover and preview',()=>{
-  assert.equal(downloadUrl(2534222),'https://osu.direct/api/d/2534222');
+  assert.equal(downloadUrl(2534222),
+    'https://mirror.hinamizawa.ai/api/v1/hinai/d/2534222');
+  assert.deepEqual(downloadUrls(39804),[
+    'https://mirror.hinamizawa.ai/api/v1/hinai/d/39804',
+    'https://catboy.best/d/39804',
+    'https://osu.direct/api/d/39804']);
+  assert.equal(BROWSE_MIRRORS.length,3);
+  assert.ok(BROWSE_TIMEOUT_MS<=10000,'search timeout must unstick the UI');
   assert.equal(officialUrl(2534222),'https://osu.ppy.sh/beatmapsets/2534222');
   assert.match(previewUrl(2534222),/b\.ppy\.sh\/preview\/2534222\.mp3/);
   assert.match(coverUrl(2534222),/assets\.ppy\.sh\/beatmaps\/2534222/);
@@ -58,9 +66,8 @@ test('searchBeatmaps parses a Rockefeller Street response',async()=>{
   assert.equal(results[0].artist,'Getter Jaani');
   assert.deepEqual(await searchBeatmaps('  ',{},fakeFetch),[]);
   await assert.rejects(
-    searchBeatmaps('x',{},{ok:false,status:503,json:async()=>[]}&&
-      (async()=>({ok:false,status:503,json:async()=>[]}))),
-    /HTTP 503/);
+    searchBeatmaps('x',{},async()=>({ok:false,status:503,json:async()=>[]})),
+    /all beatmap mirrors failed.*HTTP 503/);
 });
 
 test('index ships browse search, filters, cards and local download',()=>{
@@ -69,7 +76,8 @@ test('index ships browse search, filters, cards and local download',()=>{
     'browseSort','browseBtn','browseResults','browseStatusLine','menuBrowse'])
     assert.match(html,new RegExp('id="'+id+'"'),id);
   for(const label of ['Browse beatmaps','Download and play','Preview',
-    'Rockefeller Street','osu.direct'])
+    'Rockefeller Street','Freedom Dive','Retry search','hinai',
+    'catboy.best','osu.direct','browseRetry'])
     assert.ok(html.includes(label),label);
   assert.doesNotMatch(html,/—/);
   const browse=fs.readFileSync(new URL('../browse.js',import.meta.url),'utf8');
@@ -82,4 +90,73 @@ test('inline module script parses',()=>{
   const tmp=path.join(os.tmpdir(),'paw-rhythm-inline-check.mjs');
   fs.writeFileSync(tmp,script);
   execFileSync(process.execPath,['--check',tmp]);
+});
+
+const freedom={SetID:39804,Title:'FREEDOM DiVE',Artist:'xi',
+  Creator:'Nakagawa-Kanon',RankedStatus:2,LastUpdate:'2012-06-23 03:19:39',
+  ChildrenBeatmaps:[{BeatmapID:126645,DiffName:'Another',Mode:0,
+    DifficultyRating:7.01799,TotalLength:258,AR:9,OD:8,CS:4,HP:7}]};
+
+test('a hanging mirror times out and the next mirror answers',async()=>{
+  const seen=[];
+  const fakeFetch=async url=>{
+    seen.push(url);
+    if(url.includes('hinamizawa'))return new Promise(()=>{});
+    return {ok:true,json:async()=>[freedom]};
+  };
+  const {sets,source}=await searchBeatmapsWithSource(
+    'Freedom Dive',{timeoutMs:20},fakeFetch);
+  assert.equal(sets[0].title,'FREEDOM DiVE');
+  assert.match(source,/catboy/);
+  assert.equal(seen.length,2);
+  assert.match(seen[0],/Freedom\+Dive/);
+});
+
+test('http errors and empty results fall through mirrors',async()=>{
+  let call=0;
+  const fakeFetch=async()=>{
+    call++;
+    if(call===1)return {ok:false,status:403,json:async()=>[]};
+    if(call===2)return {ok:true,json:async()=>[]};
+    return {ok:true,json:async()=>[rockefeller]};
+  };
+  const {sets,source}=await searchBeatmapsWithSource(
+    'Rockefeller Street',{timeoutMs:1000},fakeFetch);
+  assert.equal(sets[0].artist,'Getter Jaani');
+  assert.match(source,/osu\.direct/);
+  assert.equal(call,3);
+});
+
+test('all mirrors failing is a clear error, never a hang',async()=>{
+  const fakeFetch=async()=>{throw new TypeError('Failed to fetch')};
+  await assert.rejects(
+    searchBeatmapsWithSource('Freedom Dive',{timeoutMs:1000},fakeFetch),
+    /all beatmap mirrors failed.*hinai.*catboy.*osu\.direct/);
+});
+
+test('caller abort stops the cascade instead of trying more mirrors',async()=>{
+  const controller=new AbortController();
+  let calls=0;
+  const fakeFetch=async()=>{calls++;controller.abort();
+    return {ok:true,json:async()=>[freedom]}};
+  await assert.rejects(
+    searchBeatmapsWithSource('Freedom Dive',
+      {timeoutMs:1000,signal:controller.signal},fakeFetch),
+    err=>err.name==='AbortError');
+  assert.equal(calls,1);
+});
+
+test('fetchWithTimeout rejects a fetch that ignores abort signals',async()=>{
+  await assert.rejects(
+    fetchWithTimeout('https://example.invalid/search',
+      {timeoutMs:20,fetchFn:()=>new Promise(()=>{})}),
+    /timed out after/);
+});
+
+test('hinai shaped sets without favourites or plays still normalize',()=>{
+  const set=normalizeSet(freedom);
+  assert.equal(set.favourites,0);
+  assert.equal(set.plays,0);
+  assert.equal(set.submitted,'2012-06-23 03:19:39');
+  assert.equal(set.downloads.length,3);
 });

@@ -62,13 +62,13 @@ main{padding:0 12px 24px;max-width:1100px;margin:auto}.grid{display:grid;grid-te
 <p class="small">All four modes: Standard circles sliders spinners, Taiko don kat, Catch fruit droplets bananas hyperdash, Mania keys and hold notes. Imported beatmaps and skins stay on your device, nothing is uploaded.</p></div></section>
 
 <section id="browse" class="card hidden"><h2>Browse beatmaps</h2>
-<p class="small">Search beatmapsets like the osu! listing, preview them, then download a set straight into your local Paw Rhythm library and play it. Search uses the public osu.direct mirror API, one debounced request per search, no login bypass and no scraping. Downloads stay on your device and are never redistributed by Paw Rhythm. Every card links to the official beatmap page.</p>
+<p class="small">Search beatmapsets like the osu! listing, preview them, then download a set straight into your local Paw Rhythm library and play it. Search uses public beatmap mirror APIs (hinai, catboy.best, osu.direct) with a timeout and fallback per mirror, so a slow mirror cannot hang the search. No login bypass and no scraping. Downloads stay on your device and are never redistributed by Paw Rhythm. Every card links to the official beatmap page.</p>
 <div class="browse-filters"><input id="browseSearch" placeholder="Search beatmaps, try Rockefeller Street" aria-label="Search beatmaps">
 <select id="browseMode" aria-label="Mode filter"><option value="-1">All modes</option><option value="0">Standard</option><option value="1">Taiko</option><option value="2">Catch</option><option value="3">Mania</option></select>
 <select id="browseStatus" aria-label="Status filter"><option value="any">Any status</option><option value="1">Ranked</option><option value="4">Loved</option><option value="3">Qualified</option><option value="0">Pending</option><option value="-2">Graveyard</option></select>
 <select id="browseSort" aria-label="Sort"><option value="relevance">Relevance</option><option value="favourites">Favourites</option><option value="plays">Plays</option><option value="newest">Newest</option><option value="stars">Star rating</option></select>
 <button id="browseBtn" class="primary">Search</button><button id="browseBack">Song select</button></div>
-<p id="browseStatusLine" class="small">Type a title or artist, for example Rockefeller Street, then Search.</p>
+<p id="browseStatusLine" class="small">Type a title or artist, for example Rockefeller Street or Freedom Dive, then Search.</p><p><button id="browseRetry" class="hidden">Retry search</button></p>
 <div id="browseResults" class="browse-grid"></div></section>
 
 <section id="game" class="hidden"><div class="hud"><span id="hp">HP 100</span><span id="modeLabel"></span><span id="score">00000000</span><span id="acc">100.00%</span><span id="combo">0x</span><span id="judge"></span></div>
@@ -99,7 +99,7 @@ import {builtinMap,parseOsu,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod} from './ui.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject,taikoNotes} from './port.js';
 import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
-import {searchBeatmaps,formatPlays,modeLabel} from './browse.js';
+import {searchBeatmapsWithSource,fetchWithTimeout,BROWSE_DOWNLOAD_TIMEOUT_MS,formatPlays,modeLabel} from './browse.js';
 import {GAME_MODES,catchObjects,catchWidth,catchJudge,catchAccuracy,CATCH_WALK_SPEED,CATCH_DASH_SPEED,maniaNotes,maniaKeys,judgeMania,judgeManiaHold,maniaAccuracy,maniaWindows} from './modes.js';
 const $=id=>document.getElementById(id);
 let settings=normalizePortSettings(JSON.parse(localStorage.getItem(PORT_SETTINGS_KEY)||'{}'));
@@ -384,7 +384,7 @@ $('menuImport').onclick=()=>{audioStarted=true;show('select');$('file').click()}
 $('selectMenuBtn').onclick=enterMenu;
 $('previewBtn').onclick=startPreview;
 $('resultsMenuBtn').onclick=enterMenu;
-const browseCache=new Map();let browseAbort=null,browsePreviewAudio=null,browseTimer=null;
+const browseCache=new Map();let browseAbort=null,browsePreviewAudio=null,browseTimer=null,browseRequest=0;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function importOszBuffer(buffer,label){
  const entries=await unzipEntries(buffer);
@@ -397,15 +397,17 @@ async function importOszBuffer(buffer,label){
  audio=a?new Audio(URL.createObjectURL(new Blob([a.data]))):null;
  $('status').textContent='Downloaded into your local library: '+label+', '+added.length+' difficulties, nothing uploaded.';
  return added}
-function renderBrowse(sets,query){
- const box=$('browseResults');box.innerHTML='';
- if(!sets.length){$('browseStatusLine').textContent='No beatmapsets found for "'+query+'". Try another title, artist or mapper, or import a .osz file yourself.';return}
- $('browseStatusLine').textContent=sets.length+' beatmapsets for "'+query+'" from the public osu.direct mirror. Preview, then Download and play.';
+function renderBrowse(sets,query,source){
+ const box=$('browseResults');box.innerHTML='';$('browseRetry').classList.add('hidden');
+ if(!sets.length){$('browseStatusLine').textContent='No beatmapsets found for "'+query+'" on any mirror. Try another title, artist or mapper, loosen the filters, or import a .osz file yourself.';return}
+ $('browseStatusLine').textContent=sets.length+' beatmapsets for "'+query+'" from the '+(source||'public mirror')+'. Preview, then Download and play.';
  sets.forEach(s=>{
   const card=document.createElement('article');card.className='set-card';
   const diffs=s.difficulties.slice(0,8).map(d=>`<span class="chip">${esc(modeLabel(d.mode))} ${esc(d.name)} ★${d.stars.toFixed(2)}</span>`).join('');
+  const favChip=s.favourites?`<span class="chip">♥ ${s.favourites}</span>`:'';
+  const playChip=s.plays?`<span class="chip">▶ ${formatPlays(s.plays)} plays</span>`:'';
   card.innerHTML=`<img alt="" loading="lazy" src="${esc(s.cover)}" onerror="this.remove()">
-   <div class="set-body"><span class="chip">${esc(s.statusLabel)}</span><span class="chip">♥ ${s.favourites}</span><span class="chip">▶ ${formatPlays(s.plays)} plays</span>
+   <div class="set-body"><span class="chip">${esc(s.statusLabel)}</span>${favChip}${playChip}
    <h3>${esc(s.title)}</h3><p class="small">${esc(s.artist)} · mapped by ${esc(s.creator)}${s.source?' · '+esc(s.source):''}</p>
    <p>${diffs}</p>
    <div class="set-actions"><button data-act="preview">Preview</button>
@@ -424,45 +426,63 @@ function renderBrowse(sets,query){
     .catch(()=>{line.textContent='Preview blocked or missing for this set, download still works.'});
    browsePreviewAudio.onended=()=>{e.target.textContent='Preview'}};
   card.querySelector('[data-act="download"]').onclick=async e=>{
-   e.target.disabled=true;line.textContent='Downloading '+s.title+' into your local library...';
-   try{
-    const res=await fetch(s.download);
-    if(!res.ok)throw new Error('HTTP '+res.status);
-    const buffer=await res.arrayBuffer();
-    browsePreviewAudio?.pause();
-    await importOszBuffer(buffer,s.artist+' - '+s.title);
-    show('select');if(audioStarted)startPreview();
-   }catch(err){
-    line.textContent='Download failed ('+err.message+'). Use Download .osz or the Official page, then Import the file.';
-    e.target.disabled=false}};
+   e.target.disabled=true;
+   const urls=s.downloads&&s.downloads.length?s.downloads:[s.download];
+   let lastErr=null;
+   for(let i=0;i<urls.length;i++){
+    line.textContent='Downloading '+s.title+' into your local library'+(i?' (mirror '+(i+1)+' of '+urls.length+')':'')+'...';
+    try{
+     const res=await fetchWithTimeout(urls[i],{timeoutMs:BROWSE_DOWNLOAD_TIMEOUT_MS});
+     if(!res.ok)throw new Error('HTTP '+res.status);
+     const buffer=await res.arrayBuffer();
+     const head=new Uint8Array(buffer.slice(0,2));
+     if(head[0]!==0x50||head[1]!==0x4b)throw new Error('mirror did not return a .osz file');
+     browsePreviewAudio?.pause();
+     await importOszBuffer(buffer,s.artist+' - '+s.title);
+     show('select');if(audioStarted)startPreview();
+     return;
+    }catch(err){lastErr=err}
+   }
+   line.textContent='Download failed on every mirror ('+(lastErr?lastErr.message:'unknown')+'). Use Download .osz or the Official page, then Import the file.';
+   e.target.disabled=false};
   box.appendChild(card)})}
 async function runBrowse(){
  const query=$('browseSearch').value.trim();
- if(!query){$('browseStatusLine').textContent='Type a title or artist first, for example Rockefeller Street.';return}
+ if(!query){$('browseStatusLine').textContent='Type a title or artist first, for example Freedom Dive.';return}
  const options={mode:+$('browseMode').value,status:$('browseStatus').value,sort:$('browseSort').value};
  const key=JSON.stringify([query.toLowerCase(),options]);
- if(browseCache.has(key)){renderBrowse(browseCache.get(key),query);return}
+ const request=++browseRequest;
+ $('browseRetry').classList.add('hidden');
+ if(browseCache.has(key)){const hit=browseCache.get(key);renderBrowse(hit.sets,query,hit.source);return}
  browseAbort?.abort();browseAbort=new AbortController();
+ const btn=$('browseBtn');btn.disabled=true;btn.textContent='Searching...';
  $('browseStatusLine').textContent='Searching beatmapsets for "'+query+'"...';
  try{
   const mirror=new URLSearchParams(location.search).get('mirror');
   const apiBase=mirror&&(/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(mirror))?mirror:undefined;
-  const sets=await searchBeatmaps(query,{...options,apiBase,signal:browseAbort.signal});
-  browseCache.set(key,sets);renderBrowse(sets,query);
+  const result=await searchBeatmapsWithSource(query,{...options,apiBase,signal:browseAbort.signal,
+   onMirror:(m,i,total)=>{if(request===browseRequest&&i>0)
+     $('browseStatusLine').textContent='Mirror '+(i)+' was slow or empty, trying '+m.name+' ('+(i+1)+' of '+total+') for "'+query+'"...'}});
+  if(request!==browseRequest)return;
+  browseCache.set(key,result);renderBrowse(result.sets,query,result.source);
  }catch(err){
-  if(err.name==='AbortError')return;
+  if(request!==browseRequest||err.name==='AbortError')return;
   $('browseResults').innerHTML='';
-  $('browseStatusLine').innerHTML='Beatmap search is unavailable right now ('+esc(err.message)+'). '+
-   'You can search on the <a href="https://osu.ppy.sh/beatmapsets?q='+encodeURIComponent(query)+'" target="_blank" rel="noopener">official beatmap listing</a>, '+
-   'download a .osz there with your own account, then use Import here. Paw Rhythm never bypasses a login.'}}
+  $('browseRetry').classList.remove('hidden');
+  $('browseStatusLine').innerHTML='Beatmap search failed ('+esc(err.message)+'). '+
+   'Check your connection and tap Retry search, or search on the <a href="https://osu.ppy.sh/beatmapsets?q='+encodeURIComponent(query)+'" target="_blank" rel="noopener">official beatmap listing</a>, '+
+   'download a .osz there with your own account, then use Import here. Paw Rhythm never bypasses a login.';
+ }finally{
+  if(request===browseRequest){btn.disabled=false;btn.textContent='Search'}}}
 function openBrowse(query){
  show('browse');
  if(query)$('browseSearch').value=query;
  if($('browseSearch').value.trim())runBrowse();
  else $('browseSearch').focus()}
 $('browseBtn').onclick=runBrowse;
+$('browseRetry').onclick=()=>{browseCache.clear();runBrowse()};
 $('browseSearch').addEventListener('keydown',e=>{if(e.key==='Enter')runBrowse()});
-$('browseSearch').addEventListener('input',()=>{clearTimeout(browseTimer);browseTimer=setTimeout(()=>{if($('browseSearch').value.trim().length>=3)runBrowse()},700)});
+$('browseSearch').addEventListener('input',()=>{clearTimeout(browseTimer);const v=$('browseSearch').value.trim();if(v.length<3){browseRequest++;browseAbort?.abort();const btn=$('browseBtn');btn.disabled=false;btn.textContent='Search';return}browseTimer=setTimeout(runBrowse,700)});
 ['browseMode','browseStatus','browseSort'].forEach(id=>$(id).onchange=runBrowse);
 $('browseBack').onclick=()=>show('select');
 $('browseTopBtn').onclick=()=>openBrowse($('search').value.trim());
