@@ -159,13 +159,13 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,preemptMs,circleRadius,sliderBallAt,judgeTaiko,applyMods} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,preemptMs,circleRadius,sliderBallAt,applyMods} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
 import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
 import {searchBeatmapsWithSource,fetchWithTimeout,BROWSE_DOWNLOAD_TIMEOUT_MS,formatPlays,modeLabel} from './browse.js';
-import {GAME_MODES,catchObjects,catchWidth,catchJudge,catchAccuracy,CATCH_WALK_SPEED,CATCH_DASH_SPEED,maniaNotes,maniaKeys,maniaAccuracy,maniaWindows,maniaNotePress,maniaNoteRelease,maniaNoteUpdate,createManiaInputTracker,taikoNotes,taikoNoteScore,taikoSpecialHit} from './modes.js';
+import {GAME_MODES,catchObjects,catchWidth,catchJudge,catchAccuracy,CATCH_WALK_SPEED,CATCH_DASH_SPEED,maniaNotes,maniaKeys,maniaAccuracy,maniaWindows,maniaNotePress,maniaNoteRelease,maniaNoteUpdate,createManiaInputTracker,taikoNotes,taikoNoteScore,taikoSpecialHit,taikoNoteHit,taikoNoteUpdate} from './modes.js';
 const $=id=>document.getElementById(id);
 let settings=normalizePortSettings(JSON.parse(localStorage.getItem(PORT_SETTINGS_KEY)||'{}'));
 settings.maniaKeys=settings.maniaKeys||0;settings.maniaSpeed=settings.maniaSpeed||20;
@@ -257,7 +257,7 @@ function unlockAudio(){
  addEventListener(ev,unlockAudio,{passive:true}));
 function show(id){document.body.classList.toggle('playing',id==='game');document.body.classList.remove('paused');['startup','menu','select','browse','game','results','statsScreen','settings','editor'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='select')renderSelect();if(id==='editor')drawEditor()}
 const HELP={standard:'Tap, click or Z/X on circles. Hold sliders and follow the ball to the tail cap, missing the tail only loses its combo, circle the spinner one way, max 477 RPM, bonus after CLEAR.',
-taiko:'F don, J kat, or tap left and right halves. Big notes pay double, drumrolls and swells need alternating don and kat.',
+taiko:'F don, J kat, or tap left and right halves. Big notes pay double, drumrolls and swells need alternating don and kat. Hitting far too early does nothing, the note can still be hit on time.',
 catch:'Left/Right or Z/X move the catcher, Shift dashes twice as fast, red hyperfruit gives hyperdash. Drag on touch.',
 mania:'Press the column keys as notes reach the line, hold long notes and release at the tail. Breaking a hold caps it at MEH, re-press and hold the tail to salvage it. Tap columns on touch.'};
 function renderSelect(){
@@ -532,7 +532,8 @@ function loop(){
   if(state.finished||state.failed){draw();return finish()}}
  else if(mode==='taiko'){
   for(const n of notes){if(n.done)continue;
-   if(n.kind==='note'&&t>n.time+180){n.done=true;customAward(0,-1,'nMiss');custom.judge='MISS'}
+   const r=taikoNoteUpdate(n,t,custom.diff.od);
+   if(r){customAward(0,r.combo,r.counts);custom.judge=r.label}
    else if(n.kind!=='note'&&t>n.endTime)n.done=true}
   if(notes.every(n=>n.done)||custom.failed){draw();return finish()}}
  else if(mode==='catch'){
@@ -561,16 +562,22 @@ function loop(){
   if(notes.every(n=>n.done)||custom.failed){draw();return finish()}}
  draw();requestAnimationFrame(loop)}
 function hitTaiko(kat){const t=now();
+ // expire finished specials and notes past their miss edge first, so a
+ // hit between frames judges the note it was meant for, not a stale one
+ for(const n of notes){if(n.done)continue;
+  const r=taikoNoteUpdate(n,t,custom.diff.od);
+  if(r){customAward(0,r.combo,r.counts);custom.judge=r.label}
+  else if(n.kind!=='note'&&t>n.endTime)n.done=true}
  const special=notes.find(n=>!n.done&&n.kind!=='note'&&t>=n.time&&t<=n.endTime);
  if(special){const r=taikoSpecialHit(special,kat,t);hit(kat?'kat':'don');
   if(r&&r.alternating){custom.score+=r.score;custom.taikoSpecialHits++;
    custom.judge=r.completed?'SWELL CLEAR':special.kind==='swell'?'SWELL '+r.hits+'/'+special.required:'ROLL '+r.hits;
    lastJudgeAt=performance.now()}
   return}
- const n=notes.find(n=>!n.done&&n.kind==='note'&&Math.abs(n.time-t)<220);if(!n)return;
- const j=judgeTaiko(t-n.time,map.difficulty.od);n.done=true;
- if(n.kat!==kat||j.label==='MISS'){customAward(0,-1,'nMiss');custom.judge='MISS';hit('miss')}
- else{customAward(taikoNoteScore(j.great,custom.combo,n.large),1,j.label==='GREAT'?'n300':'n100');custom.judge=j.label;hit(kat?'kat':'don')}}
+ const n=notes.find(n=>!n.done);if(!n||n.kind!=='note')return;
+ const j=taikoNoteHit(n,kat,t,custom.diff.od);if(!j)return;
+ if(j.label==='MISS'){customAward(0,j.combo,j.counts);custom.judge='MISS';hit('miss')}
+ else{customAward(taikoNoteScore(j.great,custom.combo,n.large),j.combo,j.counts);custom.judge=j.label;hit(kat?'kat':'don')}}
 function maniaPress(column){
  if(mode!=='mania'||!custom||custom.keys.has(column))return;custom.keys.add(column);
  const t=now(),converted=map.mode!==3,w=maniaWindows(custom.diff.od,converted);

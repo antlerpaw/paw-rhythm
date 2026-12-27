@@ -5,7 +5,7 @@ import {catchObjects,catchWidth,catcherScale,catchJudge,catchAccuracy,
   bananaShowerTimes,dropletTimesBetween,
   hyperDashModifier,maniaWindows,judgeMania,judgeManiaHold,maniaNotes,
   maniaKeyCount,maniaColumn,maniaAccuracy,maniaKeys,GAME_MODES,
-  createManiaInputTracker,taikoNotes,taikoNoteScore,taikoSpecialHit,
+  createManiaInputTracker,taikoNotes,taikoNoteScore,taikoSpecialHit,taikoNoteHit,taikoNoteUpdate,
   maniaNotePress,maniaNoteRelease,maniaNoteUpdate} from '../modes.js';
 
 test('four game modes catalog',()=>{
@@ -283,4 +283,39 @@ test('taiko large pays double, specials need alternating hits',()=>{
   const clear=taikoSpecialHit(swell,false,300);
   assert.deepEqual([clear.score,clear.completed],[1400,true]);
   assert.equal(taikoSpecialHit(swell,true,400).score,300);
+});
+
+test('taiko miss window: early hit does nothing, note still hittable',()=>{
+  // OD5 windows: GREAT 35, OK 80, MISS 95
+  const n={kind:'note',time:1000,kat:false,large:false,done:false};
+  assert.equal(taikoNoteHit(n,false,800,5),null); // 200 early, old code ate it
+  assert.equal(n.done,false);
+  assert.equal(taikoNoteHit(n,false,1000,5).label,'GREAT');
+  assert.equal(n.done,true);
+  assert.equal(taikoNoteHit(n,false,1000,5),null);
+});
+test('taiko miss window: wrong colour and miss band consume, edges exact',()=>{
+  const wrong={kind:'note',time:1000,kat:true,done:false};
+  assert.deepEqual(taikoNoteHit(wrong,false,1000,5),
+    {label:'MISS',great:0,counts:'nMiss',combo:-1});
+  const band={kind:'note',time:1000,kat:false,done:false};
+  assert.equal(taikoNoteHit(band,false,1095,5).label,'MISS'); // miss edge
+  const ok={kind:'note',time:1000,kat:false,done:false};
+  assert.deepEqual(taikoNoteHit(ok,false,1080,5),
+    {label:'OK',great:150,counts:'n100',combo:1});
+  const earlyWrong={kind:'note',time:1000,kat:true,done:false};
+  assert.equal(taikoNoteHit(earlyWrong,false,900,5),null); // before window
+  assert.equal(taikoNoteHit(earlyWrong,true,1000,5).label,'GREAT');
+});
+test('taiko unhit note misses at OD miss edge, not fixed 180ms',()=>{
+  const hi={kind:'note',time:1000,kat:false,done:false};
+  // OD10 miss window 70: at +100 it is already gone, cannot eat next hit
+  assert.equal(taikoNoteUpdate(hi,1070,10),null);
+  assert.equal(taikoNoteUpdate(hi,1071,10).label,'MISS');
+  assert.equal(taikoNoteHit(hi,false,1100,10),null);
+  const lo={kind:'note',time:1000,kat:false,done:false};
+  // OD0 miss window 135: still hittable as MISS band at +130, gone after
+  assert.equal(taikoNoteUpdate(lo,1135,0),null);
+  assert.equal(taikoNoteUpdate(lo,1136,0).counts,'nMiss');
+  assert.equal(taikoNoteUpdate({kind:'swell',time:0,endTime:9,done:false},99,5),null);
 });

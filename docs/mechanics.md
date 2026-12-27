@@ -44,7 +44,7 @@ is why no music plays on a cold page load.
 | Standard | Slider curves B, C, P, L, arc length, ticks, repeats, spinner required spins | same formulas |
 | Standard | Spinner max 477 RPM, direction reversal unwinds partial rotation, release stops reading, 100 per full spin and 1100 after clear | same signed rotation tracker, HUD shows RPM and CLEAR |
 | Standard | ScoreV1, accuracy, grades, mods EZ NF HT HR DT HD | same stable set |
-| Taiko | GREAT 50-3*OD, OK and MISS piecewise by OD | same, don and kat |
+| Taiko | GREAT 50-3*OD, OK and MISS piecewise by OD | same, don and kat, hit before MISS window does nothing, unhit note misses at MISS edge, effective OD with mods |
 | Taiko | kat from whistle or clap bit, large from finish bit, slider is a drumroll, spinner is a swell | same objects, large pays double on one hit, alternating roll and swell hits 300, swell clear bonus 1100 |
 | Catch | Catcher base size 106.75, allowed catch range 0.8, scale 1-0.7*(CS-5)/5 | same catch width |
 | Catch | Walk 0.5 px/ms, dash 1.0 px/ms, hyperdash when dash cannot reach | same speeds, hyper marked on fruit and drops |

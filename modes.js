@@ -1,7 +1,7 @@
 // Catch and mania mechanics for Paw Rhythm.
 // Numbers studied from the osu! wiki and ppy/osu FOSS (MIT licence).
 // Original code and assets only. No branding, beatmaps, skins or music copied.
-import {clamp,sliderBallAt} from './rhythm.js';
+import {clamp,sliderBallAt,taikoWindows,judgeTaiko} from './rhythm.js';
 
 // ---- taiko ---------------------------------------------------------------
 // Native taiko objects in the .osu format: a circle is don, kat when the
@@ -35,6 +35,30 @@ export function taikoNotes(map){
 // not modelled: Paw Rhythm has one don and one kat key.
 export function taikoNoteScore(great,combo,large){
   return Math.round(great*(1+combo/20))*(large?2:1);
+}
+// Taiko note lifecycle, the real miss window: a hit only consumes the
+// note inside the MISS window for the effective OD (mods included).
+// Hitting earlier does nothing and the note can still be hit on time,
+// instead of the old fixed 220 ms search eating it as a MISS. Inside
+// the window the wrong colour, or the right colour outside the OK
+// edge, is a MISS. An unhit note misses when the MISS edge passes,
+// not at a fixed 180 ms, so high OD notes cannot linger and swallow
+// the hit meant for the next note in a dense stream.
+export function taikoNoteHit(note,kat,time,od){
+  if(!note||note.done||note.kind!=='note')return null;
+  const error=time-note.time;
+  if(Math.abs(error)>taikoWindows(od).miss)return null;
+  note.done=true;
+  const j=note.kat===kat?judgeTaiko(error,od):{great:0,label:'MISS'};
+  return{label:j.label,great:j.great,
+    counts:j.label==='GREAT'?'n300':j.label==='OK'?'n100':'nMiss',
+    combo:j.great>0?1:-1};
+}
+export function taikoNoteUpdate(note,time,od){
+  if(!note||note.done||note.kind!=='note')return null;
+  if(time<=note.time+taikoWindows(od).miss)return null;
+  note.done=true;
+  return{label:'MISS',great:0,counts:'nMiss',combo:-1};
 }
 // Drumroll and swell hits must alternate don and kat. Each alternating
 // hit inside the object scores a flat 300 and never touches combo or

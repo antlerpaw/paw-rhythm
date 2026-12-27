@@ -15,6 +15,22 @@ uploaded.
 
 ## News
 
+- 2026-12-27: Taiko notes follow the real miss window lifecycle. A hit
+  used to search a fixed 220 ms around any note and eat it as a MISS,
+  so tapping 200 ms early destroyed a note that was still hittable,
+  unhit notes lingered a fixed 180 ms regardless of OD and could
+  swallow the hit meant for the next note in a dense stream, and
+  judgement used the raw map OD so EZ, HR and DT changed nothing.
+  `taikoNoteHit` and `taikoNoteUpdate` in `modes.js` now run the wiki
+  windows on the effective OD: hitting before the MISS window does
+  nothing and the note can still be hit on time, the wrong colour or
+  the right colour in the miss band inside the window is a MISS, only
+  the earliest unfinished object can be judged, and an unhit note
+  misses when its MISS edge passes. PL: za wczesne uderzenie w taiko
+  nic nie robi i nuta dalej czeka, zly kolor w oknie MISS to MISS,
+  nieuderzona nuta znika na krawedzi okna MISS wg OD z modami.
+  Verified headless at 390x844, tests 81/81.
+
 - 2026-12-27: Slider tail follows the real lifecycle. The tail used to
   be judged from a stale last-move flag, and the final judgement added
   its own combo on top of the parts, so a missed tail still gained

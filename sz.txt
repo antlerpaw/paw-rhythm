@@ -15,6 +15,7 @@ c+PR Edit K=Click=Place,Snap=1,Tool=3,BPM,TimeMs,Undo,Clear,Export=.osu
 c:PR UI=HP100,Score,Acc,Combo,Pause,Retry,Scores
 c:PR OR;AI-art=0;Assets=OR;S3 LK https://antlerpaw.github.io/snake-3d/
 c+PR MD=T Large=2x;Roll,Swell=AltDonKat;Hit=300;SwellClear=+1100
+c+PR MD=T EarlyHit=0,NoteWaits;WrongColInMissWin=MISS;Unhit=MISS@MissEdge(OD+Mods)
 c+PR MD=M LN=Break>MEHmax;RePress+Tail=MEH;NoRePress=MISS;HoldPastTail=MISS;LateMEH=0
 c+PR MD=S Spinner=RPMmax477;Dir1;Wiggle=0;FullSpin=100;AfterClear=1100
 c+PR MD=S Slider=Head+Tick+Repeat+Tail;All=300;Half=100;One=50;None=MISS;TickMiss=Break;TailMiss=NoCombo,NoBreak;Follow=2.4r,Held
