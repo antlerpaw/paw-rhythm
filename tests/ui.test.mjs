@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {RHYTHM_MODS,formatScore,formatLength,difficultyStars,songEntry,
   filterSongs,resultRows,toggleMod} from '../ui.js';
-import {builtinMap} from '../rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmUpdate,rhythmMove,sliderBallAt} from '../rhythm.js';
+import {builtinMelody} from '../audio.js';
 
 test('osu ui helpers format score, length, stars and results',()=>{
   assert.equal(formatScore(21370),'00021370');
@@ -252,4 +253,58 @@ test('tutorial shows once, steps clamp, How to play reopens it',()=>{
   assert.match(html,/\.tut-card\{[^}]*max-height:100%;overflow:auto/);
   assert.match(html,/env\(safe-area-inset-bottom\)/);
   assert.equal(TUTORIAL_KEY,'paw-rhythm-tutorial-seen-v1');
+});
+
+test('practice song is short, gentle and teaches every Standard kind',()=>{
+  const map=practiceMap();
+  assert.equal(map.practice,true);
+  assert.equal(map.version,'Practice');
+  assert.ok(map.durationMs<=16000,'short: '+map.durationMs);
+  assert.ok(map.difficulty.ar<=5&&map.difficulty.od<=3&&map.difficulty.hp<=2);
+  assert.deepEqual([...new Set(map.objects.map(o=>o.kind))].sort(),
+    ['circle','slider','spinner']);
+  const times=map.objects.map(o=>o.time);
+  assert.deepEqual(times,[...times].sort((a,b)=>a-b));
+  assert.ok(map.objects.every(o=>o.x>=60&&o.x<=452&&o.y>=60&&o.y<=324),
+    'objects stay off the playfield edges for phone taps');
+  assert.equal(builtinMelody('Practice').length,16);
+  assert.notDeepEqual(builtinMelody('Practice'),builtinMelody('Normal'));
+  // Playable end to end: tap every circle on time, map finishes.
+  const st=createRhythmState(map,{mods:['NF']});
+  for(const o of map.objects){
+    rhythmUpdate(st,o.time);
+    if(o.kind==='circle')rhythmTap(st,o.time,o.x,o.y);
+    else if(o.kind==='slider'){
+      rhythmTap(st,o.time,o.x,o.y);
+      for(let t=o.time;t<=o.endTime;t+=100){
+        const b=sliderBallAt(o,t);rhythmMove(st,t,b.x,b.y,true);rhythmUpdate(st,t)}
+    }else for(let t=o.time;t<=o.endTime;t+=50){
+      const a=(t-o.time)/200*Math.PI;
+      rhythmMove(st,t,256+Math.cos(a)*80,192+Math.sin(a)*80,true);
+      rhythmUpdate(st,t)}
+  }
+  rhythmUpdate(st,map.durationMs+1000);
+  assert.equal(st.finished,true);
+  assert.ok(st.counts.n300>=10,'circles hit: '+JSON.stringify(st.counts));
+  assert.equal(st.failed,false);
+});
+
+test('How to play and menu lead into practice, score not saved',()=>{
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  for(const id of ['tutPractice','menuPractice'])
+    assert.match(html,new RegExp('id="'+id+'"'),id);
+  assert.match(html,/songEntry\(practiceMap\(\),'practice',0\)/);
+  assert.match(html,/\$\('tutPractice'\)\.onclick=\(\)=>\{closeTutorial\(\);startPractice\(\)\}/);
+  assert.match(html,/\$\('menuPractice'\)\.onclick=startPractice/);
+  // Practice button only on the last tutorial step.
+  assert.match(html,/tutPractice'\)\.classList\.toggle\('hidden',!step\.last\)/);
+  // No Fail forced and the score store is skipped for practice runs.
+  assert.match(html,/practiceRun=!!map\.practice/);
+  assert.match(html,/new Set\(\[\.\.\.mods,'NF'\]\)/);
+  assert.match(html,/if\(!practiceRun\)saveScore/);
+  assert.match(html,/Practice complete, score not saved/);
+  assert.ok(TUTORIAL_STEPS.at(-1).lines.some(l=>l.includes('Practice song')));
+  // Landscape phones: actions stick to the card bottom so Practice
+  // is reachable without scrolling the card first.
+  assert.match(html,/\.tut-actions\{margin-top:8px;position:sticky;bottom:-14px/);
 });

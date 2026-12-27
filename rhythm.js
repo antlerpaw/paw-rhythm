@@ -425,6 +425,31 @@ export function builtinMap(version='Normal'){
   return finalizeMap(map);
 }
 
+// Short tutorial practice song: 15 seconds, gentle spacing, one of each
+// Standard object kind, so How to play can hand straight into playing.
+// Converts to Taiko, Catch and Mania like every builtin map. The
+// practice flag lets the UI force No Fail and skip saving the score.
+export function practiceMap(){
+  const spots=[[128,140],[256,110],[384,140],[384,250],[256,280],[128,250]];
+  const objects=spots.map(([x,y],i)=>({x,y,time:1500+i*750,type:i===0?5:1,
+    kind:'circle',newCombo:i===0}));
+  objects.push({x:110,y:270,time:6250,type:6,kind:'slider',newCombo:true,
+    curveType:'L',points:[{x:110,y:270},{x:256,y:150},{x:402,y:270}],
+    slides:1,length:300});
+  [[160,150],[256,120],[352,150],[256,240]].forEach(([x,y],i)=>
+    objects.push({x,y,time:8500+i*750,type:i===0?5:1,kind:'circle',
+      newCombo:i===0}));
+  objects.push({x:256,y:192,time:11750,type:12,kind:'spinner',
+    newCombo:true,endTime:14000});
+  const map={meta:{Artist:'Antler & Paw Labs',Title:'Paw Practice (original)',
+      Version:'Practice',Creator:'Antler & Paw Labs'},
+    difficulty:{hp:2,cs:3,od:2,ar:5,sliderMultiplier:1,sliderTickRate:1},
+    timing:[{time:0,beatLength:500,uninherited:true}],objects,breaks:[],
+    comboColors:[],audioFile:'',mode:0,audioLeadIn:0,stackLeniency:.7,
+    countdown:1,practice:true};
+  return finalizeMap(map);
+}
+
 // ---- play state ----------------------------------------------------------
 // HP model (0-100 scale): passive drain while objects are active, gains on
 // hits, big loss on miss, no drain in breaks or countdown, fail at zero

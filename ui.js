@@ -198,7 +198,8 @@ export const TUTORIAL_STEPS=[
   {id:'tips',icon:'★',title:'Tips before you play',lines:[
     'Pause any time with the Pause button or Esc. The pause screen repeats the mode controls.',
     'Mods like Easy, Half Time and No Fail are in song select if a map is too hard.',
-    'Import .osz beatmaps or browse beatmaps from the menu. Everything stays on your device.']},
+    'Import .osz beatmaps or browse beatmaps from the menu. Everything stays on your device.',
+    'Finish here with the Practice song: 15 seconds, No Fail, score not saved. It also sits in song select and the main menu.']},
 ];
 export function shouldShowTutorial(storedValue){
   return storedValue!=='1';

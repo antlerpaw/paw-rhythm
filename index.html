@@ -77,7 +77,8 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 .tut-dots i.on{width:28px;background:#ff66aa}
 .tut-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:14px}
 .tut-actions .primary{flex:1;min-width:130px}
-@media(max-height:500px){.tut-icon{width:44px;height:44px;font-size:20px;border-width:5px}.tut-card{padding:14px 18px}.tut-card h2{margin:6px 0 2px;font-size:24px}.tut-card li{margin:4px 0}.tut-card ul{line-height:1.4}.tut-dots{margin:8px 0 2px}.tut-actions{margin-top:8px}}
+#tutPractice{flex:1 1 100%;min-height:56px;font-size:18px;background:#ff66aa;color:#20101a}
+@media(max-height:500px){.tut-icon{width:44px;height:44px;font-size:20px;border-width:5px}.tut-card{padding:14px 18px}.tut-card h2{margin:6px 0 2px;font-size:24px}.tut-card li{margin:4px 0}.tut-card ul{line-height:1.4}.tut-dots{margin:8px 0 2px}.tut-actions{margin-top:8px;position:sticky;bottom:-14px;background:#241d3d;padding:8px 0 4px}}
 </style></head><body><a class="sz-link" href="sz.html" style="position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:99999;background:#000;color:#0f0;padding:6px 10px;border:1px solid #0f0;border-radius:999px;font:700 14px monospace;text-decoration:none">SZ</a>
 <header class="top"><input id="search" placeholder="Search title, artist, difficulty, mapper"><button id="browseTopBtn">Browse beatmaps</button><button id="importBtn">Import .osz/.osu/.osk</button><input id="file" type="file" accept=".osz,.osu,.osk" class="hidden"></header>
 <main>
@@ -100,6 +101,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 <button id="menuBrowse">Browse beatmaps</button>
 <button id="menuStats">Stats</button>
 <button id="menuHelp">How to play</button>
+<button id="menuPractice">Practice song</button>
 </div>
 <p class="small">Main menu music starts after your first tap. Imported beatmap previews play in song select from the map preview point, and gameplay plays the imported audio in sync.</p>
 </section>
@@ -153,11 +155,11 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 <div class="tut-card"><div class="tut-icon" id="tutIcon" aria-hidden="true">🐾</div>
 <h2 id="tutTitle"></h2><ul id="tutLines"></ul>
 <div class="tut-dots" id="tutDots" aria-hidden="true"></div>
-<div class="tut-actions"><button id="tutSkip">Skip</button><button id="tutBack">Back</button><button id="tutNext" class="primary">Next</button></div>
+<div class="tut-actions"><button id="tutPractice" class="hidden">Practice song (15s, No Fail)</button><button id="tutSkip">Skip</button><button id="tutBack">Back</button><button id="tutNext" class="primary">Next</button></div>
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,preemptMs,circleRadius,sliderBallAt,judgeTaiko,applyMods} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,preemptMs,circleRadius,sliderBallAt,judgeTaiko,applyMods} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject,taikoNotes} from './port.js';
@@ -169,8 +171,8 @@ let settings=normalizePortSettings(JSON.parse(localStorage.getItem(PORT_SETTINGS
 settings.maniaKeys=settings.maniaKeys||0;settings.maniaSpeed=settings.maniaSpeed||20;
 if(settings.musicOn===undefined)settings.musicOn=true;if(settings.hitsoundsOn===undefined)settings.hitsoundsOn=true;
 const pawAudio=new PawAudio();let audioStarted=false,previewTimer=null,visualizerTimer=null;
-let maps=['Easy','Normal','Hard'].map((v,i)=>songEntry(builtinMap(v),'builtin',i));
-let selected=1,mods=new Set(),skin=null,audio=null,state=null,map=maps[1].map;
+let maps=[songEntry(practiceMap(),'practice',0),...['Easy','Normal','Hard'].map((v,i)=>songEntry(builtinMap(v),'builtin',i))];
+let selected=2,practiceRun=false,mods=new Set(),skin=null,audio=null,state=null,map=maps[selected].map;
 let mode='standard',startAt=0,pausedAt=0,pauseTotal=0,lastFrame=0;
 let cursor={x:256,y:192},target={...cursor},held=false,bindTarget=null,editObjects=[];
 // custom mode state
@@ -224,7 +226,8 @@ function renderTutorial(){
  $('tutDots').innerHTML=TUTORIAL_STEPS.map((_,i)=>'<i class="'+(i===step.index?'on':'')+'"></i>').join('');
  $('tutBack').disabled=step.first;$('tutBack').style.opacity=step.first?.45:1;
  $('tutNext').textContent=step.last?'Start playing':'Next';
- $('tutSkip').textContent=step.last?'Close':'Skip'}
+ $('tutSkip').textContent=step.last?'Close':'Skip';
+ $('tutPractice').classList.toggle('hidden',!step.last)}
 function openTutorial(){tutIndex=0;renderTutorial();$('tutorial').classList.remove('hidden');$('tutNext').focus({preventScroll:true})}
 function closeTutorial(){localStorage.setItem(TUTORIAL_KEY,'1');$('tutorial').classList.add('hidden')}
 $('tutNext').onclick=()=>{const step=tutorialStep(tutIndex);
@@ -232,6 +235,11 @@ $('tutNext').onclick=()=>{const step=tutorialStep(tutIndex);
 $('tutBack').onclick=()=>{tutIndex--;renderTutorial()};
 $('tutSkip').onclick=closeTutorial;
 $('menuHelp').onclick=()=>{audioStarted=true;openTutorial()};
+function startPractice(){
+ selected=maps.findIndex(e=>e.source==='practice');mode='standard';
+ audioStarted=true;pawAudio.ensure();hit('start');start()}
+$('tutPractice').onclick=()=>{closeTutorial();startPractice()};
+$('menuPractice').onclick=startPractice;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tutorial').classList.contains('hidden'))closeTutorial()});
 // Browsers block audio before a user gesture, and the startup screen
 // auto-dismisses after a timeout, so the first pointer or key gesture
@@ -265,8 +273,11 @@ function renderSelect(){
 function now(){return (audio&&!audio.paused&&audio.currentTime>0?audio.currentTime*1000:performance.now()-startAt-pauseTotal)+settings.offsetMs}
 function start(){
  map=maps[selected].map;
- state=createRhythmState(map,{mods:[...mods],skinColors:skin?.comboColors||[]});
- const diff=applyMods(map.difficulty,[...mods]);
+ practiceRun=!!map.practice;
+ // Practice never fails a new player out and never saves a score.
+ const effectiveMods=practiceRun?[...new Set([...mods,'NF'])]:[...mods];
+ state=createRhythmState(map,{mods:effectiveMods,skinColors:skin?.comboColors||[]});
+ const diff=applyMods(map.difficulty,effectiveMods);
  custom={score:0,combo:0,maxCombo:0,hp:100,judge:'',diff,failed:false,
   counts:{n300:0,n100:0,n50:0,nMiss:0,dropletMiss:0,perfect:0,great:0,good:0,ok:0,meh:0,miss:0},
   catcherX:256,catcherTarget:256,hyper:1,hyperTargetX:null,keys:new Set(),pressedAt:{}};maniaInput.clear();activePointers.clear();held=false;
@@ -279,7 +290,7 @@ function start(){
  clearTimeout(previewTimer);
  if(settings.musicOn&&audio&&maps[selected]?.source==='imported'){pawAudio.stopBuiltin();audio.volume=settings.volume;audio.playbackRate=state.speed;audio.currentTime=0;audio.play().catch(()=>{})}
  else if(settings.musicOn&&audioStarted){audio?.pause();pawAudio.setVolumes(settings.volume,settings.volume);pawAudio.startBuiltin(map.version,state.speed)}
- $('modeLabel').textContent=GAME_MODES.find(m=>m.id===mode).label;$('help').textContent=HELP[mode];$('pauseBtn').textContent='Pause';
+ $('modeLabel').textContent=(practiceRun?'Practice · ':'')+GAME_MODES.find(m=>m.id===mode).label;$('help').textContent=HELP[mode];$('pauseBtn').textContent='Pause';
  show('game');requestAnimationFrame(loop)}
 function saveScore(score,acc,grade,maxCombo){
  const all=JSON.parse(localStorage.getItem(PORT_SCORES_KEY)||'{}'),k=scoreKey(map,[...mods],mode);
@@ -298,7 +309,7 @@ function finish(){
  else{const c=custom.counts;acc=maniaAccuracy(c);
   grade=custom.failed?'F':acc===100?'SS':acc>95?'S':acc>90?'A':acc>80?'B':'C';score=custom.score;maxCombo=custom.maxCombo;
   text=`Mania score ${formatScore(score)} accuracy ${acc.toFixed(2)}% max combo ${maxCombo}x PERFECT ${c.perfect} GREAT ${c.great} GOOD ${c.good} OK ${c.ok} MEH ${c.meh} MISS ${c.miss}`}
- pawAudio.stopBuiltin();audio?.pause();hit(grade==='F'?'miss':'finish');$('grade').textContent=grade;$('resultText').textContent=text;saveScore(score,acc,grade,maxCombo);renderStats(grade,acc,score,maxCombo);show('statsScreen')}
+ pawAudio.stopBuiltin();audio?.pause();hit(grade==='F'?'miss':'finish');$('grade').textContent=grade;$('resultText').textContent=(practiceRun?'Practice complete, score not saved. ':'')+text;if(!practiceRun)saveScore(score,acc,grade,maxCombo);renderStats(grade,acc,score,maxCombo);show('statsScreen')}
 function renderStats(grade,acc,score,maxCombo){
  const counts=mode==='standard'?state.counts:custom.counts;
  $('statsGrade').textContent=grade;
@@ -754,6 +765,7 @@ if(q.get('ui')==='editor')show('editor');
 if(q.get('ui')==='settings'){syncSettings();show('settings')}
 if(q.get('ui')==='browse')openBrowse(q.get('q')||'Rockefeller Street');
 if(q.get('play')==='1'){audioStarted=true;start()}
+if(q.get('practice')==='1')startPractice()
 if(q.get('ui')==='stats'){state=createRhythmState(map,{mods:[]});state.counts={n300:42,n100:5,n50:1,nMiss:2};custom={counts:state.counts};renderStats('S',96.4,1234567,88);show('statsScreen')}
 if(q.get('results')==='1'){state=createRhythmState(map,{mods:[]});state.counts={n300:20,n100:2,n50:0,nMiss:0};state.score=123456;state.maxCombo=22;finish()}
 </script></body></html>

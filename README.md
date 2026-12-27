@@ -15,6 +15,16 @@ uploaded.
 
 ## News
 
+- 2026-12-27: Practice song after How to play. The tutorial used to
+  end at a Start playing button that only closed the card, leaving a
+  new player to pick a full song cold. The last tutorial step and the
+  main menu now lead into Paw Practice, a 15 second original beatmap
+  (gentle circles, one slider, one spinner, AR5 OD2) with its own
+  synthesized melody. Practice forces No Fail, never saves a score,
+  also sits first in song select, converts to the other three modes,
+  and deep links as `?practice=1`. Verified headless at 360x740 and
+  740x360.
+
 - 2026-12-27: Approach rings no longer cut at the edge, corner chrome
   respects safe areas (Osaka blockers). The ring used to be clipped to
   the 512x384 playfield and the playfield itself was fitted to the
@@ -169,7 +179,9 @@ uploaded.
 First run shows a six-step How to play tutorial (welcome, Standard
 including sliders and spinners, Taiko, Catch, Mania, tips) once, then
 the main menu How to play button reopens it any time. Skip or finish
-marks it seen on this device.
+marks it seen on this device. The last step offers the 15 second
+Practice song (No Fail, score not saved), also on the main menu and
+first in song select.
 
 Full flow: startup animation, main menu, song select, gameplay, pause,
 results. Menu and preview music plays imported beatmap audio from the
