@@ -42,6 +42,12 @@ test('stats screen aggregates local scores',()=>{
   assert.equal(st.plays,2);assert.equal(st.totalScore,150);
   assert.equal(st.bestAccuracy,98);assert.equal(st.maxCombo,50);
   assert.equal(st.grades.S,1);assert.equal(st.averageAccuracy,94);
+  // silver grades count in their own buckets, not folded into SS/S
+  const silver=lifetimeStats({a:[{score:1,accuracy:100,grade:'SSH',maxCombo:9},
+    {score:1,accuracy:99,grade:'SH',maxCombo:9},
+    {score:1,accuracy:100,grade:'SS',maxCombo:9}]});
+  assert.equal(silver.grades.SSH,1);assert.equal(silver.grades.SH,1);
+  assert.equal(silver.grades.SS,1);assert.equal(silver.grades.S,0);
   assert.equal(countBars({n300:3,nMiss:1})[0].percent,75);
 });
 test('index ships skin, animations and stats screen',()=>{

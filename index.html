@@ -55,6 +55,7 @@ body.paused .game-controls button{display:block;min-width:190px;min-height:52px;
 body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-index:3;text-align:center;margin:0;padding:0 12px;text-shadow:0 2px 6px #000}
 @media(max-width:700px){.hud{font-size:15px;gap:6px}#modeLabel{display:none}}
 .stats-wrap{display:grid;grid-template-columns:1fr;gap:16px}@media(min-width:700px){.stats-wrap{grid-template-columns:240px 1fr}}
+.stats-grade.silver,#grade.silver{color:#e8edf2;text-shadow:0 0 42px rgba(200,215,235,.75),0 2px 0 #8fa3b8}
 .stats-grade{font-size:150px;font-weight:950;text-align:center;line-height:1;color:#ffe95e;text-shadow:0 0 42px rgba(255,233,94,.55);animation:gradepop .7s cubic-bezier(.2,1.4,.3,1) both}
 @keyframes gradepop{0%{transform:scale(.1) rotate(-14deg);opacity:0}60%{transform:scale(1.18) rotate(3deg)}100%{transform:scale(1)}}
 .stat-row{display:flex;align-items:center;gap:10px;margin:10px 0;font-weight:900}
@@ -159,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,preemptMs,circleRadius,sliderBallAt,applyMods} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -310,10 +311,11 @@ function finish(){
  else{const c=custom.counts;acc=maniaAccuracy(c);
   grade=custom.failed?'F':maniaGrade(c);score=custom.score;maxCombo=custom.maxCombo;
   text=`Mania score ${formatScore(score)} accuracy ${acc.toFixed(2)}% max combo ${maxCombo}x PERFECT ${c.perfect} GREAT ${c.great} GOOD ${c.good} OK ${c.ok} MEH ${c.meh} MISS ${c.miss}`}
- pawAudio.stopBuiltin();audio?.pause();hit(grade==='F'?'miss':'finish');$('grade').textContent=grade;$('resultText').textContent=(practiceRun?'Practice complete, score not saved. ':'')+text;if(!practiceRun)saveScore(score,acc,grade,maxCombo);renderStats(grade,acc,score,maxCombo);show('statsScreen')}
+ grade=silverGrade(grade,[...mods]);
+ pawAudio.stopBuiltin();audio?.pause();hit(grade==='F'?'miss':'finish');$('grade').textContent=grade;$('grade').classList.toggle('silver',isSilverGrade(grade));$('resultText').textContent=(practiceRun?'Practice complete, score not saved. ':'')+text;if(!practiceRun)saveScore(score,acc,grade,maxCombo);renderStats(grade,acc,score,maxCombo);show('statsScreen')}
 function renderStats(grade,acc,score,maxCombo){
  const counts=mode==='standard'?state.counts:custom.counts;
- $('statsGrade').textContent=grade;
+ $('statsGrade').textContent=grade;$('statsGrade').classList.toggle('silver',isSilverGrade(grade));
  $('statsTitle').textContent=map.title+' ['+map.version+'] · '+mode;
  const box=(v,l)=>`<div class="stat-box"><b>${v}</b><span>${l}</span></div>`;
  $('statsGrid').innerHTML=box(formatScore(score),'score')+box(acc.toFixed(2)+'%','accuracy')
@@ -324,10 +326,10 @@ function renderStats(grade,acc,score,maxCombo){
  $('lifetimeGrid').innerHTML=box(life.plays,'plays')+box(life.maps,'maps scored')
   +box(formatScore(life.totalScore),'total score')+box(life.bestAccuracy.toFixed(2)+'%','best accuracy')
   +box(life.averageAccuracy.toFixed(2)+'%','average accuracy')+box(life.maxCombo+'x','best combo')
-  +box('SS '+life.grades.SS+' · S '+life.grades.S+' · A '+life.grades.A,'top grades')}
+  +box('SS '+life.grades.SS+' · SSH '+life.grades.SSH+' · S '+life.grades.S+' · SH '+life.grades.SH+' · A '+life.grades.A,'top grades')}
 function openLifetimeStats(){
  const life=lifetimeStats(JSON.parse(localStorage.getItem(PORT_SCORES_KEY)||'{}'));
- $('statsGrade').textContent=life.grades.SS?'SS':life.grades.S?'S':life.plays?'A':'-';
+ $('statsGrade').textContent=life.grades.SSH?'SSH':life.grades.SS?'SS':life.grades.SH?'SH':life.grades.S?'S':life.plays?'A':'-';
  $('statsTitle').textContent='Lifetime stats on this device';
  renderStats($('statsGrade').textContent,life.bestAccuracy,life.totalScore,life.maxCombo);
  $('statsTitle').textContent='Lifetime stats on this device';show('statsScreen')}
@@ -817,6 +819,6 @@ if(q.get('ui')==='settings'){syncSettings();show('settings')}
 if(q.get('ui')==='browse')openBrowse(q.get('q')||'Rockefeller Street');
 if(q.get('play')==='1'){audioStarted=true;start()}
 if(q.get('practice')==='1')startPractice(!!q.get('mode'))
-if(q.get('ui')==='stats'){state=createRhythmState(map,{mods:[]});state.counts={n300:42,n100:5,n50:1,nMiss:2};custom={counts:state.counts};renderStats('S',96.4,1234567,88);show('statsScreen')}
+if(q.get('ui')==='stats'){state=createRhythmState(map,{mods:[]});state.counts={n300:42,n100:5,n50:1,nMiss:2};custom={counts:state.counts};const g=['SS','SSH','S','SH','A','B','C','D','F'].includes(q.get('grade'))?q.get('grade'):'S';renderStats(g,g==='SS'||g==='SSH'?100:96.4,1234567,88);show('statsScreen')}
 if(q.get('results')==='1'){state=createRhythmState(map,{mods:[]});state.counts={n300:20,n100:2,n50:0,nMiss:0};state.score=123456;state.maxCombo=22;finish()}
 </script></body></html>

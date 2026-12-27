@@ -62,9 +62,11 @@ export function toggleMod(mods,mod){
 // Stats screen aggregation over the local score store
 // ({key: [{score,accuracy,grade,maxCombo,date}]}), osu! profile style:
 // plays, total score, best accuracy, max combo, grade distribution.
+// Silver SSH and SH count in their own buckets, like the API grade
+// counts, not folded into SS and S.
 export function lifetimeStats(all={}){
   const scores=Object.values(all).flat().filter(Boolean);
-  const grades={SS:0,S:0,A:0,B:0,C:0,D:0,F:0};
+  const grades={SS:0,SSH:0,S:0,SH:0,A:0,B:0,C:0,D:0,F:0};
   let totalScore=0,bestAccuracy=0,maxCombo=0,accSum=0;
   for(const s of scores){
     totalScore+=s.score||0;accSum+=s.accuracy||0;

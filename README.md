@@ -15,6 +15,19 @@ uploaded.
 
 ## News
 
+- 2026-12-27: Silver grades exist. An S or SS earned with Hidden
+  used to show and store as plain gold S or SS, so an HD play was
+  indistinguishable from a nomod one. `silverGrade` in `rhythm.js`
+  now marks it silver the wiki way, stored as SH and SSH like the
+  osu! API names them, in all four modes, painted silver on the
+  results and stats screens, and counted in their own lifetime
+  buckets instead of folded into S and SS. Only S and SS have a
+  silver variant: an A with HD stays A, a fail stays F. Flashlight
+  and Fade In are recognised by the rule but those mods do not ship
+  yet, HD is the live path. PL: S i SS z Hidden to srebrne SH i SSH
+  we wszystkich trybach, A z HD dalej jest A, statystyki licza
+  srebrne osobno. Verified headless at 390x844, tests 83/83.
+
 - 2026-12-27: Grades and Catch accuracy follow the real rules. The
   results screen used to grade Taiko, Catch and Mania by invented
   accuracy bands, so a perfect Taiko play earned only S, no mode

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   sliderVelocity,spinnerRequired,spinnerJudge,accuracy,parseOsu,builtinMap,practiceMap,sliderJudge,sliderFollowing,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
-  applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,songTimeMs,
+  applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
   spinnerFullSpinScore} from '../rhythm.js';
 
@@ -325,4 +325,27 @@ test('slider tail lifecycle: parts, break, tail miss keeps combo',()=>{
    follow(st,slider,tick.time+25,slider.endTime+25);
    assert.equal(slider.tailHit,true);
    assert.ok(st.combo>=1,'tail rebuilds combo after a break');}
+});
+
+test('silver grades: HD turns SS and S into SSH and SH, nothing else',()=>{
+  // wiki: silver S and SS only with Hidden, Flashlight or Fade In,
+  // same thresholds, marked silver. No silver A, fail stays F.
+  assert.equal(silverGrade('SS',['HD']),'SSH');
+  assert.equal(silverGrade('S',['HD','DT']),'SH');
+  assert.equal(silverGrade('SS',['FL']),'SSH');
+  assert.equal(silverGrade('S',['FI']),'SH');
+  assert.equal(silverGrade('SS',[]),'SS');
+  assert.equal(silverGrade('S',['HR','DT']),'S');
+  assert.equal(silverGrade('A',['HD']),'A');
+  assert.equal(silverGrade('D',['HD']),'D');
+  assert.equal(silverGrade('F',['HD']),'F');
+  assert.equal(silverGrade('SS'),'SS');
+  assert.ok(isSilverGrade('SSH')&&isSilverGrade('SH'));
+  assert.ok(!isSilverGrade('SS')&&!isSilverGrade('S')&&!isSilverGrade('A'));
+  // finish() applies it once for all four modes and the stats screen
+  // paints it silver, stored grade included
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.match(html,/grade=silverGrade\(grade,\[\.\.\.mods\]\)/);
+  assert.match(html,/\.stats-grade\.silver,#grade\.silver\{color:#e8edf2/);
+  assert.match(html,/classList\.toggle\('silver',isSilverGrade\(grade\)\)/);
 });

@@ -118,6 +118,19 @@ export function gradeFor(counts){
   if(r>.6)return'C';
   return'D';
 }
+// Silver grades: an S or SS earned with Hidden (or Flashlight, or Fade
+// In in mania) is the same grade marked silver, stored as SH / SSH the
+// way the osu! API names them. Only S and SS have a silver variant, so
+// an A with HD stays a plain A and a fail stays F. Paw Rhythm ships HD
+// today, FL and FI are recognised here so the rule is already right if
+// those mods land.
+export function silverGrade(grade,mods=[]){
+  const set=new Set(mods);
+  if((grade==='SS'||grade==='S')&&(set.has('HD')||set.has('FL')||set.has('FI')))
+    return grade+'H';
+  return grade;
+}
+export function isSilverGrade(grade){return grade==='SSH'||grade==='SH'}
 // ScoreV1: hit value scaled by combo and difficulty multiplier, tick 10,
 // repeat and tail 30, spinner spin 100 and 1100 after completion.
 export function difficultyMultiplier({hp,cs,od,objectCount,drainSeconds}){

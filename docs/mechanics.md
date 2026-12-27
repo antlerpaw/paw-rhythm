@@ -55,7 +55,7 @@ is why no music plays on a cold page load.
 | Mania | Convert windows PERFECT 16, GREAT 34 or 47, GOOD 67 or 77, OK 97, MEH 121, MISS 158 | same convert set |
 | Mania | Hold judgement from head and tail error, body release caps at MEH | same tiers |
 | Mania | Native key count from CS, column from x position | same, layouts 1K to 10K |
-| All | Grades: Standard and Taiko by top judgement proportion with strict cutoffs, Catch and Mania by accuracy bands, D below C | same stable rules, silver HD grades not modelled |
+| All | Grades: Standard and Taiko by top judgement proportion with strict cutoffs, Catch and Mania by accuracy bands, D below C | same stable rules, S and SS with HD are silver SH and SSH in all modes, own lifetime buckets, FL and FI recognised but those mods not shipped |
 | Catch | Accuracy is caught fruit, drops and droplets over all of them, bananas excluded | same catch rate |
 | All | .osu parsing, .osz and .osk local unzip, skin combo colours | same subset, local only |
 
