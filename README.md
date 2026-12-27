@@ -25,7 +25,11 @@ uploaded.
   pop, miss shake, combo pulse and a 3-2-1 countdown. Gameplay is now
   fullscreen with the top bar hidden and the 512x384 playfield
   letterboxed to the real screen, fixing the squashed portrait layout
-  with clipped approach circles. New osu!-style stats screen after every
+  with clipped approach circles. Pointer input inverts that same
+  letterbox transform (`clientToPlayfield` in `ui.js`), so clicks and
+  taps land where the object is drawn even with side bars on wide
+  screens; mapping the full canvas instead made edge hits drift toward
+  the centre. New osu!-style stats screen after every
   play: animated grade, score, accuracy, max combo, 300/100/50/miss
   bars, plus lifetime stats on this device (plays, total score, best
   and average accuracy, best combo, top grades), also from the main

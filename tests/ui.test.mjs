@@ -37,3 +37,44 @@ test('index ships song select, four modes, HUD, pause and results',()=>{
     assert.ok(html.includes(label)||label.length<3,label);
   assert.doesNotMatch(html,/—/);
 });
+
+import {playfieldRect,clientToPlayfield,playfieldToClient} from '../ui.js';
+
+test('letterbox click mapping inverts the draw transform',()=>{
+  // Wide landscape canvas 1280x640: playfield is height-bound, side bars.
+  const wide={left:0,top:0,width:1280,height:640};
+  const box=playfieldRect(wide.width,wide.height);
+  assert.equal(box.height,640);
+  assert.ok(Math.abs(box.width-512*640/384)<1e-9);
+  assert.ok(box.offsetX>200&&box.offsetY===0);
+  // Centre of the canvas is the centre of the playfield.
+  assert.deepEqual(clientToPlayfield(640,320,wide),{x:256,y:192});
+  // Visual left/right edges of the playfield map to x=0 and x=512,
+  // not to the drifted values the old full-canvas mapping gave
+  // (213/1280*512=85 and 1067/1280*512=427).
+  assert.ok(Math.abs(clientToPlayfield(box.offsetX,320,wide).x)<1e-9);
+  assert.ok(Math.abs(clientToPlayfield(box.offsetX+box.width,320,wide).x-512)<1e-9);
+  // A click inside the side bar lands outside the playfield.
+  assert.ok(clientToPlayfield(10,320,wide).x<0);
+  assert.ok(clientToPlayfield(1270,320,wide).x>512);
+  // Tall box: top/bottom bars instead.
+  const tall={left:10,top:20,width:400,height:800};
+  assert.deepEqual(clientToPlayfield(210,420,tall),{x:256,y:192});
+  assert.ok(clientToPlayfield(210,30,tall).y<0);
+  // Exact 4:3 box keeps the old mapping.
+  assert.deepEqual(clientToPlayfield(128,96,{left:0,top:0,width:512,height:384}),{x:128,y:96});
+  // Round trip playfield -> client -> playfield at the corners.
+  for(const rect of [wide,tall,{left:5,top:7,width:1024,height:500}]){
+    for(const [x,y] of [[0,0],[512,384],[416,192],[96,96]]){
+      const c=playfieldToClient(x,y,rect);
+      const back=clientToPlayfield(c.x,c.y,rect);
+      assert.ok(Math.abs(back.x-x)<1e-9&&Math.abs(back.y-y)<1e-9,
+        `${x},${y} in ${rect.width}x${rect.height}`);
+    }
+  }
+  // index.html actually uses the letterbox-aware mapping for game and editor.
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.match(html,/clientToPlayfield\(e\.clientX,e\.clientY,\$\('cv'\)\.getBoundingClientRect\(\)\)/);
+  assert.doesNotMatch(html,/r\.width\*512/);
+  assert.doesNotMatch(html,/innerWidth\/2/);
+});

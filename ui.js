@@ -81,3 +81,23 @@ export function countBars(counts={}){
   const total=rows.reduce((a,r)=>a+r.value,0)||1;
   return rows.map(r=>({...r,percent:Math.round(r.value/total*1000)/10}));
 }
+// Letterboxed 512x384 playfield geometry. draw() fits the playfield into
+// the real canvas box with scale=min(w/512,h/384) and centres it, so in a
+// wide landscape window there are side bars and in a tall box top/bottom
+// bars. Pointer input must invert that same transform; mapping the full
+// canvas rect onto 512x384 makes edge hits drift toward the centre.
+export function playfieldRect(width,height){
+  const scale=Math.min(width/512,height/384);
+  return {scale,width:512*scale,height:384*scale,
+    offsetX:(width-512*scale)/2,offsetY:(height-384*scale)/2};
+}
+export function clientToPlayfield(clientX,clientY,rect){
+  const box=playfieldRect(rect.width,rect.height);
+  return {x:(clientX-rect.left-box.offsetX)/box.scale,
+    y:(clientY-rect.top-box.offsetY)/box.scale};
+}
+export function playfieldToClient(x,y,rect){
+  const box=playfieldRect(rect.width,rect.height);
+  return {x:rect.left+box.offsetX+x*box.scale,
+    y:rect.top+box.offsetY+y*box.scale};
+}
