@@ -120,11 +120,12 @@ export function drawSpinner(x,cx,cy,r,rot,progress){
   x.restore();
 }
 export function drawCursor(x,px,py,trail=[],pressed=false){
+ const _lc=(typeof window!=='undefined'&&window.PawLocker)?PawLocker.colors():null; // Music Pass trail cosmetic
   x.save();
   trail.forEach((p,i)=>{
     const t=(i+1)/Math.max(1,trail.length);
     x.globalAlpha=t*.32;x.beginPath();
-    x.arc(p.x,p.y,3+8*t,0,7);x.fillStyle='#ff9ec7';x.fill();
+    x.arc(p.x,p.y,3+8*t,0,7);x.fillStyle=(_lc&&_lc.trail)||'#ff9ec7';x.fill();
   });
   x.globalAlpha=1;
   const r=pressed?15:18;
@@ -132,7 +133,7 @@ export function drawCursor(x,px,py,trail=[],pressed=false){
   x.beginPath();x.arc(px,py,r,0,7);x.stroke();
   x.lineWidth=2;x.strokeStyle='rgba(255,102,170,.8)';
   x.beginPath();x.arc(px,py,r+5,0,7);x.stroke();
-  x.beginPath();x.arc(px,py,5,0,7);x.fillStyle=SKIN.cursorCore;x.fill();
+  x.beginPath();x.arc(px,py,5,0,7);x.fillStyle=(_lc&&_lc.accent)||SKIN.cursorCore;x.fill();
   x.restore();
 }
 export const JUDGE_COLORS={'300':'#55ccff','100':'#88ee55','50':'#ffcc22',

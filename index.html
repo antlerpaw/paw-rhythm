@@ -829,4 +829,4 @@ if(q.get('play')==='1'){audioStarted=true;start()}
 if(q.get('practice')==='1')startPractice(!!q.get('mode'))
 if(q.get('ui')==='stats'){state=createRhythmState(map,{mods:[]});state.counts={n300:42,n100:5,n50:1,nMiss:2};custom={counts:state.counts};const g=['SS','SSH','S','SH','A','B','C','D','F'].includes(q.get('grade'))?q.get('grade'):'S';renderStats(g,g==='SS'||g==='SSH'?100:96.4,1234567,88);show('statsScreen')}
 if(q.get('results')==='1'){state=createRhythmState(map,{mods:[]});state.counts={n300:20,n100:2,n50:0,nMiss:0};state.score=123456;state.maxCombo=22;finish()}
-</script></body></html>
+</script><script src="https://antlerpaw.github.io/pawverse/locker.js" data-game="paw-rhythm"></script></body></html>
