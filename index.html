@@ -162,10 +162,10 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,preemptMs,circleRadius,sliderBallAt,judgeTaiko,applyMods} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
-import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject,taikoNotes} from './port.js';
+import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
 import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
 import {searchBeatmapsWithSource,fetchWithTimeout,BROWSE_DOWNLOAD_TIMEOUT_MS,formatPlays,modeLabel} from './browse.js';
-import {GAME_MODES,catchObjects,catchWidth,catchJudge,catchAccuracy,CATCH_WALK_SPEED,CATCH_DASH_SPEED,maniaNotes,maniaKeys,judgeMania,judgeManiaHold,maniaAccuracy,maniaWindows,createManiaInputTracker} from './modes.js';
+import {GAME_MODES,catchObjects,catchWidth,catchJudge,catchAccuracy,CATCH_WALK_SPEED,CATCH_DASH_SPEED,maniaNotes,maniaKeys,judgeMania,judgeManiaHold,maniaAccuracy,maniaWindows,createManiaInputTracker,taikoNotes,taikoNoteScore,taikoSpecialHit} from './modes.js';
 const $=id=>document.getElementById(id);
 let settings=normalizePortSettings(JSON.parse(localStorage.getItem(PORT_SETTINGS_KEY)||'{}'));
 settings.maniaKeys=settings.maniaKeys||0;settings.maniaSpeed=settings.maniaSpeed||20;
@@ -235,8 +235,9 @@ $('tutNext').onclick=()=>{const step=tutorialStep(tutIndex);
 $('tutBack').onclick=()=>{tutIndex--;renderTutorial()};
 $('tutSkip').onclick=closeTutorial;
 $('menuHelp').onclick=()=>{audioStarted=true;openTutorial()};
-function startPractice(){
- selected=maps.findIndex(e=>e.source==='practice');mode='standard';
+function startPractice(keepMode=false){
+ selected=maps.findIndex(e=>e.source==='practice');
+ if(!keepMode)mode='standard';
  audioStarted=true;pawAudio.ensure();hit('start');start()}
 $('tutPractice').onclick=()=>{closeTutorial();startPractice()};
 $('menuPractice').onclick=startPractice;
@@ -256,7 +257,7 @@ function unlockAudio(){
  addEventListener(ev,unlockAudio,{passive:true}));
 function show(id){document.body.classList.toggle('playing',id==='game');document.body.classList.remove('paused');['startup','menu','select','browse','game','results','statsScreen','settings','editor'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='select')renderSelect();if(id==='editor')drawEditor()}
 const HELP={standard:'Tap, click or Z/X on circles. Hold sliders, circle the spinner.',
-taiko:'F don, J kat, or tap left and right halves.',
+taiko:'F don, J kat, or tap left and right halves. Big notes pay double, drumrolls and swells need alternating don and kat.',
 catch:'Left/Right or Z/X move the catcher, Shift dashes twice as fast, red hyperfruit gives hyperdash. Drag on touch.',
 mania:'Press the column keys as notes reach the line, hold long notes and release at the tail. Tap columns on touch.'};
 function renderSelect(){
@@ -280,7 +281,7 @@ function start(){
  const diff=applyMods(map.difficulty,effectiveMods);
  custom={score:0,combo:0,maxCombo:0,hp:100,judge:'',diff,failed:false,
   counts:{n300:0,n100:0,n50:0,nMiss:0,dropletMiss:0,perfect:0,great:0,good:0,ok:0,meh:0,miss:0},
-  catcherX:256,catcherTarget:256,hyper:1,hyperTargetX:null,keys:new Set(),pressedAt:{}};maniaInput.clear();activePointers.clear();held=false;
+  catcherX:256,catcherTarget:256,hyper:1,hyperTargetX:null,keys:new Set(),pressedAt:{},taikoSpecialHits:0};maniaInput.clear();activePointers.clear();held=false;
  if(mode==='taiko')notes=taikoNotes(map);
  if(mode==='catch')notes=catchObjects(map);
  if(mode==='mania')notes=maniaNotes(map,settings.maniaKeys);
@@ -302,7 +303,7 @@ function finish(){
   text=`Standard ${map.title} [${map.version}] score ${formatScore(score)} accuracy ${acc.toFixed(2)}% max combo ${maxCombo}x counts 300 ${state.counts.n300} 100 ${state.counts.n100} 50 ${state.counts.n50} miss ${state.counts.nMiss}`}
  else if(mode==='taiko'){const c=custom.counts,total=c.n300+c.n100+c.nMiss||1;acc=(c.n300*300+c.n100*150)/(total*300)*100;
   grade=custom.failed?'F':acc>95?'S':acc>85?'A':acc>70?'B':'C';score=custom.score;maxCombo=custom.maxCombo;
-  text=`Taiko score ${formatScore(score)} accuracy ${acc.toFixed(2)}% max combo ${maxCombo}x GREAT ${c.n300} OK ${c.n100} MISS ${c.nMiss}`}
+  text=`Taiko score ${formatScore(score)} accuracy ${acc.toFixed(2)}% max combo ${maxCombo}x GREAT ${c.n300} OK ${c.n100} MISS ${c.nMiss}`+(custom.taikoSpecialHits?` drumroll and swell hits ${custom.taikoSpecialHits}`:'')}
  else if(mode==='catch'){const c=custom.counts;acc=catchAccuracy(c);
   grade=custom.failed?'F':acc===100?'SS':acc>98?'S':acc>94?'A':acc>90?'B':'C';score=custom.score;maxCombo=custom.maxCombo;
   text=`Catch score ${formatScore(score)} accuracy ${acc.toFixed(2)}% max combo ${maxCombo}x fruit ${c.n300} large droplets ${c.n100} small droplets ${c.n50} miss ${c.nMiss} droplet miss ${c.dropletMiss}`}
@@ -395,9 +396,24 @@ function draw(){
  x.fillStyle='rgba(255,255,255,.045)';x.fillRect(0,0,512,384);
  x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=2;x.strokeRect(1,1,510,382);
  const t=now();
- if(mode==='taiko'){x.fillStyle='#2a2147';x.fillRect(0,150,512,90);x.strokeStyle='#fff';x.beginPath();x.arc(90,195,42,0,7);x.stroke();
-  for(const n of notes){if(n.done)continue;const px=90+(n.time-t)*.35;if(px<40||px>540)continue;
-   x.fillStyle=n.kat?'#55bbff':'#ff5544';x.beginPath();x.arc(px,195,28,0,7);x.fill()}}
+ if(mode==='taiko'){x.fillStyle='#2a2147';x.fillRect(0,150,512,90);x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(90,195,42,0,7);x.stroke();
+  for(const n of notes){if(n.done)continue;const px=90+(n.time-t)*.35;
+   if(n.kind==='drumroll'){const ex=90+(n.endTime-t)*.35;if(ex<40||px>540)continue;
+    x.fillStyle='#ffd23f';x.beginPath();x.roundRect(Math.max(px,48),177,Math.max(0,ex-Math.max(px,48)),36,18);x.fill();
+    x.fillStyle='#7a4d00';for(const tick of n.ticks){const tx=90+(tick-t)*.35;
+     if(tx>48&&tx<540){x.beginPath();x.arc(tx,195,5,0,7);x.fill()}}
+    x.fillStyle='#fff';x.font='900 13px system-ui';x.textAlign='center';
+    if(px<470)x.fillText('ROLL',Math.min(Math.max(px+34,150),470),164)}
+   else if(n.kind==='swell'){const active=t>=n.time&&t<=n.endTime;
+    const cx=active?90:px;if(cx<20||cx>560)continue;
+    const r=active?52+4*Math.sin(t/70):44;
+    x.fillStyle='#ff8a3d';x.beginPath();x.arc(cx,195,r,0,7);x.fill();
+    x.strokeStyle='#fff';x.lineWidth=4;x.beginPath();x.arc(cx,195,r-3,0,7);x.stroke();
+    x.fillStyle='#fff';x.font='950 17px system-ui';x.textAlign='center';
+    x.fillText(active?n.hits+'/'+n.required:'SWELL',cx,201)}
+   else{if(px<40||px>540)continue;const r=n.large?40:28;
+    x.fillStyle=n.kat?'#55bbff':'#ff5544';x.beginPath();x.arc(px,195,r,0,7);x.fill();
+    x.strokeStyle='#fff';x.lineWidth=n.large?5:3;x.beginPath();x.arc(px,195,r-2,0,7);x.stroke()}}}
  else if(mode==='catch'){
   const pre=preemptMs(custom.diff.ar),plateY=340,w=catchWidth(custom.diff.cs);
   for(const n of notes){if(n.done||t<n.time-pre||t>n.time+200)continue;
@@ -502,7 +518,9 @@ function loop(){
  if(mode==='standard'){cursor={...target};rhythmMove(state,t,cursor.x,cursor.y,held);rhythmUpdate(state,t);
   if(state.finished||state.failed){draw();return finish()}}
  else if(mode==='taiko'){
-  for(const n of notes)if(!n.done&&t>n.time+180){n.done=true;customAward(0,-1,'nMiss');custom.judge='MISS'}
+  for(const n of notes){if(n.done)continue;
+   if(n.kind==='note'&&t>n.time+180){n.done=true;customAward(0,-1,'nMiss');custom.judge='MISS'}
+   else if(n.kind!=='note'&&t>n.endTime)n.done=true}
   if(notes.every(n=>n.done)||custom.failed){draw();return finish()}}
  else if(mode==='catch'){
   const dash=held||custom.keys.has('dash');
@@ -530,10 +548,17 @@ function loop(){
    else if(!n.holding&&t>n.time+w.miss){n.done=true;customAward(0,-1,'miss');custom.judge='MISS'}}
   if(notes.every(n=>n.done)||custom.failed){draw();return finish()}}
  draw();requestAnimationFrame(loop)}
-function hitTaiko(kat){const t=now(),n=notes.find(n=>!n.done&&Math.abs(n.time-t)<220);if(!n)return;
+function hitTaiko(kat){const t=now();
+ const special=notes.find(n=>!n.done&&n.kind!=='note'&&t>=n.time&&t<=n.endTime);
+ if(special){const r=taikoSpecialHit(special,kat,t);hit(kat?'kat':'don');
+  if(r&&r.alternating){custom.score+=r.score;custom.taikoSpecialHits++;
+   custom.judge=r.completed?'SWELL CLEAR':special.kind==='swell'?'SWELL '+r.hits+'/'+special.required:'ROLL '+r.hits;
+   lastJudgeAt=performance.now()}
+  return}
+ const n=notes.find(n=>!n.done&&n.kind==='note'&&Math.abs(n.time-t)<220);if(!n)return;
  const j=judgeTaiko(t-n.time,map.difficulty.od);n.done=true;
  if(n.kat!==kat||j.label==='MISS'){customAward(0,-1,'nMiss');custom.judge='MISS';hit('miss')}
- else{customAward(Math.round(j.great*(1+custom.combo/20)),1,j.label==='GREAT'?'n300':'n100');custom.judge=j.label;hit(kat?'kat':'don')}}
+ else{customAward(taikoNoteScore(j.great,custom.combo,n.large),1,j.label==='GREAT'?'n300':'n100');custom.judge=j.label;hit(kat?'kat':'don')}}
 function maniaPress(column){
  if(mode!=='mania'||!custom||custom.keys.has(column))return;custom.keys.add(column);
  const t=now(),converted=map.mode!==3,w=maniaWindows(custom.diff.od,converted);
@@ -765,7 +790,7 @@ if(q.get('ui')==='editor')show('editor');
 if(q.get('ui')==='settings'){syncSettings();show('settings')}
 if(q.get('ui')==='browse')openBrowse(q.get('q')||'Rockefeller Street');
 if(q.get('play')==='1'){audioStarted=true;start()}
-if(q.get('practice')==='1')startPractice()
+if(q.get('practice')==='1')startPractice(!!q.get('mode'))
 if(q.get('ui')==='stats'){state=createRhythmState(map,{mods:[]});state.counts={n300:42,n100:5,n50:1,nMiss:2};custom={counts:state.counts};renderStats('S',96.4,1234567,88);show('statsScreen')}
 if(q.get('results')==='1'){state=createRhythmState(map,{mods:[]});state.counts={n300:20,n100:2,n50:0,nMiss:0};state.score=123456;state.maxCombo=22;finish()}
 </script></body></html>

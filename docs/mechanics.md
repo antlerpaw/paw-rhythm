@@ -44,6 +44,7 @@ is why no music plays on a cold page load.
 | Standard | Slider curves B, C, P, L, arc length, ticks, repeats, spinner required spins | same formulas |
 | Standard | ScoreV1, accuracy, grades, mods EZ NF HT HR DT HD | same stable set |
 | Taiko | GREAT 50-3*OD, OK and MISS piecewise by OD | same, don and kat |
+| Taiko | kat from whistle or clap bit, large from finish bit, slider is a drumroll, spinner is a swell | same objects, large pays double on one hit, alternating roll and swell hits 300, swell clear bonus 1100 |
 | Catch | Catcher base size 106.75, allowed catch range 0.8, scale 1-0.7*(CS-5)/5 | same catch width |
 | Catch | Walk 0.5 px/ms, dash 1.0 px/ms, hyperdash when dash cannot reach | same speeds, hyperfruit marked |
 | Catch | Fruit 300, large droplet 30 combo, small droplet 10, banana 1100 | same scores |
@@ -110,7 +111,7 @@ search hung with no results on a real phone.
 | Storyboard, background, video, skin images | not rendered, original stage only |
 | Hitsound samples from skins | not loaded, original synthesized hitsounds only |
 | Editor | placement, BPM timing, mode and .osu export only |
-| Taiko | no drum rolls, swells or large notes |
+| Taiko | large notes pay double on one correct hit, both-keys-at-once bonus not modelled (one don and one kat key) |
 | Catch | banana shower placement is deterministic approximation, fruit stacking on plate is simplified |
 | Mania converts | column generation defaults to 4K from x position, not the full convert algorithm |
 | HP passive drain | approximated rate by HP value |

@@ -21,4 +21,4 @@ export function exportOsu({title='Paw Rhythm Edit',artist='Antler and Paw Labs',
  }
  return lines.join('\n')+'\n';
 }
-export function taikoNotes(map){return (map.objects||[]).map((o,i)=>({time:o.time,kat:i%3===2,hit:false,missed:false}))}
+export {taikoNotes} from './modes.js';

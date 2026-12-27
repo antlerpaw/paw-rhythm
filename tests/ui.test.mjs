@@ -303,6 +303,8 @@ test('How to play and menu lead into practice, score not saved',()=>{
   assert.match(html,/new Set\(\[\.\.\.mods,'NF'\]\)/);
   assert.match(html,/if\(!practiceRun\)saveScore/);
   assert.match(html,/Practice complete, score not saved/);
+  // Deep link can practise a convert mode, menu practice stays Standard.
+  assert.match(html,/startPractice\(!!q\.get\('mode'\)\)/);
   assert.ok(TUTORIAL_STEPS.at(-1).lines.some(l=>l.includes('Practice song')));
   // Landscape phones: actions stick to the card bottom so Practice
   // is reachable without scrolling the card first.

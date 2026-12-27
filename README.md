@@ -15,6 +15,23 @@ uploaded.
 
 ## News
 
+- 2026-12-27: Taiko reads the real file now: large notes, drumrolls
+  and swells. Taiko conversion used to ignore the beatmap and make
+  every third object a kat, with sliders and spinners collapsing into
+  one plain note, even though the tutorial promised big notes and
+  drumrolls. `taikoNotes` in `modes.js` now follows the format: kat
+  from the whistle or clap hitSound bit, large from the finish bit
+  (drawn bigger, pays double on one correct hit), a slider becomes a
+  drumroll bar with tick dots and a spinner becomes a swell with a
+  hit counter. Drumroll and swell hits must alternate don and kat,
+  each alternating hit scores a flat 300 without touching combo or
+  accuracy, and a cleared swell pays a one time 1100 bonus. The
+  builtin and practice maps author whistle and finish bits so their
+  Taiko converts have a real pattern. One honest simplification
+  stays: large notes do not need both don or both kat keys at once,
+  Paw Rhythm has one key per side. Verified headless at 360x740 and
+  740x360, tests 71/71.
+
 - 2026-12-27: Practice song after How to play. The tutorial used to
   end at a Start playing button that only closed the card, leaving a
   new player to pick a full song cold. The last tutorial step and the
@@ -172,7 +189,7 @@ uploaded.
 | Mode | Play | Judgement |
 |---|---|---|
 | Standard | Tap circles, hold sliders, circle spinners on the 512x384 playfield | 300 / 100 / 50 / Miss, hit windows 80-6*OD, 140-8*OD, 200-10*OD ms |
-| Taiko | F don, J kat, or tap left and right | GREAT / OK / MISS, windows 50-3*OD and piecewise OK |
+| Taiko | F don, J kat, or tap left and right, large notes, drumrolls and swells alternate | GREAT / OK / MISS, windows 50-3*OD and piecewise OK, large pays double, roll and swell hits 300, swell clear bonus 1100 |
 | Catch | Move the catcher, Shift dash at twice walk speed, red hyperfruit grants hyperdash | Fruit 300, large droplet 30 and combo, small droplet 10, banana 1100 |
 | Mania | Column keys, hold notes, release at the tail, 1K to 10K layouts, native key count from CS | PERFECT 320 / GREAT 300 / GOOD 200 / OK 100 / MEH 50 / MISS, windows by OD, fixed convert windows |
 
@@ -242,7 +259,7 @@ Then open http://localhost:8000/ . Deep links: `?mode=catch&play=1`,
 
 See `docs/mechanics.md`. In short: no online scores, pp, ScoreV2,
 storyboard, skin images or hitsound samples, editor is basics only, taiko
-has no drum rolls or swells, catch banana placement and mania convert
+large taiko notes pay double on one hit instead of needing both keys, catch banana placement and mania convert
 column generation are simplified, HP passive drain is approximated.
 
 ## Licence

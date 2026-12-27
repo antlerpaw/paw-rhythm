@@ -3,6 +3,57 @@
 // Original code and assets only. No branding, beatmaps, skins or music copied.
 import {clamp,sliderBallAt} from './rhythm.js';
 
+// ---- taiko ---------------------------------------------------------------
+// Native taiko objects in the .osu format: a circle is don, kat when the
+// whistle (2) or clap (8) hitSound bit is set, and a large note when the
+// finish (4) bit is set. A slider is a drumroll and a spinner is a swell
+// (denden). Converted maps follow the same hitSound rule, so the builtin
+// maps author whistle and finish bits to give Taiko a real pattern
+// instead of the old every-third-note guess that ignored the file.
+export function taikoNotes(map){
+  const out=[];
+  for(const o of map.objects||[]){
+    const bits=o.hitSound||0;
+    if(o.kind==='slider'){
+      const ticks=[o.time,...(o.ticks||[]).map(t=>t.time),
+        ...(o.repeats||[])].filter(t=>t<o.endTime).sort((a,b)=>a-b);
+      out.push({kind:'drumroll',time:o.time,endTime:o.endTime,
+        large:!!(bits&4),ticks,hits:0,lastKat:null,done:false});
+    }else if(o.kind==='spinner'){
+      out.push({kind:'swell',time:o.time,endTime:o.endTime,
+        required:Math.max(3,Math.ceil((o.endTime-o.time)/250)),
+        hits:0,lastKat:null,done:false,completed:false});
+    }else{
+      out.push({kind:'note',time:o.time,endTime:o.time,
+        kat:!!(bits&10),large:!!(bits&4),done:false});
+    }
+  }
+  return out.sort((a,b)=>a.time-b.time);
+}
+// Large notes pay double on a single correct hit. Hitting both don or
+// both kat keys at once, the way the original rewards large notes, is
+// not modelled: Paw Rhythm has one don and one kat key.
+export function taikoNoteScore(great,combo,large){
+  return Math.round(great*(1+combo/20))*(large?2:1);
+}
+// Drumroll and swell hits must alternate don and kat. Each alternating
+// hit inside the object scores a flat 300 and never touches combo or
+// accuracy counts. A swell that reaches its required hits pays a one
+// time 1100 bonus and completes. Same-side repeats and hits outside
+// the object score nothing and are not penalised.
+export function taikoSpecialHit(note,kat,time){
+  if(!note||note.done||(note.kind!=='drumroll'&&note.kind!=='swell'))
+    return null;
+  if(time<note.time||time>note.endTime)return null;
+  if(note.lastKat===kat)return{score:0,hits:note.hits,alternating:false};
+  note.lastKat=kat;note.hits++;
+  let score=300,completed=false;
+  if(note.kind==='swell'&&!note.completed&&note.hits>=note.required){
+    note.completed=true;completed=true;score+=1100;
+  }
+  return{score,hits:note.hits,alternating:true,completed};
+}
+
 // ---- catch ---------------------------------------------------------------
 // Catcher base size 106.75, allowed catch range 0.8, scale from CS:
 // (1 - 0.7 * (CS - 5) / 5). Walk speed 0.5 px/ms, dash 1.0 px/ms.

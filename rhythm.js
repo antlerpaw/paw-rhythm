@@ -397,14 +397,15 @@ export function builtinMap(version='Normal'){
     [110,150],[200,110],[312,110],[402,150],[402,270],[312,320],[200,320],[110,270]];
   spots.forEach(([x,y],i)=>{
     if(easy&&i%2===1)return;
-    objects.push({x,y,time:t,type:i%7===0?5:1,kind:'circle',newCombo:i%7===0});
+    objects.push({x,y,time:t,type:i%7===0?5:1,kind:'circle',newCombo:i%7===0,
+      hitSound:i%7===0?4:i%3===2?2:0});
     t+=easy?750:hard?400:500;
     if(hard&&i<spots.length-1){const[nx,ny]=spots[i+1];
-      objects.push({x:(x+nx)/2,y:(y+ny)/2,time:t,type:1,kind:'circle',newCombo:false});t+=400}
+      objects.push({x:(x+nx)/2,y:(y+ny)/2,time:t,type:1,kind:'circle',newCombo:false,hitSound:2});t+=400}
   });
   // a stack of three on one spot, like real maps love to do
   for(let i=0;i<3;i++){objects.push({x:256,y:192,time:t,type:i===0?5:1,
-    kind:'circle',newCombo:i===0});t+=250}
+    kind:'circle',newCombo:i===0,hitSound:i===0?4:i===2?2:0});t+=250}
   t+=250;
   objects.push({x:110,y:270,time:t,type:6,kind:'slider',newCombo:true,curveType:'B',
     points:[{x:110,y:270},{x:200,y:150},{x:312,y:150},{x:402,y:270}],slides:2,length:420});
@@ -413,7 +414,8 @@ export function builtinMap(version='Normal'){
     points:[{x:110,y:120},{x:256,y:60},{x:402,y:120}],slides:1,length:340});
   t+=1500;
   [[402,120],[256,90],[110,120],[110,260],[256,310],[402,260]].forEach(([x,y],i)=>{
-    objects.push({x,y,time:t,type:i===0?5:1,kind:'circle',newCombo:i===0});t+=500;
+    objects.push({x,y,time:t,type:i===0?5:1,kind:'circle',newCombo:i===0,
+      hitSound:i===0?4:i%3===2?8:0});t+=500;
   });
   objects.push({x:256,y:192,time:t+500,type:12,kind:'spinner',newCombo:true,endTime:t+3500});
   const map={meta:{Artist:'Antler & Paw Labs',Title:'Paw Rhythm Circles (original)',Version:version,Creator:'Antler & Paw Labs'},
@@ -432,13 +434,13 @@ export function builtinMap(version='Normal'){
 export function practiceMap(){
   const spots=[[128,140],[256,110],[384,140],[384,250],[256,280],[128,250]];
   const objects=spots.map(([x,y],i)=>({x,y,time:1500+i*750,type:i===0?5:1,
-    kind:'circle',newCombo:i===0}));
+    kind:'circle',newCombo:i===0,hitSound:i===0?4:i%3===2?2:0}));
   objects.push({x:110,y:270,time:6250,type:6,kind:'slider',newCombo:true,
     curveType:'L',points:[{x:110,y:270},{x:256,y:150},{x:402,y:270}],
     slides:1,length:300});
   [[160,150],[256,120],[352,150],[256,240]].forEach(([x,y],i)=>
     objects.push({x,y,time:8500+i*750,type:i===0?5:1,kind:'circle',
-      newCombo:i===0}));
+      newCombo:i===0,hitSound:i===0?4:i===2?2:0}));
   objects.push({x:256,y:192,time:11750,type:12,kind:'spinner',
     newCombo:true,endTime:14000});
   const map={meta:{Artist:'Antler & Paw Labs',Title:'Paw Practice (original)',

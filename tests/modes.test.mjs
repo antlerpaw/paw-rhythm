@@ -4,7 +4,7 @@ import {builtinMap,parseOsu} from '../rhythm.js';
 import {catchObjects,catchWidth,catcherScale,catchJudge,catchAccuracy,
   hyperDashModifier,maniaWindows,judgeMania,judgeManiaHold,maniaNotes,
   maniaKeyCount,maniaColumn,maniaAccuracy,maniaKeys,GAME_MODES,
-  createManiaInputTracker} from '../modes.js';
+  createManiaInputTracker,taikoNotes,taikoNoteScore,taikoSpecialHit} from '../modes.js';
 
 test('four game modes catalog',()=>{
   assert.deepEqual(GAME_MODES.map(m=>m.id),['standard','taiko','catch','mania']);
@@ -106,4 +106,62 @@ test('mania multitouch release only frees its own column',()=>{
   assert.equal(t.held(0),false);
   assert.equal(t.release('pointer:5'),null);
   assert.equal(t.press('pointer:5',0),true);
+});
+
+test('taiko native notes read hitSound bits, slider and spinner specials',()=>{
+  const map=parseOsu(`osu file format v14
+[General]
+Mode: 1
+[Metadata]
+Title:Drum
+Version:Oni
+[Difficulty]
+HPDrainRate:5
+CircleSize:5
+OverallDifficulty:5
+ApproachRate:5
+SliderMultiplier:1.4
+SliderTickRate:1
+[TimingPoints]
+0,500,4,1,0,80,1,0
+[HitObjects]
+256,192,1000,1,0
+256,192,1500,1,2
+256,192,2000,1,4
+256,192,2500,1,12
+256,192,3000,2,0,L|356:192,1,280
+256,192,6000,8,0,8000
+`);
+  const notes=taikoNotes(map);
+  assert.deepEqual(notes.slice(0,4).map(n=>[n.kind,n.kat,n.large]),
+    [['note',false,false],['note',true,false],
+     ['note',false,true],['note',true,true]]);
+  assert.equal(notes[4].kind,'drumroll');
+  assert.ok(notes[4].endTime>notes[4].time&&notes[4].ticks.length>=1);
+  assert.deepEqual([notes[5].kind,notes[5].required],['swell',8]);
+});
+test('taiko convert uses authored builtin bits, not position guessing',()=>{
+  const notes=taikoNotes(builtinMap());
+  assert.equal(notes[0].large,true);
+  assert.equal(notes[2].kat,true);
+  assert.ok(notes.some(n=>n.kind==='drumroll'));
+  assert.ok(notes.some(n=>n.kind==='swell'));
+  assert.ok(notes.filter(n=>n.kind==='note').some(n=>n.kat));
+  assert.ok(notes.filter(n=>n.kind==='note').some(n=>!n.kat));
+});
+test('taiko large pays double, specials need alternating hits',()=>{
+  assert.equal(taikoNoteScore(300,0,false),300);
+  assert.equal(taikoNoteScore(300,0,true),600);
+  const roll={kind:'drumroll',time:1000,endTime:3000,hits:0,lastKat:null,done:false};
+  assert.equal(taikoSpecialHit(roll,false,900),null);
+  assert.equal(taikoSpecialHit(roll,false,1100).score,300);
+  assert.equal(taikoSpecialHit(roll,false,1200).score,0);
+  assert.equal(taikoSpecialHit(roll,true,1300).score,300);
+  assert.equal(roll.hits,2);
+  const swell={kind:'swell',time:0,endTime:1000,required:3,hits:0,
+    lastKat:null,done:false,completed:false};
+  taikoSpecialHit(swell,false,100);taikoSpecialHit(swell,true,200);
+  const clear=taikoSpecialHit(swell,false,300);
+  assert.deepEqual([clear.score,clear.completed],[1400,true]);
+  assert.equal(taikoSpecialHit(swell,true,400).score,300);
 });
