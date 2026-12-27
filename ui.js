@@ -181,7 +181,7 @@ export const TUTORIAL_STEPS=[
     'Four modes share the same songs: Standard, Taiko, Catch and Mania. Pick one in song select.']},
   {id:'standard',icon:'◎',title:'Standard: circles, sliders, spinners',lines:[
     'Aim at a circle and tap, click, or press Z / X as the approach ring closes onto it.',
-    'Sliders: press on the head, then follow the ball along the body and catch the repeat arrows.',
+    'Sliders: press on the head, follow the ball inside the green follow circle, catch repeat arrows and hold to the tail cap. Missing a tick breaks combo, missing the tail only loses its combo.',
     'Spinners: hold and circle the centre one way until CLEAR, max 477 RPM. Extra full spins after CLEAR pay 1100, wiggling back and forth pays nothing.']},
   {id:'taiko',icon:'🥁',title:'Taiko: don and kat',lines:[
     'Red notes are don, hit with F or tap the left half of the screen.',

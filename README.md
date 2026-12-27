@@ -15,6 +15,23 @@ uploaded.
 
 ## News
 
+- 2026-12-27: Slider tail follows the real lifecycle. The tail used to
+  be judged from a stale last-move flag, and the final judgement added
+  its own combo on top of the parts, so a missed tail still gained
+  combo and a full slider counted one extra. `sliderJudge` and
+  `sliderFollowing` in `rhythm.js` now run the wiki rules: head, ticks,
+  repeats and tail each give one combo, the whole slider is 300 for
+  all parts, 100 for at least half, 50 for at least one, MISS for
+  none, tracking is read live at each part's own time (held, inside
+  the 2.4x follow circle, releasing or leaving between parts costs
+  nothing, re-entering salvages later parts), a tick or repeat miss is
+  a slider break, a missed head can still salvage ticks and tail, and
+  missing the tail only withholds its combo without breaking it. The
+  tail cap and follow circle draw on screen, a broken slider centre line greys out.
+  PL: ogon slidera to osobna czesc combo, puszczenie przed ogonem
+  traci tylko jego combo i nie lamie combo, tick lamie combo, calosc
+  300/100/50/MISS wg czesci. Verified headless at 390x844, tests 78/78.
+
 - 2026-12-27: Mania long notes follow the real lifecycle. A hold used
   to be judged the moment the key came up, so releasing at the head
   farmed a MEH with no re-press, holding through the tail auto-judged
@@ -239,7 +256,7 @@ uploaded.
 
 | Mode | Play | Judgement |
 |---|---|---|
-| Standard | Tap circles, hold sliders, circle spinners one way on the 512x384 playfield | 300 / 100 / 50 / Miss, hit windows 80-6*OD, 140-8*OD, 200-10*OD ms, spinner max 477 RPM, 100 per full spin, 1100 after CLEAR |
+| Standard | Tap circles, hold sliders, circle spinners one way on the 512x384 playfield | 300 / 100 / 50 / Miss, hit windows 80-6*OD, 140-8*OD, 200-10*OD ms, spinner max 477 RPM, 100 per full spin, 1100 after CLEAR, slider parts head/tick/repeat/tail, tail miss loses only its combo |
 | Taiko | F don, J kat, or tap left and right, large notes, drumrolls and swells alternate | GREAT / OK / MISS, windows 50-3*OD and piecewise OK, large pays double, roll and swell hits 300, swell clear bonus 1100 |
 | Catch | Move the catcher, Shift dash at twice walk speed, red hyperfruit grants hyperdash | Fruit 300, large droplet 30 and combo, small droplet 10, banana 1100 |
 | Mania | Column keys, hold notes, release at the tail, break caps at MEH and re-press salvages it, 1K to 10K layouts, native key count from CS | PERFECT 320 / GREAT 300 / GOOD 200 / OK 100 / MEH 50 / MISS, windows by OD, no late MEH, fixed convert windows |

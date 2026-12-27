@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
-  sliderVelocity,spinnerRequired,spinnerJudge,accuracy,parseOsu,builtinMap,
+  sliderVelocity,spinnerRequired,spinnerJudge,accuracy,parseOsu,builtinMap,practiceMap,sliderJudge,sliderFollowing,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
@@ -255,4 +255,67 @@ test('spinner rotation: direction, 477 RPM cap, clear bonus boundary',()=>{
   assert.equal(rel.spins,before);
   at(rel,160,0);
   assert.ok(rel.spins>before);
+});
+
+test('slider tail lifecycle: parts, break, tail miss keeps combo',()=>{
+  assert.equal(sliderJudge(4,4),300);assert.equal(sliderJudge(2,4),100);
+  assert.equal(sliderJudge(1,4),50);assert.equal(sliderJudge(0,4),0);
+  const mk=()=>{
+    const st=createRhythmState(practiceMap(),{mods:['NF']});
+    const slider=st.objects.find(o=>o.kind==='slider');
+    rhythmUpdate(st,slider.time-200); // earlier circles miss out
+    st.combo=0;st.maxCombo=0;
+    return{st,slider};
+  };
+  const follow=(st,slider,from,to,held=true)=>{
+    for(let t=from;t<=to;t+=25){
+      const ball=sliderBallAt(slider,Math.min(t,slider.endTime));
+      rhythmMove(st,t,ball.x,ball.y,held);rhythmUpdate(st,t);
+    }
+  };
+  // full follow: combo is exactly the part count, final judgement adds none
+  {const{st,slider}=mk();
+   rhythmTap(st,slider.time,slider.x,slider.y);
+   follow(st,slider,slider.time,slider.endTime+25);
+   assert.equal(slider.state,'done');assert.equal(slider.tailHit,true);
+   assert.equal(slider.partsHit,slider.partsTotal);
+   assert.equal(st.combo,slider.partsTotal);
+   assert.equal(st.counts.n300,1);}
+  // release before the tail: tail part lost, judgement drops, combo kept
+  {const{st,slider}=mk();
+   rhythmTap(st,slider.time,slider.x,slider.y);
+   follow(st,slider,slider.time,slider.endTime-100);
+   const before=st.combo;
+   follow(st,slider,slider.endTime-75,slider.endTime+25,false);
+   assert.equal(slider.tailHit,false);
+   assert.equal(slider.partsHit,slider.partsTotal-1);
+   assert.equal(st.combo,before,'tail miss must not break or add combo');
+   assert.equal(st.counts.n100,1);}
+  // cursor at the tail but not held is not tracking
+  {const{st,slider}=mk();
+   assert.equal(sliderFollowing(slider,slider.endTime,
+     slider.endPos.x,slider.endPos.y,false,st.difficulty.cs),false);
+   assert.equal(sliderFollowing(slider,slider.endTime,
+     slider.endPos.x,slider.endPos.y,true,st.difficulty.cs),true);}
+  // head and ticks missed, tail held: salvage 50, combo only from tail
+  {const{st,slider}=mk();
+   rhythmUpdate(st,slider.time+1000);
+   assert.equal(slider.broken,true);assert.equal(slider.headHit,false);
+   follow(st,slider,slider.endTime-100,slider.endTime+25);
+   assert.equal(slider.tailHit,true);assert.equal(slider.partsHit,1);
+   assert.equal(st.combo,1);assert.equal(st.counts.n50,1);}
+  // nothing hit at all: MISS, no combo
+  {const{st,slider}=mk();
+   rhythmUpdate(st,slider.endTime+25);
+   assert.equal(slider.partsHit,0);assert.equal(st.combo,0);
+   assert.ok(st.counts.nMiss>=1);}
+  // tick break then re-follow: later parts and tail rebuild combo
+  {const{st,slider}=mk();
+   rhythmTap(st,slider.time,slider.x,slider.y);
+   const tick=slider.ticks[0];
+   rhythmMove(st,tick.time,0,0,true);rhythmUpdate(st,tick.time);
+   assert.equal(slider.broken,true);assert.equal(st.combo,0);
+   follow(st,slider,tick.time+25,slider.endTime+25);
+   assert.equal(slider.tailHit,true);
+   assert.ok(st.combo>=1,'tail rebuilds combo after a break');}
 });

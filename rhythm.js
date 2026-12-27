@@ -251,6 +251,24 @@ export function sliderBallAt(o,time){
 }
 // Follow points between two objects, spaced like osu! (every 32px of travel,
 // fading in over the gap). Used by the 3D stage as small chevron dots.
+// Slider parts (head, ticks, repeats, tail) each give one combo and the
+// whole slider is judged by the share hit: all 300, at least half 100,
+// at least one part 50, none MISS. The head only needs the MEH window.
+// Missing a tick or repeat is a slider break (combo lost, no MISS);
+// missing the tail only withholds its combo, it never breaks combo.
+export function sliderJudge(partsHit,partsTotal){
+  if(partsTotal>0&&partsHit>=partsTotal)return 300;
+  if(partsTotal>0&&partsHit*2>=partsTotal)return 100;
+  return partsHit>0?50:0;
+}
+// Tracking at a part's own time: held, cursor inside the follow circle
+// (2.4x hit circle radius) around where the ball is at that time. Being
+// outside or released between parts costs nothing by itself.
+export function sliderFollowing(o,time,x,y,held,cs){
+  if(!held)return false;
+  const ball=sliderBallAt(o,time);
+  return Math.hypot(x-ball.x,y-ball.y)<=circleRadius(cs)*2.4;
+}
 export function followPointsBetween(a,b){
   const from=a.kind==='slider'?sliderPointAt(a,a.slides%2?1:0):a;
   const dist=Math.hypot(b.x-from.x,b.y-from.y);
@@ -514,7 +532,7 @@ export function createRhythmState(map,options={}){
   const objects=map.objects.map(o=>{
     const c={...o,state:'pending',partsHit:0,tickIdx:0,spins:0,fullSpins:0,
       partialAngle:0,spinRpm:0,lastAngle:null,lastSpinTime:null,
-      following:false,headHit:false,repeatIdx:0};
+      following:false,headHit:false,tailHit:false,broken:false,repeatIdx:0};
     if(o.points)c.points=o.points.map(p=>({...p}));
     if(o.ticks)c.ticks=o.ticks.map(t=>({...t}));
     if(o.repeats)c.repeats=[...o.repeats];
@@ -550,12 +568,14 @@ export function createRhythmState(map,options={}){
       drainSeconds:map.durationMs/1000})};
 }
 function addScore(st,points){st.score+=points} // ticks/repeats/spins are flat in ScoreV1
-function award(st,value,time){
+function award(st,value,time,opts={}){
   if(value===300)st.counts.n300++;else if(value===100)st.counts.n100++;
   else if(value===50)st.counts.n50++;else st.counts.nMiss++;
   if(value>0){
     st.score+=scoreV1Hit(value,st.combo,st.diffMult,st.scoreMultiplier);
-    st.combo++;st.maxCombo=Math.max(st.maxCombo,st.combo);
+    // a slider final judgement adds no combo of its own: head, ticks,
+    // repeats and tail already gave theirs, a missed tail gives none
+    if(opts.combo!==false){st.combo++;st.maxCombo=Math.max(st.maxCombo,st.combo)}
     st.hp=clamp(st.hp+hpGain(value),0,100);
   }else{
     st.combo=0;
@@ -592,7 +612,8 @@ export function rhythmTap(st,time,x,y){
   if(Math.hypot(x-o.x,y-o.y)>r)return'';
   const j=judgeCircle(time-o.time,d.od);
   if(o.kind==='circle'){o.state='done';award(st,j.great,time);return j.label}
-  o.state='sliding';o.headHit=j.great>0;
+  o.state='sliding';o.headHit=j.great>0;st.held=true;
+  o.following=sliderFollowing(o,time,x,y,true,d.cs);
   if(o.headHit){o.partsHit++;comboUp(st);
     st.hp=clamp(st.hp+1.5,0,100)}
   else st.combo=0;
@@ -617,9 +638,7 @@ export function rhythmMove(st,time,x,y,held){
   }
   for(const o of st.objects){
     if(o.state==='sliding'){
-      const ball=sliderBallAt(o,time);
-      // follow circle is 2.4x the hit circle radius while held
-      o.following=!!held&&Math.hypot(x-ball.x,y-ball.y)<=r*2.4;
+      o.following=sliderFollowing(o,time,x,y,held,d.cs);
     }
     if(o.kind==='spinner'&&o.state==='pending')
       addScore(st,updateSpinnerRotation(o,time,x,y,held));
@@ -641,27 +660,38 @@ export function rhythmUpdate(st,time){
       o.state='done';award(st,0,time);
     }
     if(o.state==='pending'&&o.kind==='slider'&&time>o.time+w.meh){
-      o.state='sliding';o.headHit=false;st.combo=0;
+      // head missed: a break, not a MISS, ticks and tail can still salvage
+      o.state='sliding';o.headHit=false;o.broken=true;st.combo=0;
       st.judge='MISS';st.judgeAt=time;
     }
     if(o.state==='sliding'){
+      // tracking is read live from cursor and held state at each part's
+      // own time, never from a stale last move: holding still follows,
+      // releasing or leaving the follow circle before a part misses it,
+      // and re-entering held before the next part salvages that part
+      const tracking=t=>sliderFollowing(o,t,st.cursor.x,st.cursor.y,st.held,d.cs);
+      o.following=tracking(Math.min(time,o.endTime));
       while(o.tickIdx<(o.ticks||[]).length&&time>=o.ticks[o.tickIdx].time){
-        if(o.following){o.partsHit++;addScore(st,10);comboUp(st);
+        if(tracking(o.ticks[o.tickIdx].time)){o.partsHit++;addScore(st,10);comboUp(st);
           st.hp=clamp(st.hp+1.5,0,100)}
-        else{st.combo=0;st.hp=clamp(st.hp-hpTickMissLoss(d.hp),0,100)}
+        else{o.broken=true;st.combo=0;st.hp=clamp(st.hp-hpTickMissLoss(d.hp),0,100)}
         o.tickIdx++;
       }
       while(o.repeatIdx<(o.repeats||[]).length&&time>=o.repeats[o.repeatIdx]){
-        if(o.following){o.partsHit++;addScore(st,30);comboUp(st);
+        if(tracking(o.repeats[o.repeatIdx])){o.partsHit++;addScore(st,30);comboUp(st);
           st.hp=clamp(st.hp+2,0,100)}
-        else{st.combo=0;st.hp=clamp(st.hp-hpTickMissLoss(d.hp),0,100)}
+        else{o.broken=true;st.combo=0;st.hp=clamp(st.hp-hpTickMissLoss(d.hp),0,100)}
         o.repeatIdx++;
       }
       if(time>=o.endTime){
-        if(o.following){o.partsHit++;addScore(st,30);comboUp(st)}
+        // the tail is its own part: held inside the follow circle at the
+        // end time pays 30 and one combo, missing it pays nothing and
+        // does not break combo, then the whole slider is judged by parts
+        o.tailHit=tracking(o.endTime);o.following=o.tailHit;
+        if(o.tailHit){o.partsHit++;addScore(st,30);comboUp(st);
+          st.hp=clamp(st.hp+2,0,100)}
         o.state='done';
-        const ratio=o.partsHit/o.partsTotal;
-        award(st,ratio>=1?300:ratio>=.5?100:o.partsHit>0?50:0,time);
+        award(st,sliderJudge(o.partsHit,o.partsTotal),time,{combo:false});
       }
     }
     if(o.kind==='spinner'&&o.state==='pending'&&time>=o.endTime){
