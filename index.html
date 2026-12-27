@@ -180,7 +180,12 @@ const passUnlocked=new Set([...unlockedPassSongs(readPawverseSave(localStorage))
   ...(new URLSearchParams(location.search).get('unlock')||'').split(',').filter(Boolean)]);
 MUSIC_PASS_SONGS.forEach((s,i)=>{const e=songEntry(passSongMap(s.id),'pass',i);
   e.locked=!passUnlocked.has(s.id);e.passSong=s;maps.push(e)});
-let selected=2,practiceRun=false,mods=new Set(),skin=null,audio=null,state=null,map=maps[selected].map;
+let selected=2,practiceRun=false;
+// Deep link from Pawverse pass preview: ?song=paw-night preselects the
+// claimed song in select (locked songs still show the claim hint).
+const wantSong=new URLSearchParams(location.search).get('song');
+if(wantSong){const wi=maps.findIndex(e=>e.passSong?.id===wantSong);if(wi>=0)selected=wi}
+let mods=new Set(),skin=null,audio=null,state=null,map=maps[selected].map;
 let mode='standard',startAt=0,pausedAt=0,pauseTotal=0,lastFrame=0;
 let cursor={x:256,y:192},target={...cursor},held=false,bindTarget=null,editObjects=[];
 // custom mode state
@@ -274,13 +279,13 @@ function renderPassCosmetics(){
  $('passCosmetics').innerHTML='<h2>🎵 Music Pass cosmetics</h2>'+(owned.length?
   '<p>'+owned.length+' owned, equipped: '+(eq.length?eq.map(c=>'<span style="color:'+c.color+'">●</span> '+c.name).join(' · '):'none')+
   '. Equipped wrap, banner, style and trail tint combo colours and cursor in game.</p>':
-  '<p>No Music Pass cosmetics yet. Claim songs, trails, banners and wraps in the <a href="../pawverse/?shop=pass&pass=music">Pawverse Music Pass</a>, they apply here on the same device.</p>')}
+  '<p>No Music Pass cosmetics yet. Claim songs, trails, banners and wraps in the <a href="../pawverse/modes/lobby.html?tab=pass&pass=music">Pawverse Music Pass</a>, they apply here on the same device.</p>')}
 function renderSelect(){
  renderPassCosmetics();
  const visible=filterSongs(maps,$('search').value);$('songs').innerHTML='';
  visible.forEach(e=>{const i=maps.indexOf(e),b=document.createElement('button');b.className='song'+(i===selected?' sel':'');
   b.textContent=(e.locked?'🔒 ':'🎵 ')+`${e.title} [${e.version}] ★${e.stars.toFixed(2)} · ${e.length} · ${e.objects} objects · ${GAME_MODES[e.map.mode||0].label}`+(e.locked?' · claim in Pawverse Music Pass':'');
-  b.onclick=()=>{selected=i;mode=GAME_MODES[maps[i].map.mode||0].id;renderSelect();hit('select');if(maps[i].locked){$('status').innerHTML='🔒 Locked: claim '+maps[i].passSong.name+' in the <a href="../pawverse/?shop=pass&pass=music">Pawverse Music Pass</a>, then come back.'}else if(audioStarted)startPreview()};b.ondblclick=()=>start();$('songs').appendChild(b)});
+  b.onclick=()=>{selected=i;mode=GAME_MODES[maps[i].map.mode||0].id;renderSelect();hit('select');if(maps[i].locked){$('status').innerHTML='🔒 Locked: claim '+maps[i].passSong.name+' in the <a href="../pawverse/modes/lobby.html?tab=pass&pass=music">Pawverse Music Pass</a>, then come back.'}else if(audioStarted)startPreview()};b.ondblclick=()=>start();$('songs').appendChild(b)});
  const e=maps[selected];map=e.map;$('title').textContent=e.title;$('meta').textContent=`[${e.version}] mapped by ${e.creator}`;
  const d=map.difficulty;$('stats').textContent=`AR ${d.ar} OD ${d.od} CS ${d.cs} HP ${d.hp} · native ${GAME_MODES[map.mode||0].label} · playing ${mode}`;
  $('modes').innerHTML='';GAME_MODES.forEach(m=>{const b=document.createElement('button');b.textContent=m.label;b.className=mode===m.id?'sel':'';b.onclick=()=>{mode=m.id;renderSelect()};$('modes').appendChild(b)});
@@ -289,7 +294,7 @@ function renderSelect(){
  $('scores').innerHTML=scores.map(s=>`<li>${formatScore(s.score)} · ${s.accuracy.toFixed(2)}% · ${s.grade} · ${s.maxCombo}x</li>`).join('')||'<li>No local score yet</li>'}
 function now(){return (audio&&!audio.paused&&audio.currentTime>0?audio.currentTime*1000:performance.now()-startAt-pauseTotal)+settings.offsetMs}
 function start(){
- if(maps[selected]?.locked){$('status').innerHTML='🔒 Locked: claim it in the <a href="../pawverse/?shop=pass&pass=music">Pawverse Music Pass</a> first.';return}
+ if(maps[selected]?.locked){$('status').innerHTML='🔒 Locked: claim it in the <a href="../pawverse/modes/lobby.html?tab=pass&pass=music">Pawverse Music Pass</a> first.';return}
  map=maps[selected].map;
  practiceRun=!!map.practice;
  // Practice never fails a new player out and never saves a score.

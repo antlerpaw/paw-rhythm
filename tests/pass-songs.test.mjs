@@ -20,6 +20,9 @@ test('unlock bridge: cosmetics + claimed tiers, locked otherwise',()=>{
  assert.ok(JSON.parse(store.d.pawverse).modeXp.music>0);
  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
  assert.ok(html.includes('pass-songs.js')&&html.includes('Pawverse Music Pass'));
+ assert.ok(html.includes('../pawverse/modes/lobby.html?tab=pass&pass=music'));
+ assert.ok(!html.includes('../pawverse/?shop=pass'));
+ assert.ok(html.includes("get('song')")); // deep link preselects claimed song
 });
 
 test('music pass cosmetics: owned, equipped, combo tint, emote',()=>{
