@@ -152,3 +152,25 @@ test('portrait band title wraps instead of squishing at 360px',()=>{
   assert.match(html,/bandTitleLines\(text,maxWidth,baseSize,measure,maxHeight\)/);
   assert.doesNotMatch(html,/fillText\([^;]*band\.(width|height)\*\.92\)/);
 });
+
+import {insidePlayfield} from '../ui.js';
+
+test('letterbox band taps do not fire hits or editor objects',()=>{
+  // Portrait 360x740: playfield y 235..505, title/combo bands outside.
+  const rect={left:0,top:0,width:360,height:740};
+  const band=clientToPlayfield(180,100,rect);
+  assert.ok(band.y<0&&!insidePlayfield(band.x,band.y));
+  const bottom=clientToPlayfield(180,700,rect);
+  assert.ok(bottom.y>384&&!insidePlayfield(bottom.x,bottom.y));
+  // Landscape 740x360 side bands map to x outside 0..512, where
+  // maniaColumnAt would otherwise clamp into an outer column.
+  const land={left:0,top:0,width:740,height:360};
+  assert.ok(!insidePlayfield(clientToPlayfield(20,180,land).x,192));
+  assert.ok(!insidePlayfield(clientToPlayfield(720,180,land).x,192));
+  // Edges themselves are playable, centre too.
+  for(const [x,y] of [[0,0],[512,384],[0,384],[512,0],[256,192]])
+    assert.ok(insidePlayfield(x,y),x+','+y);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.match(html,/mode!=='catch'&&!insidePlayfield\(target\.x,target\.y\)/);
+  assert.match(html,/if\(!insidePlayfield\(x,y\)\)return;/);
+});

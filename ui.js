@@ -115,6 +115,14 @@ export function clientToPlayfield(clientX,clientY,rect){
   return {x:(clientX-rect.left-box.offsetX)/box.scale,
     y:(clientY-rect.top-box.offsetY)/box.scale};
 }
+// A tap in a letterbox band maps outside 512x384. Bands are painted
+// decoration (title/combo), so such a tap must not fire a taiko hit,
+// clamp into an outer mania column, tap a standard circle, or drop an
+// editor object off-playfield. Catch dragging stays allowed: steering
+// from the portrait bottom band keeps the finger off the fruit.
+export function insidePlayfield(x,y){
+  return x>=0&&x<=512&&y>=0&&y<=384;
+}
 export function playfieldToClient(x,y,rect){
   const box=playfieldRect(rect.width,rect.height);
   return {x:rect.left+box.offsetX+x*box.scale,

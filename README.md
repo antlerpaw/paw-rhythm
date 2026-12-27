@@ -15,6 +15,16 @@ uploaded.
 
 ## News
 
+- 2026-12-27: Letterbox band taps no longer fire hits. On a portrait
+  phone the painted title and combo bands are most of the screen, and
+  a tap there mapped outside the 512x384 playfield yet still fired a
+  taiko hit, clamped into an outer mania column, tapped in Standard,
+  or dropped an editor object off-playfield. `insidePlayfield` in
+  `ui.js` now gates pointer hits and editor placement to the real
+  playfield, edges included. Catch dragging from the band stays
+  allowed, so the finger can steer without covering the fruit.
+  Verified headless at 360x740, tests 56/56.
+
 - 2026-12-27: Portrait song title no longer squishes, and audio
   unlocks on the first gesture anywhere. The letterbox band title
   used canvas fillText maxWidth, which condenses glyphs sideways and

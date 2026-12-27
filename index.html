@@ -138,7 +138,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </main>
 <script type="module">
 import {builtinMap,parseOsu,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,parseSkinIni,accuracy,gradeFor,preemptMs,circleRadius,sliderBallAt,judgeTaiko,applyMods} from './rhythm.js';
-import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,letterboxBands,bandTitleLines} from './ui.js';
+import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject,taikoNotes} from './port.js';
 import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
@@ -501,6 +501,7 @@ function maniaColumnAt(px){const keys=notes[0]?.keys||4,laneW=Math.min(72,420/ke
  return Math.max(0,Math.min(keys-1,Math.floor((px-left)/laneW)))}
 $('cv').addEventListener('pointermove',e=>{target=pos(e);if(custom)custom.catcherTarget=target.x});
 $('cv').addEventListener('pointerdown',e=>{target=pos(e);held=true;if(custom)custom.catcherTarget=target.x;
+ if(mode!=='catch'&&!insidePlayfield(target.x,target.y))return;
  if(mode==='taiko')hitTaiko(target.x>256);
  else if(mode==='mania')maniaPress(maniaColumnAt(target.x));
  else if(mode==='standard'){const before=state.combo;const j=rhythmTap(state,now(),target.x,target.y);if(j&&j!=='MISS')hit('normal');else if(before>0&&state.combo===0)hit('combobreak')}});
@@ -558,6 +559,7 @@ function drawEditor(){const x=$('ecv').getContext('2d');x.fillStyle='#100d1d';x.
 $('editorBtn').onclick=()=>show('editor');$('editorBack').onclick=()=>show('select');
 $('undo').onclick=()=>{editObjects.pop();drawEditor()};$('clear').onclick=()=>{editObjects=[];drawEditor()};
 $('ecv').onclick=e=>{const{x,y}=clientToPlayfield(e.clientX,e.clientY,$('ecv').getBoundingClientRect()),t=+$('etime').value;
+ if(!insidePlayfield(x,y))return;
  editObjects.push(editorObject($('tool').value,x,y,t,t+2000));$('etime').value=t+Math.round(60000/+$('bpm').value);drawEditor()};
 $('export').onclick=()=>{const blob=new Blob([exportOsu({bpm:+$('bpm').value,objects:editObjects,mode:+$('editorMode').value})],{type:'text/plain'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='paw-rhythm-edit.osu';a.click()};
