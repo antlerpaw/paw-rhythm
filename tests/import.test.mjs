@@ -90,7 +90,7 @@ test('index wires import validation and specific status lines',()=>{
     "e.target.value=''",
     'only .osz, .osu and .osk files can be imported',
     'preview will be silent','no combo colors in skin.ini',
-    'padding:12px 64px 12px 12px'])
+    'calc(76px + env(safe-area-inset-right))'])
     assert.ok(html.includes(s),s);
   // The old blanket success line overwrote the skin status.
   assert.ok(!html.includes("'Imported locally, nothing uploaded.'"));

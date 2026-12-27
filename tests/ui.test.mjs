@@ -43,7 +43,13 @@ test('gameplay chrome overlays the canvas instead of shrinking it',()=>{
   // HUD, pause button and help are overlays, so the letterboxed
   // playfield gets the full phone viewport height in landscape too.
   assert.match(html,/\.hud\{position:absolute;top:0;left:0;right:0/);
-  assert.match(html,/\.game-controls\{position:absolute;right:8px;bottom:8px/);
+  // Pause sits in the bottom-right corner: safe-area insets keep it
+  // clear of rounded corners and the home indicator (Osaka blocker),
+  // and the Import header plus SZ badge clear the top-right corner.
+  assert.match(html,/\.game-controls\{position:absolute;right:max\(12px,env\(safe-area-inset-right\)\);bottom:max\(12px,env\(safe-area-inset-bottom\)\)/);
+  assert.match(html,/\.top\{[^}]*padding:calc\(12px \+ env\(safe-area-inset-top\)\) calc\(76px \+ env\(safe-area-inset-right\)\)/);
+  assert.match(html,/top:max\(8px,env\(safe-area-inset-top\)\);right:max\(8px,env\(safe-area-inset-right\)\)/);
+  assert.match(html,/\.hud\{[^}]*env\(safe-area-inset-top\)/);
   assert.match(html,/body\.playing \.sz-link\{display:none\}/);
   assert.doesNotMatch(html,/#cv\{flex:none;height:calc\(100vw\*\.75\)\}/);
   // Retry and Song select live in the pause overlay, osu style, and
@@ -56,17 +62,18 @@ test('gameplay chrome overlays the canvas instead of shrinking it',()=>{
 import {playfieldRect,clientToPlayfield,playfieldToClient,letterboxBands} from '../ui.js';
 
 test('letterbox deadspace bands are painted, not left blank',()=>{
-  // Portrait phone 360x740: playfield is 360x270, big top/bottom bands.
+  // Portrait phone 360x740: margin fit gives a 329x247 playfield,
+  // big top/bottom bands.
   const portrait=letterboxBands(360,740);
   assert.deepEqual(portrait.map(b=>b.side),['top','bottom']);
-  assert.equal(portrait[0].height,235);
-  assert.equal(portrait[1].y,505);
-  assert.equal(portrait[1].height,235);
-  // Landscape phone 740x360: playfield 480x360, side bands only.
+  assert.ok(Math.abs(portrait[0].height-246.57)<.01);
+  assert.ok(Math.abs(portrait[1].y-493.43)<.01);
+  assert.ok(Math.abs(portrait[1].height-246.57)<.01);
+  // Landscape phone 740x360: playfield about 378x283, side bands only.
   const landscape=letterboxBands(740,360);
   assert.deepEqual(landscape.map(b=>b.side),['left','right']);
-  assert.equal(landscape[0].width,130);
-  assert.equal(landscape[1].x,610);
+  assert.ok(Math.abs(landscape[0].width-181.15)<.01);
+  assert.ok(Math.abs(landscape[1].x-558.85)<.01);
   // Exact 4:3 and near-4:3 boxes have no band worth painting.
   assert.deepEqual(letterboxBands(512,384),[]);
   assert.deepEqual(letterboxBands(512,400),[]);
@@ -89,11 +96,12 @@ test('letterbox click mapping inverts the draw transform',()=>{
   // Wide landscape canvas 1280x640: playfield is height-bound, side bars.
   const wide={left:0,top:0,width:1280,height:640};
   const box=playfieldRect(wide.width,wide.height);
-  assert.equal(box.height,640);
-  assert.ok(Math.abs(box.width-512*640/384)<1e-9);
-  assert.ok(box.offsetX>200&&box.offsetY===0);
+  // Margin fit: height-bound at 640/(384+104), centred with margin.
+  assert.ok(Math.abs(box.height-384*640/488)<1e-9);
+  assert.ok(Math.abs(box.width-512*640/488)<1e-9);
+  assert.ok(box.offsetX>200&&Math.abs(box.offsetY-(640-box.height)/2)<1e-9);
   // Centre of the canvas is the centre of the playfield.
-  assert.deepEqual(clientToPlayfield(640,320,wide),{x:256,y:192});
+  assert.ok(Math.abs(clientToPlayfield(640,320,wide).x-256)<1e-9&&Math.abs(clientToPlayfield(640,320,wide).y-192)<1e-9);
   // Visual left/right edges of the playfield map to x=0 and x=512,
   // not to the drifted values the old full-canvas mapping gave
   // (213/1280*512=85 and 1067/1280*512=427).
@@ -104,10 +112,14 @@ test('letterbox click mapping inverts the draw transform',()=>{
   assert.ok(clientToPlayfield(1270,320,wide).x>512);
   // Tall box: top/bottom bars instead.
   const tall={left:10,top:20,width:400,height:800};
-  assert.deepEqual(clientToPlayfield(210,420,tall),{x:256,y:192});
+  assert.ok(Math.abs(clientToPlayfield(210,420,tall).x-256)<1e-9&&Math.abs(clientToPlayfield(210,420,tall).y-192)<1e-9);
   assert.ok(clientToPlayfield(210,30,tall).y<0);
-  // Exact 4:3 box keeps the old mapping.
-  assert.deepEqual(clientToPlayfield(128,96,{left:0,top:0,width:512,height:384}),{x:128,y:96});
+  // Exact 4:3 box still reserves the ring margin, so the playfield
+  // centre maps to the centre and corners map inside 512x384.
+  const centre=clientToPlayfield(256,192,{left:0,top:0,width:512,height:384});
+  assert.ok(Math.abs(centre.x-256)<1e-9&&Math.abs(centre.y-192)<1e-9);
+  const corner=clientToPlayfield(0,0,{left:0,top:0,width:512,height:384});
+  assert.ok(corner.x<0&&corner.y<0,'screen corner is margin, not playfield');
   // Round trip playfield -> client -> playfield at the corners.
   for(const rect of [wide,tall,{left:5,top:7,width:1024,height:500}]){
     for(const [x,y] of [[0,0],[512,384],[416,192],[96,96]]){
@@ -156,7 +168,7 @@ test('portrait band title wraps instead of squishing at 360px',()=>{
 import {insidePlayfield} from '../ui.js';
 
 test('letterbox band taps do not fire hits or editor objects',()=>{
-  // Portrait 360x740: playfield y 235..505, title/combo bands outside.
+  // Portrait 360x740: playfield y about 247..493, bands outside.
   const rect={left:0,top:0,width:360,height:740};
   const band=clientToPlayfield(180,100,rect);
   assert.ok(band.y<0&&!insidePlayfield(band.x,band.y));
@@ -173,4 +185,30 @@ test('letterbox band taps do not fire hits or editor objects',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.match(html,/mode!=='catch'&&!insidePlayfield\(target\.x,target\.y\)/);
   assert.match(html,/if\(!insidePlayfield\(x,y\)\)return;/);
+});
+
+import {PLAYFIELD_MARGIN,editorPoint} from '../ui.js';
+
+test('playfield margin keeps approach rings on screen',()=>{
+  assert.deepEqual(PLAYFIELD_MARGIN,{x:24,y:52});
+  // Builtin edge objects sit at y=60 and y=320 with CS4 ring radius
+  // 3*(54.4-4.48*4)=109.4 at spawn, so the ring reaches about 49
+  // playfield units past the top and bottom edges. The margin fit
+  // must leave at least that much room on both phone orientations.
+  const overflow=3*(54.4-4.48*4)-60;
+  for(const [w,h] of [[360,740],[740,360]]){
+    const box=playfieldRect(w,h);
+    assert.ok(box.offsetY>=overflow*box.scale-1,
+      `${w}x${h} top margin ${box.offsetY} vs ring overflow ${overflow*box.scale}`);
+    assert.ok(h-box.offsetY-box.height>=overflow*box.scale-1,
+      `${w}x${h} bottom margin`);
+    assert.ok(box.offsetX>0&&box.offsetY>0,'margin on every side');
+  }
+  // draw() and pointer input share playfieldRect, editor does not.
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.match(html,/const box=playfieldRect\(c\.width,c\.height\)/);
+  assert.match(html,/editorPoint\(e\.clientX,e\.clientY,\$\('ecv'\)\.getBoundingClientRect\(\)\)/);
+  assert.deepEqual(editorPoint(256,192,{left:0,top:0,width:512,height:384}),{x:256,y:192});
+  assert.deepEqual(editorPoint(0,0,{left:0,top:0,width:360,height:270}),{x:0,y:0});
+  assert.deepEqual(editorPoint(360,270,{left:0,top:0,width:360,height:270}),{x:512,y:384});
 });

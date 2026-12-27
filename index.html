@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#171321;color:#fff;min-height:100dvh}
 button,input,select{font:inherit}button{min-height:48px;border:0;border-radius:999px;padding:10px 16px;background:#3b3159;color:#fff;font-weight:800;cursor:pointer}
-button.sel,button.primary{background:#ff66aa;color:#20101a}.top{display:flex;gap:8px;padding:12px 64px 12px 12px;align-items:center;flex-wrap:wrap}.top input{flex:1;min-width:160px;min-height:48px;border-radius:999px;border:0;padding:0 16px}
+button.sel,button.primary{background:#ff66aa;color:#20101a}.top{display:flex;gap:8px;padding:calc(12px + env(safe-area-inset-top)) calc(76px + env(safe-area-inset-right)) 12px calc(12px + env(safe-area-inset-left));align-items:center;flex-wrap:wrap}.top input{flex:1;min-width:160px;min-height:48px;border-radius:999px;border:0;padding:0 16px}
 main{padding:0 12px 24px;max-width:1100px;margin:auto}.grid{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}}
 .card{background:#241d3d;border-radius:28px;padding:18px}.song{display:block;width:100%;text-align:left;margin:8px 0;border-radius:20px}.mods,.modes{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 #play{width:112px;height:112px;border-radius:50%;font-size:20px}canvas{width:100%;aspect-ratio:4/3;background:#100d1d;border-radius:24px;touch-action:none}
@@ -42,11 +42,11 @@ body.playing #game{position:relative;height:100dvh;display:flex;flex-direction:c
 /* Gameplay chrome overlays the canvas like osu!, it never stacks above
    or below it: stacked HUD, buttons and help shrank the letterboxed
    playfield to a strip on phones, worst in landscape. */
-.hud{position:absolute;top:0;left:0;right:0;z-index:2;flex-wrap:nowrap;pointer-events:none;background:linear-gradient(rgba(16,13,29,.78),rgba(16,13,29,0));padding:8px 12px 18px;font-size:clamp(14px,4vw,22px);text-shadow:0 2px 6px #000}
+.hud{position:absolute;top:0;left:0;right:0;z-index:2;flex-wrap:nowrap;pointer-events:none;background:linear-gradient(rgba(16,13,29,.78),rgba(16,13,29,0));padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 18px calc(12px + env(safe-area-inset-left));font-size:clamp(14px,4vw,22px);text-shadow:0 2px 6px #000}
 .hud #judge{display:none}
 #combo{transition:transform .1s}#combo.pulse{transform:scale(1.35);color:#ffe95e}
 #cv{flex:1;min-height:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;background:radial-gradient(circle at 50% 45%,#241a42,#0d0a18 75%)}
-.game-controls{position:absolute;right:8px;bottom:8px;z-index:3;display:flex;gap:8px;margin:0}
+.game-controls{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:3;display:flex;gap:8px;margin:0}
 .game-controls button{min-height:44px;padding:8px 14px;background:rgba(59,49,89,.82)}
 .game-controls #retryBtn,.game-controls #quitBtn{display:none}
 body.paused .game-controls{inset:0;right:0;bottom:0;flex-direction:column;align-items:center;justify-content:center;background:rgba(13,10,24,.72)}
@@ -65,7 +65,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
 .stat-box{background:#1d1733;border-radius:20px;padding:14px;text-align:center;animation:screenin .5s both}
 .stat-box b{display:block;font-size:26px}.stat-box span{opacity:.8;font-size:13px;font-weight:800}
-</style></head><body><a class="sz-link" href="sz.html" style="position:fixed;top:8px;right:8px;z-index:99999;background:#000;color:#0f0;padding:6px 10px;border:1px solid #0f0;border-radius:999px;font:700 14px monospace;text-decoration:none">SZ</a>
+</style></head><body><a class="sz-link" href="sz.html" style="position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:99999;background:#000;color:#0f0;padding:6px 10px;border:1px solid #0f0;border-radius:999px;font:700 14px monospace;text-decoration:none">SZ</a>
 <header class="top"><input id="search" placeholder="Search title, artist, difficulty, mapper"><button id="browseTopBtn">Browse beatmaps</button><button id="importBtn">Import .osz/.osu/.osk</button><input id="file" type="file" accept=".osz,.osu,.osk" class="hidden"></header>
 <main>
 <section id="startup" aria-label="Paw Rhythm startup">
@@ -138,7 +138,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </main>
 <script type="module">
 import {builtinMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,preemptMs,circleRadius,sliderBallAt,judgeTaiko,applyMods} from './rhythm.js';
-import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines} from './ui.js';
+import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject,taikoNotes} from './port.js';
 import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
@@ -292,7 +292,7 @@ function draw(){
  const cw=c.clientWidth||512,ch=c.clientHeight||384;
  if(c.width!==Math.round(cw*devicePixelRatio)||c.height!==Math.round(ch*devicePixelRatio)){
   c.width=Math.round(cw*devicePixelRatio);c.height=Math.round(ch*devicePixelRatio)}
- const sc=Math.min(c.width/512,c.height/384);
+ const box=playfieldRect(c.width,c.height),sc=box.scale;
  x.setTransform(1,0,0,1,0,0);
  x.fillStyle=`rgba(13,10,24,${Math.max(.55,settings.backgroundDim)})`;
  x.fillRect(0,0,c.width,c.height);
@@ -340,7 +340,7 @@ function draw(){
   x.restore()}
  let shx=0,shy=0;
  if(performance.now()<shakeUntil){shx=(Math.random()-.5)*10;shy=(Math.random()-.5)*8}
- x.translate((c.width-512*sc)/2+shx*sc,(c.height-384*sc)/2+shy*sc);x.scale(sc,sc);
+ x.translate(box.offsetX+shx*sc,box.offsetY+shy*sc);x.scale(sc,sc);
  x.fillStyle='rgba(255,255,255,.045)';x.fillRect(0,0,512,384);
  x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=2;x.strokeRect(1,1,510,382);
  const t=now();
@@ -575,7 +575,7 @@ function drawEditor(){const x=$('ecv').getContext('2d');x.fillStyle='#100d1d';x.
  $('ecount').textContent=editObjects.length+' objects'}
 $('editorBtn').onclick=()=>show('editor');$('editorBack').onclick=()=>show('select');
 $('undo').onclick=()=>{editObjects.pop();drawEditor()};$('clear').onclick=()=>{editObjects=[];drawEditor()};
-$('ecv').onclick=e=>{const{x,y}=clientToPlayfield(e.clientX,e.clientY,$('ecv').getBoundingClientRect()),t=+$('etime').value;
+$('ecv').onclick=e=>{const{x,y}=editorPoint(e.clientX,e.clientY,$('ecv').getBoundingClientRect()),t=+$('etime').value;
  if(!insidePlayfield(x,y))return;
  editObjects.push(editorObject($('tool').value,x,y,t,t+2000));$('etime').value=t+Math.round(60000/+$('bpm').value);drawEditor()};
 $('export').onclick=()=>{const blob=new Blob([exportOsu({bpm:+$('bpm').value,objects:editObjects,mode:+$('editorMode').value})],{type:'text/plain'});

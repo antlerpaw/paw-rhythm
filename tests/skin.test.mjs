@@ -10,7 +10,7 @@ test('argon approach circle shrinks 3x to 1x and fades in',()=>{
   assert.equal(approachState(0,1000,1000).alpha,0);
   assert.equal(approachState(600,1000,1000).alpha,1);
 });
-test('approach ring is clipped to the playfield at the edge',()=>{
+test('approach ring is not clipped at the playfield edge',()=>{
   const calls=[];
   const ctx={save:()=>calls.push(['save']),restore:()=>calls.push(['restore']),
     beginPath:()=>calls.push(['beginPath']),clip:()=>calls.push(['clip']),
@@ -19,13 +19,13 @@ test('approach ring is clipped to the playfield at the edge',()=>{
   // Corner object at spawn scale: ring radius 108 reaches past both edges.
   drawApproach(ctx,8,8,36,'#ff66aa',3,1);
   assert.deepEqual(PLAYFIELD,{width:512,height:384});
-  const clipAt=calls.findIndex(c=>c[0]==='clip');
   const arcAt=calls.findIndex(c=>c[0]==='arc');
-  assert.deepEqual(calls[clipAt-1],['rect',0,0,512,384]);
-  assert.ok(clipAt<arcAt,'clip must be set before the ring is stroked');
+  // Osaka blocker: clipping to 512x384 cut the ring flat at the edge.
+  assert.ok(!calls.some(c=>c[0]==='clip'),'ring must not be clipped');
+  assert.ok(!calls.some(c=>c[0]==='rect'),'no playfield clip rect');
   assert.equal(calls[arcAt][3],108,'ring radius keeps exact 3x timing cue');
   assert.equal(calls[0][0],'save');
-  assert.equal(calls.at(-1)[0],'restore','clip must not leak to later draws');
+  assert.equal(calls.at(-1)[0],'restore','alpha must not leak to later draws');
 });
 test('judgement pop and particles animate and fade',()=>{
   assert.ok(popScale(120).scale>1);

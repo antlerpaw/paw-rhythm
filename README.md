@@ -15,6 +15,19 @@ uploaded.
 
 ## News
 
+- 2026-12-27: Approach rings no longer cut at the edge, corner chrome
+  respects safe areas (Osaka blockers). The ring used to be clipped to
+  the 512x384 playfield and the playfield itself was fitted to the
+  full viewport, so edge rings were cut flat. `drawApproach` no longer
+  clips, and `playfieldRect` in `ui.js` reserves an osu style margin
+  (24 by 52 playfield units) around the playfield for the 3x ring to
+  paint into; draw and pointer input share that transform, while the
+  editor keeps plain proportion mapping via `editorPoint`. Pause,
+  the Import header, the HUD and the SZ badge now use
+  `env(safe-area-inset-*)`, so rounded corners and the home indicator
+  cannot cut them. Verified headless at 360x740 and 740x360,
+  tests 64/64.
+
 - 2026-12-27: Import validates files and reports real errors. A
   truncated or wrong `.osu` used to parse to an empty map and land in
   song select as a playable-looking entry with a silent preview, a

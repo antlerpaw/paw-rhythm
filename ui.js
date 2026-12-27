@@ -81,13 +81,19 @@ export function countBars(counts={}){
   const total=rows.reduce((a,r)=>a+r.value,0)||1;
   return rows.map(r=>({...r,percent:Math.round(r.value/total*1000)/10}));
 }
-// Letterboxed 512x384 playfield geometry. draw() fits the playfield into
-// the real canvas box with scale=min(w/512,h/384) and centres it, so in a
-// wide landscape window there are side bars and in a tall box top/bottom
-// bars. Pointer input must invert that same transform; mapping the full
-// canvas rect onto 512x384 makes edge hits drift toward the centre.
+// Letterboxed 512x384 playfield geometry, with an osu style margin
+// around it: osu! centres the 512x384 playfield in a 640x480 screen,
+// leaving room for approach rings, which spawn at 3x circle radius and
+// reach past the playfield edge for edge objects. Fitting 512x384 to
+// the full viewport cut those rings flat at the screen edge (Osaka
+// blocker), so the fit reserves PLAYFIELD_MARGIN playfield units on
+// each side and the ring paints into the margin and letterbox bands.
+// Pointer input inverts this same transform; mapping the full canvas
+// rect onto 512x384 makes edge hits drift toward the centre.
+export const PLAYFIELD_MARGIN={x:24,y:52};
 export function playfieldRect(width,height){
-  const scale=Math.min(width/512,height/384);
+  const scale=Math.min(width/(512+2*PLAYFIELD_MARGIN.x),
+    height/(384+2*PLAYFIELD_MARGIN.y));
   return {scale,width:512*scale,height:384*scale,
     offsetX:(width-512*scale)/2,offsetY:(height-384*scale)/2};
 }
@@ -122,6 +128,12 @@ export function clientToPlayfield(clientX,clientY,rect){
 // from the portrait bottom band keeps the finger off the fruit.
 export function insidePlayfield(x,y){
   return x>=0&&x<=512&&y>=0&&y<=384;
+}
+// The editor canvas paints the full 512x384 with no margin, unlike
+// gameplay, so its clicks map by plain proportion, not playfieldRect.
+export function editorPoint(clientX,clientY,rect){
+  return {x:(clientX-rect.left)/rect.width*512,
+    y:(clientY-rect.top)/rect.height*384};
 }
 export function playfieldToClient(x,y,rect){
   const box=playfieldRect(rect.width,rect.height);
