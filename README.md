@@ -15,6 +15,20 @@ uploaded.
 
 ## News
 
+- 2026-12-27: Music Pass songs and cosmetics work in Paw Rhythm.
+  Paw Night, Mofumofu Rave and Aurora Anthem are original synth
+  charts that unlock from the shared Pawverse save on the same
+  device (or the ?unlock= bridge), locked songs stay visible with
+  a link to the pass, and finishing a song grants Music Pass XP
+  back in Pawverse. Owned Music Pass cosmetics now show in song
+  select, equipped wrap, banner, style, skin and trail tint the
+  combo colours and cursor trail in game, and the equipped emote
+  shows on the results screen. Imported .osk combo colours still
+  win over pass tints. All assets original, no osu! assets copied.
+  PL: piosenki Music Pass odblokowuja sie z zapisu Pawverse,
+  kosmetyki widac w wyborze piosenki, zalozone barwia combo i
+  kursor, emotka na ekranie wynikow, XP wraca do Pawverse.
+
 - 2026-12-27: Silver grades exist. An S or SS earned with Hidden
   used to show and store as plain gold S or SS, so an HD play was
   indistinguishable from a nomod one. `silverGrade` in `rhythm.js`

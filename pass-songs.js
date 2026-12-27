@@ -75,3 +75,39 @@ export function passSongMap(id){
     objects,breaks:[],comboColors:[],audioFile:'',mode:0,audioLeadIn:0,
     stackLeniency:.7,countdown:1,passSong:s.id});
 }
+
+// Music Pass cosmetics (all 20 rewards, names mirror Pawverse shop.js).
+// Original procedural colours only, no copied assets. Equipped wrap,
+// banner, style and skin tint combo colours in game; trail already
+// tints the cursor via PawLocker; emote shows on the results screen.
+export const MUSIC_COSMETICS=[
+ ['Beat Banner','banner','#22d3ee'],['Head Bob Emote','emote','#f0abfc'],
+ ['Note Trail','trail','#38bdf8'],['Paw Night Song','song','#818cf8'],
+ ['Neon Headphones','style','#22d3ee'],['Combo Banner','banner','#facc15'],
+ ['Air Drum Emote','emote','#fb923c'],['Rainbow Beat Trail','trail','#e879f9'],
+ ['Laser Visor','style','#f472b6'],['Mofumofu Rave Song','song','#f0abfc'],
+ ['DJ Paw Emote','emote','#a78bfa'],['Equalizer Wrap','wrap','#34d399'],
+ ['Bass Drop Trail','trail','#8b5cf6'],['SS Banner','banner','#fde68a'],
+ ['Encore Emote','emote','#fda4af'],['Aurora Anthem','song','#6ee7b7'],
+ ['Neon Beat skin','skin','#22d3ee'],
+].map(([name,kind,color])=>({name,kind,color,id:'music:'+name}));
+export function musicCosmetics(save){
+ if(!save||typeof save!=='object')return[];
+ const owned=new Set(Array.isArray(save.cosmetics)?save.cosmetics:[]);
+ const loadout=save.loadout&&typeof save.loadout==='object'?save.loadout:{};
+ const equipped=new Set(Object.values(loadout));
+ if(save.equipped==='neonbeat')equipped.add('music:Neon Beat skin');
+ return MUSIC_COSMETICS.filter(c=>owned.has(c.id)||
+  (c.name==='Neon Beat skin'&&save.equipped==='neonbeat'))
+  .map(c=>({...c,equipped:equipped.has(c.id)}));
+}
+// Combo palette: equipped cosmetic colours first, then the base skin
+// colours, deduped. Imported .osk colours still win in index.html.
+export function passComboColors(save,base=[]){
+ const tint=musicCosmetics(save).filter(c=>c.equipped&&
+  ['wrap','banner','style','skin','trail'].includes(c.kind)).map(c=>c.color);
+ return [...new Set([...tint,...base])];
+}
+export function equippedEmote(save){
+ return musicCosmetics(save).find(c=>c.kind==='emote'&&c.equipped)?.name||null;
+}
