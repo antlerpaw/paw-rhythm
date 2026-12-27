@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#171321;color:#fff;min-height:100dvh}
 button,input,select{font:inherit}button{min-height:48px;border:0;border-radius:999px;padding:10px 16px;background:#3b3159;color:#fff;font-weight:800;cursor:pointer}
-button.sel,button.primary{background:#ff66aa;color:#20101a}.top{display:flex;gap:8px;padding:12px;align-items:center;flex-wrap:wrap}.top input{flex:1;min-width:160px;min-height:48px;border-radius:999px;border:0;padding:0 16px}
+button.sel,button.primary{background:#ff66aa;color:#20101a}.top{display:flex;gap:8px;padding:12px 64px 12px 12px;align-items:center;flex-wrap:wrap}.top input{flex:1;min-width:160px;min-height:48px;border-radius:999px;border:0;padding:0 16px}
 main{padding:0 12px 24px;max-width:1100px;margin:auto}.grid{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}}
 .card{background:#241d3d;border-radius:28px;padding:18px}.song{display:block;width:100%;text-align:left;margin:8px 0;border-radius:20px}.mods,.modes{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 #play{width:112px;height:112px;border-radius:50%;font-size:20px}canvas{width:100%;aspect-ratio:4/3;background:#100d1d;border-radius:24px;touch-action:none}
@@ -137,7 +137,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 <canvas id="ecv" width="512" height="384"></canvas><p id="ecount"></p><button id="undo">Undo</button> <button id="clear">Clear</button> <button id="export" class="primary">Export .osu</button> <button id="editorBack">Back</button></section>
 </main>
 <script type="module">
-import {builtinMap,parseOsu,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,parseSkinIni,accuracy,gradeFor,preemptMs,circleRadius,sliderBallAt,judgeTaiko,applyMods} from './rhythm.js';
+import {builtinMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,preemptMs,circleRadius,sliderBallAt,judgeTaiko,applyMods} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject,taikoNotes} from './port.js';
@@ -155,7 +155,10 @@ let mode='standard',startAt=0,pausedAt=0,pauseTotal=0,lastFrame=0;
 let cursor={x:256,y:192},target={...cursor},held=false,bindTarget=null,editObjects=[];
 // custom mode state
 let notes=[],custom=null,maniaInput=createManiaInputTracker(),activePointers=new Set(),particles=[],trail=[],lastJudgeAt=-9999,lastCombo=0,shakeUntil=0,countdownEnd=0,lastBurstCount=0;
-try{JSON.parse(localStorage.getItem('paw-rhythm-imported')||'[]').forEach((m,i)=>maps.push(songEntry(parseOsu(m.text),'imported',i)))}catch(e){}
+try{JSON.parse(localStorage.getItem('paw-rhythm-imported')||'[]').forEach((m,i)=>{
+ // Per entry: one corrupt stored map must not drop the rest, and a
+ // stored map with no objects must not reappear as playable.
+ try{maps.push(songEntry(parseImportedOsu(m.text,'stored beatmap'),'imported',i))}catch(e){}})}catch(e){}
 function saveSettings(){localStorage.setItem(PORT_SETTINGS_KEY,JSON.stringify(settings))}
 function hit(kind){if(settings.hitsoundsOn&&audioStarted)pawAudio.hitsound(kind)}
 function stopPreview(){if(previewTimer)clearTimeout(previewTimer);previewTimer=null;
@@ -538,13 +541,20 @@ $('statsRetry').onclick=start;$('statsBack').onclick=()=>show('select');
 $('statsMenu').onclick=enterMenu;$('statsBtn').onclick=openLifetimeStats;
 $('menuStats').onclick=()=>{audioStarted=true;openLifetimeStats()};$('backBtn').onclick=()=>{show('select');if(audioStarted)startPreview()};
 $('play').onclick=start;$('search').oninput=renderSelect;$('importBtn').onclick=()=>$('file').click();
-$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const name=f.name.toLowerCase();
- if(name.endsWith('.osu')){const text=await f.text(),m=parseOsu(text);maps.unshift(songEntry(m,'imported',0));selected=0;mode=GAME_MODES[m.mode||0].id}
- else{const entries=await unzipEntries(await f.arrayBuffer());
-  if(name.endsWith('.osk')){const ini=entries.find(x=>x.name.toLowerCase().endsWith('skin.ini'));
-   skin=parseSkinIni(ini?new TextDecoder().decode(ini.data):'');$('status').textContent='Skin colors imported: '+skin.name}
-  else{await importOszBuffer(await f.arrayBuffer(),f.name)}}
- $('status').textContent='Imported locally, nothing uploaded.';renderSelect()}catch(err){$('status').textContent='Import failed: '+err.message}};
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+ // Clear the input so picking the same file again after a failed
+ // import fires onchange instead of silently doing nothing.
+ e.target.value='';
+ try{const kind=importFileKind(f.name);
+  if(!kind)throw new Error(f.name+': only .osz, .osu and .osk files can be imported');
+  if(kind==='osu'){const m=parseImportedOsu(await f.text(),f.name);
+   maps.unshift(songEntry(m,'imported',0));selected=0;mode=GAME_MODES[m.mode].id;
+   $('status').textContent='Imported '+f.name+' locally, nothing uploaded.';renderSelect()}
+  else if(kind==='osk'){const{skin:imported,hasColors}=parseImportedSkin(await unzipEntries(await f.arrayBuffer()));
+   skin=imported;
+   $('status').textContent='Skin imported: '+skin.name+(hasColors?' ('+skin.comboColors.length+' combo colors)':' (no combo colors in skin.ini, default colors kept)')+'.'}
+  else{await importOszBuffer(await f.arrayBuffer(),f.name);renderSelect()}
+ }catch(err){$('status').textContent='Import failed: '+err.message}};
 function syncSettings(){$('musicOn').checked=settings.musicOn;$('hitsoundsOn').checked=settings.hitsoundsOn;$('offset').value=settings.offsetMs;$('volume').value=settings.volume;$('dim').value=settings.backgroundDim;
  $('maniaKeys').value=String(settings.maniaKeys);$('maniaSpeed').value=settings.maniaSpeed;
  ['key1','key2','donKey','katKey'].forEach(k=>$(k).textContent=settings[k])}
@@ -585,14 +595,22 @@ const browseCache=new Map();let browseAbort=null,browsePreviewAudio=null,browseT
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function importOszBuffer(buffer,label){
  const entries=await unzipEntries(buffer);
- const files=entries.filter(x=>x.name.toLowerCase().endsWith('.osu'));
- if(!files.length)throw new Error('No .osu difficulties in this set');
- const added=files.map(x=>songEntry(parseOsu(new TextDecoder().decode(x.data)),'imported',0));
- added.forEach(e=>maps.unshift(e));
- selected=0;mode=GAME_MODES[maps[0].map.mode||0].id;
- const a=entries.find(x=>x.name.split('/').pop().toLowerCase()===(maps[0].map.audioFile||'').split(/[\\/]/).pop().toLowerCase());
+ const{maps:diffs,skipped}=collectOszMaps(entries);
+ const added=diffs.map(m=>songEntry(m,'imported',0));
+ // Spread unshift keeps archive order, so the first difficulty in the
+ // set is selected, not the last one unshifted in a loop.
+ maps.unshift(...added);
+ selected=0;mode=GAME_MODES[maps[0].map.mode].id;
+ const a=findOszAudio(entries,maps[0].map);
  audio=a?new Audio(URL.createObjectURL(new Blob([a.data]))):null;
- $('status').textContent='Downloaded into your local library: '+label+', '+added.length+' difficulties, nothing uploaded.';
+ const notes=[];
+ if(skipped.length)notes.push(skipped.length+' skipped: '+skipped.map(x=>x.error).join('; '));
+ if(!a)notes.push(maps[0].map.audioFile
+  ?'audio file '+maps[0].map.audioFile+' is missing from the set, preview will be silent'
+  :'no audio file named in the beatmap, preview will be silent');
+ $('status').textContent='Imported into your local library: '+label+', '+added.length
+  +(added.length===1?' difficulty':' difficulties')+', nothing uploaded.'
+  +(notes.length?' Note: '+notes.join('. ')+'.':'');
  return added}
 function renderBrowse(sets,query,source){
  const box=$('browseResults');box.innerHTML='';$('browseRetry').classList.add('hidden');

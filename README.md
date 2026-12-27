@@ -15,6 +15,23 @@ uploaded.
 
 ## News
 
+- 2026-12-27: Import validates files and reports real errors. A
+  truncated or wrong `.osu` used to parse to an empty map and land in
+  song select as a playable-looking entry with a silent preview, a
+  `.osk` without `skin.ini` claimed success with default colours and
+  then had its status overwritten by the blanket success line, one
+  broken difficulty sank a whole `.osz`, the set selected its last
+  difficulty instead of the first, and an empty `AudioFilename` could
+  match a directory entry as the song audio. Now `importFileKind`,
+  `parseImportedOsu`, `collectOszMaps`, `findOszAudio` and
+  `parseImportedSkin` in `rhythm.js` reject unsupported extensions,
+  empty or non-numeric difficulties and missing or empty `skin.ini`
+  by file name, keep playable difficulties in archive order, report
+  skipped ones and missing audio in the status line, and the file
+  input clears itself so re-picking the same file after a failed
+  import works. Stored imports are validated per entry on load.
+  Verified headless at 360x740 and 740x360, tests 63/63.
+
 - 2026-12-27: Mania multitouch releases only its own column. Any
   pointerup used to release every held column, so lifting one finger
   broke hold notes in other lanes, and a letterbox tap letting go did
@@ -163,6 +180,12 @@ it locally and adds every difficulty plus its audio to song select.
 - `.osz` beatmap set with difficulties and audio, played locally.
 - `.osk` skin, combo colours and slider colours applied. Skin images are
   not rendered, see honest gaps in `docs/mechanics.md`.
+- Broken files fail loudly at import: unsupported extension, a
+  difficulty with no hit objects, a set with no playable difficulty
+  or a skin without `skin.ini` names the file and the problem instead
+  of adding an empty entry. A set with one broken difficulty imports
+  the rest and says what was skipped, and a set whose audio file is
+  missing warns that the preview will be silent.
 
 ## Controls
 

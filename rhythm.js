@@ -684,6 +684,63 @@ export function parseSkinIni(text){
   }
   return skin;
 }
+// ---- import validation ---------------------------------------------------
+// parseOsu never throws: a truncated or wrong file parses to an empty
+// map, which used to land in song select as a playable-looking entry
+// with no objects, a silent preview and a play that instantly finishes.
+// Validation turns that into a named error at import time instead.
+export function importFileKind(name){
+  const n=String(name||'').toLowerCase();
+  if(n.endsWith('.osu'))return'osu';
+  if(n.endsWith('.osz'))return'osz';
+  if(n.endsWith('.osk'))return'osk';
+  return null;
+}
+export function validateImportedMap(map,label='beatmap'){
+  if(!Number.isInteger(map?.mode)||map.mode<0||map.mode>3)
+    throw new Error(label+': unsupported mode '+(map?.mode??'missing'));
+  const objects=map.objects||[];
+  if(!objects.length)
+    throw new Error(label+': no hit objects, not a playable difficulty');
+  const bad=objects.find(o=>![o.x,o.y,o.time].every(Number.isFinite));
+  if(bad)throw new Error(label+': hit object with non-numeric position or time');
+  return map;
+}
+export function parseImportedOsu(text,label='beatmap'){
+  return validateImportedMap(parseOsu(text),label);
+}
+// One broken difficulty must not sink the whole set: playable maps are
+// kept in archive order, broken ones are reported by name so the status
+// line can say what was skipped and why.
+export function collectOszMaps(entries){
+  const files=(entries||[]).filter(x=>x.name.toLowerCase().endsWith('.osu'));
+  if(!files.length)throw new Error('No .osu difficulties in this set');
+  const maps=[],skipped=[];
+  for(const f of files){
+    try{maps.push(parseImportedOsu(new TextDecoder().decode(f.data),f.name))}
+    catch(err){skipped.push({name:f.name,error:err.message})}
+  }
+  if(!maps.length)
+    throw new Error('No playable difficulties in this set ('+skipped[0].error+')');
+  return{maps,skipped};
+}
+// Audio lookup by basename. An empty AudioFilename must match nothing:
+// a directory entry like "folder/" has an empty basename too and used
+// to be picked as the song audio.
+export function findOszAudio(entries,map){
+  const wanted=(map?.audioFile||'').split(/[\\/]/).pop().toLowerCase();
+  if(!wanted)return null;
+  return (entries||[]).find(x=>
+    x.name.split('/').pop().toLowerCase()===wanted&&x.data?.length)||null;
+}
+export function parseImportedSkin(entries){
+  const ini=(entries||[]).find(x=>x.name.toLowerCase().endsWith('skin.ini'));
+  if(!ini)throw new Error('No skin.ini in this .osk, not a skin file');
+  const text=new TextDecoder().decode(ini.data);
+  if(!text.trim())throw new Error('skin.ini in this .osk is empty');
+  const skin=parseSkinIni(text);
+  return{skin,hasColors:skin.comboColors.length>0};
+}
 export function beatmapsetId(input){
   const s=String(input||'').trim();
   const m=s.match(/beatmapsets\/(\d+)/)||s.match(/^(\d+)$/);
