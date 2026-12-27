@@ -60,8 +60,13 @@ export function drawHitCircle(x,px,py,r,color,number,alpha=1){
   }
   x.restore();
 }
+export const PLAYFIELD={width:512,height:384};
 export function drawApproach(x,px,py,r,color,scale,alpha){
   x.save();x.globalAlpha=alpha*.95;
+  // Edge objects spawn a 3x ring wider than the playfield. Clip the
+  // ring to the playfield so it never paints over the letterbox bands;
+  // the radius itself is untouched, so the timing cue stays exact.
+  x.beginPath();x.rect(0,0,PLAYFIELD.width,PLAYFIELD.height);x.clip();
   x.lineWidth=Math.max(2.5,r*.09);x.strokeStyle=color;
   x.beginPath();x.arc(px,py,r*scale,0,7);x.stroke();
   x.restore();
