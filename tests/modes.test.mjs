@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {builtinMap,parseOsu} from '../rhythm.js';
 import {catchObjects,catchWidth,catcherScale,catchJudge,catchAccuracy,
   hyperDashModifier,maniaWindows,judgeMania,judgeManiaHold,maniaNotes,
-  maniaKeyCount,maniaColumn,maniaAccuracy,maniaKeys,GAME_MODES} from '../modes.js';
+  maniaKeyCount,maniaColumn,maniaAccuracy,maniaKeys,GAME_MODES,
+  createManiaInputTracker} from '../modes.js';
 
 test('four game modes catalog',()=>{
   assert.deepEqual(GAME_MODES.map(m=>m.id),['standard','taiko','catch','mania']);
@@ -75,4 +76,34 @@ test('converted mania defaults to 4K and skips spinners',()=>{
   const notes=maniaNotes(builtinMap());
   assert.ok(notes.length>0);
   assert.ok(notes.every(n=>n.keys===4&&n.column>=0&&n.column<4));
+});
+
+test('mania multitouch release only frees its own column',()=>{
+  const t=createManiaInputTracker();
+  // two fingers on different lanes: lifting one keeps the other held,
+  // so its hold note is not broken by the other finger letting go
+  assert.equal(t.press('pointer:1',0),true);
+  assert.equal(t.press('pointer:2',2),true);
+  assert.equal(t.release('pointer:1'),0);
+  assert.equal(t.held(0),false);
+  assert.equal(t.held(2),true);
+  assert.equal(t.release('pointer:2'),2);
+  // two sources on the same lane (finger plus key): one press, and the
+  // lane releases only when the last source lets go
+  assert.equal(t.press('pointer:3',1),true);
+  assert.equal(t.press('key:KeyF',1),false);
+  assert.equal(t.release('pointer:3'),null);
+  assert.equal(t.held(1),true);
+  assert.equal(t.release('key:KeyF'),1);
+  // unknown or repeated sources never release a lane they do not hold
+  assert.equal(t.release('pointer:99'),null);
+  assert.equal(t.press('pointer:4',3),true);
+  assert.equal(t.press('pointer:4',0),false);
+  assert.equal(t.release('pointer:4'),3);
+  assert.equal(t.release('pointer:4'),null);
+  // clear drops stale sources so the next play starts unheld
+  t.press('pointer:5',0);t.press('key:KeyK',3);t.clear();
+  assert.equal(t.held(0),false);
+  assert.equal(t.release('pointer:5'),null);
+  assert.equal(t.press('pointer:5',0),true);
 });

@@ -151,6 +151,39 @@ export const MANIA_KEY_LAYOUTS={
 export function maniaKeys(keys){
   return MANIA_KEY_LAYOUTS[clamp(keys,1,10)]||MANIA_KEY_LAYOUTS[4];
 }
+// Per-source mania input tracking. Each finger (pointerId) and each
+// keyboard key is its own source, so lifting one finger only releases
+// its own column, and a column held by two sources (two fingers, or a
+// finger plus a key) stays held until the last source lets go. Without
+// this, any pointerup released every column and broke hold notes in
+// other lanes on multitouch.
+// press(source,column) -> true only when the column was not held yet,
+// so the caller fires exactly one press judgement per column hold.
+// release(source) -> the column to release, or null when that source
+// was unknown or another source still holds the same column.
+export function createManiaInputTracker(){
+  const bySource=new Map(),holders=new Map();
+  return{
+    press(source,column){
+      if(bySource.has(source))return false;
+      bySource.set(source,column);
+      const count=(holders.get(column)||0)+1;
+      holders.set(column,count);
+      return count===1;
+    },
+    release(source){
+      if(!bySource.has(source))return null;
+      const column=bySource.get(source);
+      bySource.delete(source);
+      const count=(holders.get(column)||1)-1;
+      if(count>0){holders.set(column,count);return null}
+      holders.delete(column);
+      return column;
+    },
+    held(column){return holders.has(column)},
+    clear(){bySource.clear();holders.clear()},
+  };
+}
 export const GAME_MODES=[
   {id:'standard',label:'Standard',nativeMode:0},
   {id:'taiko',label:'Taiko',nativeMode:1},

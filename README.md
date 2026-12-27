@@ -15,6 +15,17 @@ uploaded.
 
 ## News
 
+- 2026-12-27: Mania multitouch releases only its own column. Any
+  pointerup used to release every held column, so lifting one finger
+  broke hold notes in other lanes, and a letterbox tap letting go did
+  the same. Each finger and each keyboard key is now its own source
+  in `createManiaInputTracker` (`modes.js`): a column presses once,
+  stays held while any source holds it (two fingers, or finger plus
+  key), and releases when the last source lets go. `pointercancel`
+  releases the same way, so a lane cannot stick when the browser
+  takes the touch over. Verified headless at 360x740 and 740x360,
+  tests 57/57.
+
 - 2026-12-27: Letterbox band taps no longer fire hits. On a portrait
   phone the painted title and combo bands are most of the screen, and
   a tap there mapped outside the 512x384 playfield yet still fired a

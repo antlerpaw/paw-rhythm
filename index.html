@@ -143,7 +143,7 @@ import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,d
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject,taikoNotes} from './port.js';
 import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
 import {searchBeatmapsWithSource,fetchWithTimeout,BROWSE_DOWNLOAD_TIMEOUT_MS,formatPlays,modeLabel} from './browse.js';
-import {GAME_MODES,catchObjects,catchWidth,catchJudge,catchAccuracy,CATCH_WALK_SPEED,CATCH_DASH_SPEED,maniaNotes,maniaKeys,judgeMania,judgeManiaHold,maniaAccuracy,maniaWindows} from './modes.js';
+import {GAME_MODES,catchObjects,catchWidth,catchJudge,catchAccuracy,CATCH_WALK_SPEED,CATCH_DASH_SPEED,maniaNotes,maniaKeys,judgeMania,judgeManiaHold,maniaAccuracy,maniaWindows,createManiaInputTracker} from './modes.js';
 const $=id=>document.getElementById(id);
 let settings=normalizePortSettings(JSON.parse(localStorage.getItem(PORT_SETTINGS_KEY)||'{}'));
 settings.maniaKeys=settings.maniaKeys||0;settings.maniaSpeed=settings.maniaSpeed||20;
@@ -154,7 +154,7 @@ let selected=1,mods=new Set(),skin=null,audio=null,state=null,map=maps[1].map;
 let mode='standard',startAt=0,pausedAt=0,pauseTotal=0,lastFrame=0;
 let cursor={x:256,y:192},target={...cursor},held=false,bindTarget=null,editObjects=[];
 // custom mode state
-let notes=[],custom=null,particles=[],trail=[],lastJudgeAt=-9999,lastCombo=0,shakeUntil=0,countdownEnd=0,lastBurstCount=0;
+let notes=[],custom=null,maniaInput=createManiaInputTracker(),activePointers=new Set(),particles=[],trail=[],lastJudgeAt=-9999,lastCombo=0,shakeUntil=0,countdownEnd=0,lastBurstCount=0;
 try{JSON.parse(localStorage.getItem('paw-rhythm-imported')||'[]').forEach((m,i)=>maps.push(songEntry(parseOsu(m.text),'imported',i)))}catch(e){}
 function saveSettings(){localStorage.setItem(PORT_SETTINGS_KEY,JSON.stringify(settings))}
 function hit(kind){if(settings.hitsoundsOn&&audioStarted)pawAudio.hitsound(kind)}
@@ -226,7 +226,7 @@ function start(){
  const diff=applyMods(map.difficulty,[...mods]);
  custom={score:0,combo:0,maxCombo:0,hp:100,judge:'',diff,failed:false,
   counts:{n300:0,n100:0,n50:0,nMiss:0,dropletMiss:0,perfect:0,great:0,good:0,ok:0,meh:0,miss:0},
-  catcherX:256,catcherTarget:256,hyper:1,hyperTargetX:null,keys:new Set(),pressedAt:{}};
+  catcherX:256,catcherTarget:256,hyper:1,hyperTargetX:null,keys:new Set(),pressedAt:{}};maniaInput.clear();activePointers.clear();held=false;
  if(mode==='taiko')notes=taikoNotes(map);
  if(mode==='catch')notes=catchObjects(map);
  if(mode==='mania')notes=maniaNotes(map,settings.maniaKeys);
@@ -500,12 +500,19 @@ function pos(e){return clientToPlayfield(e.clientX,e.clientY,$('cv').getBounding
 function maniaColumnAt(px){const keys=notes[0]?.keys||4,laneW=Math.min(72,420/keys),left=(512-laneW*keys)/2;
  return Math.max(0,Math.min(keys-1,Math.floor((px-left)/laneW)))}
 $('cv').addEventListener('pointermove',e=>{target=pos(e);if(custom)custom.catcherTarget=target.x});
-$('cv').addEventListener('pointerdown',e=>{target=pos(e);held=true;if(custom)custom.catcherTarget=target.x;
+$('cv').addEventListener('pointerdown',e=>{target=pos(e);activePointers.add(e.pointerId);held=true;if(custom)custom.catcherTarget=target.x;
  if(mode!=='catch'&&!insidePlayfield(target.x,target.y))return;
  if(mode==='taiko')hitTaiko(target.x>256);
- else if(mode==='mania')maniaPress(maniaColumnAt(target.x));
+ else if(mode==='mania'){const col=maniaColumnAt(target.x);if(maniaInput.press('pointer:'+e.pointerId,col))maniaPress(col)}
  else if(mode==='standard'){const before=state.combo;const j=rhythmTap(state,now(),target.x,target.y);if(j&&j!=='MISS')hit('normal');else if(before>0&&state.combo===0)hit('combobreak')}});
-addEventListener('pointerup',e=>{held=false;if(mode==='mania'&&custom)[...custom.keys].forEach(k=>{if(typeof k==='number')maniaRelease(k)})});
+// Per-pointer release: lifting one finger releases only its own mania
+// column (and only when no other finger or key still holds it), never
+// every lane. pointercancel (browser takes the touch over, call comes
+// in) releases the same way so a lane cannot stick down.
+function pointerDone(e){activePointers.delete(e.pointerId);if(!activePointers.size)held=false;
+ if(mode==='mania'&&custom){const col=maniaInput.release('pointer:'+e.pointerId);if(col!==null)maniaRelease(col)}}
+addEventListener('pointerup',pointerDone);
+addEventListener('pointercancel',pointerDone);
 addEventListener('keydown',e=>{
  if(bindTarget){settings[bindTarget]=e.code;bindTarget=null;saveSettings();syncSettings();return}
  if(e.code==='Escape'&&!$('game').classList.contains('hidden'))return pause();
@@ -514,7 +521,7 @@ addEventListener('keydown',e=>{
   if(e.code==='ArrowRight'||e.code==='KeyX')custom.keys.add('right');
   if(e.code==='ShiftLeft'||e.code==='ShiftRight')custom.keys.add('dash')}
  if(mode==='taiko'&&(e.code===settings.donKey||e.code===settings.katKey)&&!e.repeat)hitTaiko(e.code===settings.katKey);
- if(mode==='mania'&&!e.repeat){const keys=notes[0]?.keys||4,idx=maniaKeys(keys).indexOf(e.code);if(idx>=0)maniaPress(idx)}
+ if(mode==='mania'&&!e.repeat){const keys=notes[0]?.keys||4,idx=maniaKeys(keys).indexOf(e.code);if(idx>=0&&maniaInput.press('key:'+e.code,idx))maniaPress(idx)}
  if(mode==='standard'&&state&&(e.code===settings.key1||e.code===settings.key2)&&!e.repeat){held=true;const j=rhythmTap(state,now(),cursor.x,cursor.y);if(j&&j!=='MISS')hit('normal')}});
 addEventListener('keyup',e=>{
  if(e.code===settings.key1||e.code===settings.key2)held=false;
@@ -522,7 +529,7 @@ addEventListener('keyup',e=>{
  if(mode==='catch'){if(e.code==='ArrowLeft'||e.code==='KeyZ')custom.keys.delete('left');
   if(e.code==='ArrowRight'||e.code==='KeyX')custom.keys.delete('right');
   if(e.code==='ShiftLeft'||e.code==='ShiftRight')custom.keys.delete('dash')}
- if(mode==='mania'){const keys=notes[0]?.keys||4,idx=maniaKeys(keys).indexOf(e.code);if(idx>=0)maniaRelease(idx)}});
+ if(mode==='mania'){const col=maniaInput.release('key:'+e.code);if(col!==null)maniaRelease(col)}});
 function pause(){if(pausedAt){pauseTotal+=performance.now()-pausedAt;pausedAt=0;lastFrame=performance.now();if(settings.musicOn&&audio&&maps[selected]?.source==='imported')audio.play().catch(()=>{});else if(settings.musicOn&&audioStarted)pawAudio.startBuiltin(map.version,state.speed);requestAnimationFrame(loop);$('pauseBtn').textContent='Pause';document.body.classList.remove('paused')}
  else{pausedAt=performance.now();audio?.pause();pawAudio.stopBuiltin();$('pauseBtn').textContent='Resume';document.body.classList.add('paused');draw()}}
 $('pauseBtn').onclick=pause;$('retryBtn').onclick=start;$('quitBtn').onclick=()=>{pawAudio.stopBuiltin();audio?.pause();show('select');if(audioStarted)startPreview()};
