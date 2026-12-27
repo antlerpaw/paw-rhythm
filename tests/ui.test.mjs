@@ -38,6 +38,21 @@ test('index ships song select, four modes, HUD, pause and results',()=>{
   assert.doesNotMatch(html,/—/);
 });
 
+test('gameplay chrome overlays the canvas instead of shrinking it',()=>{
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  // HUD, pause button and help are overlays, so the letterboxed
+  // playfield gets the full phone viewport height in landscape too.
+  assert.match(html,/\.hud\{position:absolute;top:0;left:0;right:0/);
+  assert.match(html,/\.game-controls\{position:absolute;right:8px;bottom:8px/);
+  assert.match(html,/body\.playing \.sz-link\{display:none\}/);
+  assert.doesNotMatch(html,/#cv\{flex:none;height:calc\(100vw\*\.75\)\}/);
+  // Retry and Song select live in the pause overlay, osu style, and
+  // leaving the game screen always clears the paused state.
+  assert.match(html,/body\.paused \.game-controls\{inset:0/);
+  assert.match(html,/classList\.add\('paused'\)/);
+  assert.match(html,/classList\.remove\('paused'\)/);
+});
+
 import {playfieldRect,clientToPlayfield,playfieldToClient} from '../ui.js';
 
 test('letterbox click mapping inverts the draw transform',()=>{

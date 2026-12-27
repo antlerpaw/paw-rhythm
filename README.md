@@ -15,6 +15,16 @@ uploaded.
 
 ## News
 
+- 2026-12-27: Phone gameplay is fullscreen like osu!. The HUD, Pause
+  button and help line used to stack above and below the canvas, so
+  the letterboxed playfield shrank to a strip on phones, worst in
+  landscape, and the SZ badge sat on top of the HUD judgement. HUD
+  and a single small Pause button now overlay the canvas corners,
+  the playfield gets the full viewport, Retry and Song select moved
+  into the pause overlay with the help line, and the SZ badge hides
+  while playing. The duplicate HUD judgement is gone, judgements
+  already pop on the playfield.
+
 - 2026-12-27: Default skin and animations, osu!lazer style. The lazer
   default Argon skin is drawn in code in ppy/osu (MIT), not shipped as
   images, so Paw Rhythm now paints its default skin procedurally the

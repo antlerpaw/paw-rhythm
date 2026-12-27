@@ -37,14 +37,23 @@ section{animation:screenin .38s cubic-bezier(.2,.9,.25,1.2) both}
 .song{transition:transform .15s,background .15s}.song:hover{transform:translateX(6px)}
 .set-card{transition:transform .18s}.set-card:hover{transform:translateY(-3px)}
 body.playing .top{display:none}body.playing main{padding:0;max-width:none}
-body.playing #game{height:100dvh;display:flex;flex-direction:column}
-.hud{position:relative;z-index:2;background:rgba(16,13,29,.72);backdrop-filter:blur(6px);padding:8px 12px;font-size:clamp(14px,4vw,22px)}
+body.playing .sz-link{display:none}
+body.playing #game{position:relative;height:100dvh;display:flex;flex-direction:column}
+/* Gameplay chrome overlays the canvas like osu!, it never stacks above
+   or below it: stacked HUD, buttons and help shrank the letterboxed
+   playfield to a strip on phones, worst in landscape. */
+.hud{position:absolute;top:0;left:0;right:0;z-index:2;flex-wrap:nowrap;pointer-events:none;background:linear-gradient(rgba(16,13,29,.78),rgba(16,13,29,0));padding:8px 12px 18px;font-size:clamp(14px,4vw,22px);text-shadow:0 2px 6px #000}
+.hud #judge{display:none}
 #combo{transition:transform .1s}#combo.pulse{transform:scale(1.35);color:#ffe95e}
 #cv{flex:1;min-height:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;background:radial-gradient(circle at 50% 45%,#241a42,#0d0a18 75%)}
-.game-controls{display:flex;gap:8px;justify-content:center;padding:8px;background:rgba(16,13,29,.85)}
-.game-controls button{min-height:44px}
-#help{text-align:center;margin:0;padding:0 8px 8px;background:rgba(16,13,29,.85)}
-@media(orientation:portrait){.hud{font-size:15px}.game-controls button{padding:8px 12px}#cv{flex:none;height:calc(100vw*.75)}body.playing #game{justify-content:center}}
+.game-controls{position:absolute;right:8px;bottom:8px;z-index:3;display:flex;gap:8px;margin:0}
+.game-controls button{min-height:44px;padding:8px 14px;background:rgba(59,49,89,.82)}
+.game-controls #retryBtn,.game-controls #quitBtn{display:none}
+body.paused .game-controls{inset:0;right:0;bottom:0;flex-direction:column;align-items:center;justify-content:center;background:rgba(13,10,24,.72)}
+body.paused .game-controls button{display:block;min-width:190px;min-height:52px;font-size:18px}
+#help{display:none}
+body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-index:3;text-align:center;margin:0;padding:0 12px;text-shadow:0 2px 6px #000}
+@media(max-width:700px){.hud{font-size:15px;gap:6px}#modeLabel{display:none}}
 .stats-wrap{display:grid;grid-template-columns:1fr;gap:16px}@media(min-width:700px){.stats-wrap{grid-template-columns:240px 1fr}}
 .stats-grade{font-size:150px;font-weight:950;text-align:center;line-height:1;color:#ffe95e;text-shadow:0 0 42px rgba(255,233,94,.55);animation:gradepop .7s cubic-bezier(.2,1.4,.3,1) both}
 @keyframes gradepop{0%{transform:scale(.1) rotate(-14deg);opacity:0}60%{transform:scale(1.18) rotate(3deg)}100%{transform:scale(1)}}
@@ -56,7 +65,7 @@ body.playing #game{height:100dvh;display:flex;flex-direction:column}
 .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
 .stat-box{background:#1d1733;border-radius:20px;padding:14px;text-align:center;animation:screenin .5s both}
 .stat-box b{display:block;font-size:26px}.stat-box span{opacity:.8;font-size:13px;font-weight:800}
-</style></head><body><a href="sz.html" style="position:fixed;top:8px;right:8px;z-index:99999;background:#000;color:#0f0;padding:6px 10px;border:1px solid #0f0;border-radius:999px;font:700 14px monospace;text-decoration:none">SZ</a>
+</style></head><body><a class="sz-link" href="sz.html" style="position:fixed;top:8px;right:8px;z-index:99999;background:#000;color:#0f0;padding:6px 10px;border:1px solid #0f0;border-radius:999px;font:700 14px monospace;text-decoration:none">SZ</a>
 <header class="top"><input id="search" placeholder="Search title, artist, difficulty, mapper"><button id="browseTopBtn">Browse beatmaps</button><button id="importBtn">Import .osz/.osu/.osk</button><input id="file" type="file" accept=".osz,.osu,.osk" class="hidden"></header>
 <main>
 <section id="startup" aria-label="Paw Rhythm startup">
@@ -181,7 +190,7 @@ function startVisualizer(){
 function dismissStartup(){
  if($('startup').classList.contains('hidden'))return;
  audioStarted=true;pawAudio.ensure();hit('start');enterMenu()}
-function show(id){document.body.classList.toggle('playing',id==='game');['startup','menu','select','browse','game','results','statsScreen','settings','editor'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='select')renderSelect();if(id==='editor')drawEditor()}
+function show(id){document.body.classList.toggle('playing',id==='game');document.body.classList.remove('paused');['startup','menu','select','browse','game','results','statsScreen','settings','editor'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='select')renderSelect();if(id==='editor')drawEditor()}
 const HELP={standard:'Tap, click or Z/X on circles. Hold sliders, circle the spinner.',
 taiko:'F don, J kat, or tap left and right halves.',
 catch:'Left/Right or Z/X move the catcher, Shift dashes twice as fast, red hyperfruit gives hyperdash. Drag on touch.',
@@ -214,7 +223,7 @@ function start(){
  clearTimeout(previewTimer);
  if(settings.musicOn&&audio&&maps[selected]?.source==='imported'){pawAudio.stopBuiltin();audio.volume=settings.volume;audio.playbackRate=state.speed;audio.currentTime=0;audio.play().catch(()=>{})}
  else if(settings.musicOn&&audioStarted){audio?.pause();pawAudio.setVolumes(settings.volume,settings.volume);pawAudio.startBuiltin(map.version,state.speed)}
- $('modeLabel').textContent=GAME_MODES.find(m=>m.id===mode).label;$('help').textContent=HELP[mode];
+ $('modeLabel').textContent=GAME_MODES.find(m=>m.id===mode).label;$('help').textContent=HELP[mode];$('pauseBtn').textContent='Pause';
  show('game');requestAnimationFrame(loop)}
 function saveScore(score,acc,grade,maxCombo){
  const all=JSON.parse(localStorage.getItem(PORT_SCORES_KEY)||'{}'),k=scoreKey(map,[...mods],mode);
@@ -458,8 +467,8 @@ addEventListener('keyup',e=>{
   if(e.code==='ArrowRight'||e.code==='KeyX')custom.keys.delete('right');
   if(e.code==='ShiftLeft'||e.code==='ShiftRight')custom.keys.delete('dash')}
  if(mode==='mania'){const keys=notes[0]?.keys||4,idx=maniaKeys(keys).indexOf(e.code);if(idx>=0)maniaRelease(idx)}});
-function pause(){if(pausedAt){pauseTotal+=performance.now()-pausedAt;pausedAt=0;lastFrame=performance.now();if(settings.musicOn&&audio&&maps[selected]?.source==='imported')audio.play().catch(()=>{});else if(settings.musicOn&&audioStarted)pawAudio.startBuiltin(map.version,state.speed);requestAnimationFrame(loop);$('pauseBtn').textContent='Pause'}
- else{pausedAt=performance.now();audio?.pause();pawAudio.stopBuiltin();$('pauseBtn').textContent='Resume'}}
+function pause(){if(pausedAt){pauseTotal+=performance.now()-pausedAt;pausedAt=0;lastFrame=performance.now();if(settings.musicOn&&audio&&maps[selected]?.source==='imported')audio.play().catch(()=>{});else if(settings.musicOn&&audioStarted)pawAudio.startBuiltin(map.version,state.speed);requestAnimationFrame(loop);$('pauseBtn').textContent='Pause';document.body.classList.remove('paused')}
+ else{pausedAt=performance.now();audio?.pause();pawAudio.stopBuiltin();$('pauseBtn').textContent='Resume';document.body.classList.add('paused');draw()}}
 $('pauseBtn').onclick=pause;$('retryBtn').onclick=start;$('quitBtn').onclick=()=>{pawAudio.stopBuiltin();audio?.pause();show('select');if(audioStarted)startPreview()};
 $('againBtn').onclick=start;
 $('statsRetry').onclick=start;$('statsBack').onclick=()=>show('select');
