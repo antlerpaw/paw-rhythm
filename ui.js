@@ -167,3 +167,44 @@ export function bandTitleLines(text,maxWidth,baseSize,measure,maxHeight=Infinity
     lines.length*size*1.15>maxHeight))size-=1;
   return{lines,fontSize:size,lineHeight:size*1.15};
 }
+
+// First-run tutorial. Spinner gameplay already exists end to end
+// (required spins, circling input, judgement, drawSpinner); what a new
+// player never got was any explanation before the first song, only a
+// one-line hint hidden in the pause overlay. Steps live here as data so
+// tests can pin coverage of all four modes, index.html only renders.
+export const TUTORIAL_KEY='paw-rhythm-tutorial-seen-v1';
+export const TUTORIAL_STEPS=[
+  {id:'welcome',icon:'🐾',title:'Welcome to Paw Rhythm',lines:[
+    'Hit objects in time with the music. Closer to the beat means a better judgement, 300 is best.',
+    'Misses break your combo and drain HP. Empty HP fails the song unless No Fail is on.',
+    'Four modes share the same songs: Standard, Taiko, Catch and Mania. Pick one in song select.']},
+  {id:'standard',icon:'◎',title:'Standard: circles, sliders, spinners',lines:[
+    'Aim at a circle and tap, click, or press Z / X as the approach ring closes onto it.',
+    'Sliders: press on the head, then follow the ball along the body and catch the repeat arrows.',
+    'Spinners: hold and circle the centre as fast as you can until the ring fills.']},
+  {id:'taiko',icon:'🥁',title:'Taiko: don and kat',lines:[
+    'Red notes are don, hit with F or tap the left half of the screen.',
+    'Blue notes are kat, hit with J or tap the right half.',
+    'Big notes and drumrolls reward alternating hits, keep the rhythm steady.']},
+  {id:'catch',icon:'🧺',title:'Catch: fruit and hyperdash',lines:[
+    'Move the catcher with Left / Right, Z / X, or drag on touch.',
+    'Catch fruit and droplets, missed fruit breaks combo.',
+    'Hold Shift to dash. A red hyperfruit gives hyperdash to reach the next fruit.']},
+  {id:'mania',icon:'🎹',title:'Mania: columns and holds',lines:[
+    'Press the column keys as notes reach the line. 4K uses D F J K.',
+    'Hold long notes down and release at the tail.',
+    'On touch, tap the columns. Key count and scroll speed live in Settings.']},
+  {id:'tips',icon:'★',title:'Tips before you play',lines:[
+    'Pause any time with the Pause button or Esc. The pause screen repeats the mode controls.',
+    'Mods like Easy, Half Time and No Fail are in song select if a map is too hard.',
+    'Import .osz beatmaps or browse beatmaps from the menu. Everything stays on your device.']},
+];
+export function shouldShowTutorial(storedValue){
+  return storedValue!=='1';
+}
+export function tutorialStep(index){
+  const i=Math.min(TUTORIAL_STEPS.length-1,Math.max(0,Math.floor(index)||0));
+  return {...TUTORIAL_STEPS[i],index:i,total:TUTORIAL_STEPS.length,
+    first:i===0,last:i===TUTORIAL_STEPS.length-1};
+}

@@ -212,3 +212,44 @@ test('playfield margin keeps approach rings on screen',()=>{
   assert.deepEqual(editorPoint(0,0,{left:0,top:0,width:360,height:270}),{x:0,y:0});
   assert.deepEqual(editorPoint(360,270,{left:0,top:0,width:360,height:270}),{x:512,y:384});
 });
+
+import {TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from '../ui.js';
+
+test('first-run tutorial covers all four modes and spinner',()=>{
+  assert.deepEqual(TUTORIAL_STEPS.map(s=>s.id),
+    ['welcome','standard','taiko','catch','mania','tips']);
+  const text=TUTORIAL_STEPS.map(s=>s.title+' '+s.lines.join(' ')).join(' ');
+  for(const word of ['Standard','Taiko','Catch','Mania','spinner','slider',
+    'don','kat','hyperdash','D F J K','Pause','No Fail'])
+    assert.ok(text.toLowerCase().includes(word.toLowerCase()),word);
+  for(const step of TUTORIAL_STEPS){
+    assert.ok(step.icon&&step.title&&step.lines.length>=3,step.id);
+    for(const line of step.lines)assert.ok(line.length>20,line);
+  }
+  assert.doesNotMatch(text,/—/);
+});
+
+test('tutorial shows once, steps clamp, How to play reopens it',()=>{
+  assert.equal(shouldShowTutorial(null),true);
+  assert.equal(shouldShowTutorial(undefined),true);
+  assert.equal(shouldShowTutorial(''),true);
+  assert.equal(shouldShowTutorial('1'),false);
+  assert.equal(tutorialStep(0).first,true);
+  assert.equal(tutorialStep(99).last,true);
+  assert.equal(tutorialStep(99).index,TUTORIAL_STEPS.length-1);
+  assert.equal(tutorialStep(-5).index,0);
+  assert.equal(tutorialStep(2).id,'taiko');
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  for(const id of ['tutorial','tutTitle','tutLines','tutDots','tutSkip','tutBack','tutNext','menuHelp'])
+    assert.match(html,new RegExp('id="'+id+'"'),id);
+  assert.match(html,/shouldShowTutorial\(localStorage\.getItem\(TUTORIAL_KEY\)\)\)openTutorial\(\)/);
+  assert.match(html,/localStorage\.setItem\(TUTORIAL_KEY,'1'\)/);
+  assert.match(html,/\$\('menuHelp'\)\.onclick/);
+  assert.match(html,/role="dialog" aria-modal="true"/);
+  // Overlay, not a stacked screen: fixed inset with safe-area padding,
+  // scrollable card so landscape phones cannot clip the actions.
+  assert.match(html,/#tutorial\{position:fixed;inset:0/);
+  assert.match(html,/\.tut-card\{[^}]*max-height:100%;overflow:auto/);
+  assert.match(html,/env\(safe-area-inset-bottom\)/);
+  assert.equal(TUTORIAL_KEY,'paw-rhythm-tutorial-seen-v1');
+});

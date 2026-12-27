@@ -166,6 +166,11 @@ uploaded.
 | Catch | Move the catcher, Shift dash at twice walk speed, red hyperfruit grants hyperdash | Fruit 300, large droplet 30 and combo, small droplet 10, banana 1100 |
 | Mania | Column keys, hold notes, release at the tail, 1K to 10K layouts, native key count from CS | PERFECT 320 / GREAT 300 / GOOD 200 / OK 100 / MEH 50 / MISS, windows by OD, fixed convert windows |
 
+First run shows a six-step How to play tutorial (welcome, Standard
+including sliders and spinners, Taiko, Catch, Mania, tips) once, then
+the main menu How to play button reopens it any time. Skip or finish
+marks it seen on this device.
+
 Full flow: startup animation, main menu, song select, gameplay, pause,
 results. Menu and preview music plays imported beatmap audio from the
 preview point, or original synthesized Paw Rhythm music for builtin maps.

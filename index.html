@@ -65,6 +65,19 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
 .stat-box{background:#1d1733;border-radius:20px;padding:14px;text-align:center;animation:screenin .5s both}
 .stat-box b{display:block;font-size:26px}.stat-box span{opacity:.8;font-size:13px;font-weight:800}
+#tutorial{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));background:rgba(10,7,20,.78)}
+#tutorial.hidden{display:none}
+.tut-card{background:#241d3d;border-radius:32px;padding:22px;width:min(520px,100%);max-height:100%;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.5);animation:screenin .38s cubic-bezier(.2,.9,.25,1.2) both}
+.tut-icon{width:76px;height:76px;border-radius:50%;border:8px solid #ff66aa;display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto;background:#1d1733}
+.tut-card h2{text-align:center;margin:14px 0 8px;font-size:clamp(22px,6vw,30px)}
+.tut-card ul{margin:8px 0;padding-left:22px;line-height:1.55}
+.tut-card li{margin:8px 0}
+.tut-dots{display:flex;gap:8px;justify-content:center;margin:16px 0 4px}
+.tut-dots i{width:10px;height:10px;border-radius:99px;background:#4a3f73;transition:all .2s}
+.tut-dots i.on{width:28px;background:#ff66aa}
+.tut-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:14px}
+.tut-actions .primary{flex:1;min-width:130px}
+@media(max-height:500px){.tut-icon{width:44px;height:44px;font-size:20px;border-width:5px}.tut-card{padding:14px 18px}.tut-card h2{margin:6px 0 2px;font-size:24px}.tut-card li{margin:4px 0}.tut-card ul{line-height:1.4}.tut-dots{margin:8px 0 2px}.tut-actions{margin-top:8px}}
 </style></head><body><a class="sz-link" href="sz.html" style="position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:99999;background:#000;color:#0f0;padding:6px 10px;border:1px solid #0f0;border-radius:999px;font:700 14px monospace;text-decoration:none">SZ</a>
 <header class="top"><input id="search" placeholder="Search title, artist, difficulty, mapper"><button id="browseTopBtn">Browse beatmaps</button><button id="importBtn">Import .osz/.osu/.osk</button><input id="file" type="file" accept=".osz,.osu,.osk" class="hidden"></header>
 <main>
@@ -86,6 +99,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 <button id="menuImport">Import</button>
 <button id="menuBrowse">Browse beatmaps</button>
 <button id="menuStats">Stats</button>
+<button id="menuHelp">How to play</button>
 </div>
 <p class="small">Main menu music starts after your first tap. Imported beatmap previews play in song select from the map preview point, and gameplay plays the imported audio in sync.</p>
 </section>
@@ -135,10 +149,16 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 <label>Tool <select id="tool"><option value="circle">Hit circle / fruit / note</option><option value="slider">Slider / stream / hold</option><option value="spinner">Spinner / bananas</option></select></label>
 <label>BPM <input id="bpm" type="number" value="120"></label><label>Time ms <input id="etime" type="number" value="1000" step="250"></label>
 <canvas id="ecv" width="512" height="384"></canvas><p id="ecount"></p><button id="undo">Undo</button> <button id="clear">Clear</button> <button id="export" class="primary">Export .osu</button> <button id="editorBack">Back</button></section>
+<section id="tutorial" class="hidden" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
+<div class="tut-card"><div class="tut-icon" id="tutIcon" aria-hidden="true">🐾</div>
+<h2 id="tutTitle"></h2><ul id="tutLines"></ul>
+<div class="tut-dots" id="tutDots" aria-hidden="true"></div>
+<div class="tut-actions"><button id="tutSkip">Skip</button><button id="tutBack">Back</button><button id="tutNext" class="primary">Next</button></div>
+</div></section>
 </main>
 <script type="module">
 import {builtinMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,preemptMs,circleRadius,sliderBallAt,judgeTaiko,applyMods} from './rhythm.js';
-import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint} from './ui.js';
+import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject,taikoNotes} from './port.js';
 import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
@@ -192,7 +212,27 @@ function startVisualizer(){
   bar.style.height=(on?10+Math.abs(Math.sin(Date.now()/180+i))*42:10)+'px'})},120)}
 function dismissStartup(){
  if($('startup').classList.contains('hidden'))return;
- audioStarted=true;pawAudio.ensure();hit('start');enterMenu()}
+ audioStarted=true;pawAudio.ensure();hit('start');enterMenu();
+ // First run only: explain the four modes before the first song.
+ // Skip and finishing both mark it seen, How to play reopens it.
+ if(shouldShowTutorial(localStorage.getItem(TUTORIAL_KEY)))openTutorial()}
+let tutIndex=0;
+function renderTutorial(){
+ const step=tutorialStep(tutIndex);tutIndex=step.index;
+ $('tutIcon').textContent=step.icon;$('tutTitle').textContent=step.title;
+ $('tutLines').innerHTML=step.lines.map(l=>'<li>'+l+'</li>').join('');
+ $('tutDots').innerHTML=TUTORIAL_STEPS.map((_,i)=>'<i class="'+(i===step.index?'on':'')+'"></i>').join('');
+ $('tutBack').disabled=step.first;$('tutBack').style.opacity=step.first?.45:1;
+ $('tutNext').textContent=step.last?'Start playing':'Next';
+ $('tutSkip').textContent=step.last?'Close':'Skip'}
+function openTutorial(){tutIndex=0;renderTutorial();$('tutorial').classList.remove('hidden');$('tutNext').focus({preventScroll:true})}
+function closeTutorial(){localStorage.setItem(TUTORIAL_KEY,'1');$('tutorial').classList.add('hidden')}
+$('tutNext').onclick=()=>{const step=tutorialStep(tutIndex);
+ if(step.last)closeTutorial();else{tutIndex++;renderTutorial()}};
+$('tutBack').onclick=()=>{tutIndex--;renderTutorial()};
+$('tutSkip').onclick=closeTutorial;
+$('menuHelp').onclick=()=>{audioStarted=true;openTutorial()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tutorial').classList.contains('hidden'))closeTutorial()});
 // Browsers block audio before a user gesture, and the startup screen
 // auto-dismisses after a timeout, so the first pointer or key gesture
 // anywhere unlocks the context. If resume does not reach running,
@@ -708,6 +748,7 @@ renderSelect();startVisualizer();
 const q=new URLSearchParams(location.search);
 if(GAME_MODES.some(m=>m.id===q.get('mode'))){mode=q.get('mode');renderSelect()}
 if(q.get('ui')==='menu')enterMenu();
+if(q.get('ui')==='tutorial'){enterMenu();openTutorial()}
 if(q.get('ui')==='select')show('select');
 if(q.get('ui')==='editor')show('editor');
 if(q.get('ui')==='settings'){syncSettings();show('settings')}
