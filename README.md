@@ -15,6 +15,15 @@ uploaded.
 
 ## News
 
+- 2026-12-27: Letterbox deadspace is painted now, not blank. On a
+  portrait phone the 512x384 playfield leaves big top and bottom
+  bands, and wide landscape leaves side bands; those bands now carry
+  a paw pattern with the song title above and the combo and mode
+  below in portrait, and vertical PAW RHYTHM text down the sides in
+  landscape (`letterboxBands` in `ui.js`). Bands thinner than 56px
+  stay plain so nothing crowds the playfield, and an exact 4:3
+  screen is unchanged. Verified headless at 360x740 and 740x360.
+
 - 2026-12-27: Phone gameplay is fullscreen like osu!. The HUD, Pause
   button and help line used to stack above and below the canvas, so
   the letterboxed playfield shrank to a strip on phones, worst in

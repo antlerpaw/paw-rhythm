@@ -91,6 +91,25 @@ export function playfieldRect(width,height){
   return {scale,width:512*scale,height:384*scale,
     offsetX:(width-512*scale)/2,offsetY:(height-384*scale)/2};
 }
+// Deadspace bands around the letterboxed playfield, thick enough to be
+// worth painting (song title, combo, paw pattern) instead of leaving a
+// blank strip. Portrait phones get top/bottom bands, wide landscape
+// windows get side bands, an exact 4:3 box gets none. Bands thinner
+// than minBand stay plain background so text never crowds the playfield.
+export function letterboxBands(width,height,minBand=56){
+  const box=playfieldRect(width,height),bands=[];
+  if(box.offsetY>=minBand){
+    bands.push({side:'top',x:0,y:0,width,height:box.offsetY});
+    bands.push({side:'bottom',x:0,y:box.offsetY+box.height,width,
+      height:height-box.offsetY-box.height});
+  }
+  if(box.offsetX>=minBand){
+    bands.push({side:'left',x:0,y:0,width:box.offsetX,height});
+    bands.push({side:'right',x:box.offsetX+box.width,y:0,
+      width:width-box.offsetX-box.width,height});
+  }
+  return bands;
+}
 export function clientToPlayfield(clientX,clientY,rect){
   const box=playfieldRect(rect.width,rect.height);
   return {x:(clientX-rect.left-box.offsetX)/box.scale,

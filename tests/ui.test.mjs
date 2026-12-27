@@ -53,7 +53,37 @@ test('gameplay chrome overlays the canvas instead of shrinking it',()=>{
   assert.match(html,/classList\.remove\('paused'\)/);
 });
 
-import {playfieldRect,clientToPlayfield,playfieldToClient} from '../ui.js';
+import {playfieldRect,clientToPlayfield,playfieldToClient,letterboxBands} from '../ui.js';
+
+test('letterbox deadspace bands are painted, not left blank',()=>{
+  // Portrait phone 360x740: playfield is 360x270, big top/bottom bands.
+  const portrait=letterboxBands(360,740);
+  assert.deepEqual(portrait.map(b=>b.side),['top','bottom']);
+  assert.equal(portrait[0].height,235);
+  assert.equal(portrait[1].y,505);
+  assert.equal(portrait[1].height,235);
+  // Landscape phone 740x360: playfield 480x360, side bands only.
+  const landscape=letterboxBands(740,360);
+  assert.deepEqual(landscape.map(b=>b.side),['left','right']);
+  assert.equal(landscape[0].width,130);
+  assert.equal(landscape[1].x,610);
+  // Exact 4:3 and near-4:3 boxes have no band worth painting.
+  assert.deepEqual(letterboxBands(512,384),[]);
+  assert.deepEqual(letterboxBands(512,400),[]);
+  // Bands never overlap the playfield itself.
+  for(const [w,h] of [[360,740],[740,360],[1280,640],[400,800]]){
+    const box=playfieldRect(w,h);
+    for(const b of letterboxBands(w,h))
+      assert.ok(b.x+b.width<=box.offsetX||b.x>=box.offsetX+box.width||
+        b.y+b.height<=box.offsetY||b.y>=box.offsetY+box.height,
+        `${b.side} band overlaps playfield in ${w}x${h}`);
+  }
+  // draw() actually paints them with title and combo.
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.match(html,/letterboxBands\(c\.width,c\.height\)/);
+  assert.match(html,/band\.side==='top'/);
+  assert.match(html,/band\.side==='bottom'/);
+});
 
 test('letterbox click mapping inverts the draw transform',()=>{
   // Wide landscape canvas 1280x640: playfield is height-bound, side bars.

@@ -138,7 +138,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </main>
 <script type="module">
 import {builtinMap,parseOsu,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,parseSkinIni,accuracy,gradeFor,preemptMs,circleRadius,sliderBallAt,judgeTaiko,applyMods} from './rhythm.js';
-import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield} from './ui.js';
+import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,letterboxBands} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject,taikoNotes} from './port.js';
 import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
@@ -280,6 +280,38 @@ function draw(){
  x.setTransform(1,0,0,1,0,0);
  x.fillStyle=`rgba(13,10,24,${Math.max(.55,settings.backgroundDim)})`;
  x.fillRect(0,0,c.width,c.height);
+ // Paint the letterbox deadspace instead of leaving blank strips:
+ // portrait phones get the song title above and combo below the
+ // playfield, wide windows get a paw pattern down the side bands.
+ for(const band of letterboxBands(c.width,c.height)){
+  x.save();x.beginPath();x.rect(band.x,band.y,band.width,band.height);x.clip();
+  x.fillStyle='rgba(255,102,170,.07)';
+  x.fillRect(band.x,band.y,band.width,band.height);
+  x.fillStyle='rgba(255,102,170,.13)';
+  const step=64*devicePixelRatio;
+  for(let py=band.y+step/2;py<band.y+band.height;py+=step)
+   for(let px=band.x+step/2;px<band.x+band.width;px+=step){
+    x.beginPath();x.arc(px,py,9*devicePixelRatio,0,7);x.fill();
+    for(const [dx,dy] of [[-13,-11],[0,-15],[13,-11]]){
+     x.beginPath();
+     x.arc(px+dx*devicePixelRatio,py+dy*devicePixelRatio,
+      4.5*devicePixelRatio,0,7);x.fill()}}
+  x.fillStyle='rgba(255,255,255,.88)';x.textAlign='center';
+  const comboNow=mode==='standard'?state?.combo||0:custom?.combo||0;
+  if(band.side==='top'){
+   x.font=`900 ${Math.min(30,band.height*.16)}px system-ui`;
+   x.fillText((map?.title||'Paw Rhythm')+' ['+(map?.version||'')+']',
+    band.x+band.width/2,band.y+band.height/2,band.width*.92)}
+  else if(band.side==='bottom'){
+   x.font=`900 ${Math.min(34,band.height*.2)}px system-ui`;
+   x.fillText(comboNow+'x  '+mode,band.x+band.width/2,
+    band.y+band.height/2,band.width*.92)}
+  else{
+   x.translate(band.x+band.width/2,band.y+band.height/2);
+   x.rotate(band.side==='left'?-Math.PI/2:Math.PI/2);
+   x.font=`900 ${Math.min(26,band.width*.2)}px system-ui`;
+   x.fillText('PAW RHYTHM',0,0,band.height*.92)}
+  x.restore()}
  let shx=0,shy=0;
  if(performance.now()<shakeUntil){shx=(Math.random()-.5)*10;shy=(Math.random()-.5)*8}
  x.translate((c.width-512*sc)/2+shx*sc,(c.height-384*sc)/2+shy*sc);x.scale(sc,sc);
