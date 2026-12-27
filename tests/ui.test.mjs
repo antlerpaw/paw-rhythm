@@ -123,3 +123,32 @@ test('letterbox click mapping inverts the draw transform',()=>{
   assert.doesNotMatch(html,/r\.width\*512/);
   assert.doesNotMatch(html,/innerWidth\/2/);
 });
+
+import {bandTitleLines} from '../ui.js';
+
+test('portrait band title wraps instead of squishing at 360px',()=>{
+  // Approximate 900-weight system-ui metrics: about 0.58em per char.
+  const measure=(text,size)=>text.length*size*.58;
+  const title='Antler & Paw Labs - Paw Rhythm Circles (original) [Normal]';
+  // Portrait 360x740 top band: 360 wide, 235 tall, base font 30.
+  const layout=bandTitleLines(title,360*.92,30,measure,235*.72);
+  assert.equal(layout.lines.length,2);
+  assert.equal(layout.lines.join(' '),title);
+  for(const line of layout.lines)
+    assert.ok(measure(line,layout.fontSize)<=360*.92,
+      line+' fits without condensing');
+  assert.ok(layout.fontSize>=18,'readable size, got '+layout.fontSize);
+  assert.ok(layout.lines.length*layout.lineHeight<=235*.72);
+  // Short band text stays on one line at full size.
+  const combo=bandTitleLines('0x  standard',360*.92,34,measure,235*.72);
+  assert.deepEqual(combo.lines,['0x  standard']);
+  assert.equal(combo.fontSize,34);
+  // Slightly long text shrinks a little instead of wrapping.
+  const shrunk=bandTitleLines('PAW RHYTHM PAW RHYTHM',360*.92,30,measure,100);
+  assert.equal(shrunk.lines.length,1);
+  assert.ok(shrunk.fontSize<30&&shrunk.fontSize>=21);
+  // draw() must not condense band text with fillText maxWidth again.
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.match(html,/bandTitleLines\(text,maxWidth,baseSize,measure,maxHeight\)/);
+  assert.doesNotMatch(html,/fillText\([^;]*band\.(width|height)\*\.92\)/);
+});

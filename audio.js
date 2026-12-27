@@ -53,13 +53,29 @@ export class PawAudio{
     this.timer=null;this.step=0;this.version='Normal';this.speed=1;
     this.musicVolume=.8;this.hitVolume=.8;this.playing=false}
   ensure(){
-    if(this.ctx){if(this.ctx.state==='suspended')this.ctx.resume();return true}
+    if(this.ctx){
+      // suspended is the autoplay-policy state, interrupted is the
+      // iOS state after a call or backgrounding. Both need a resume
+      // from inside a user gesture, never a fresh context.
+      if(this.ctx.state!=='running'&&this.ctx.state!=='closed')
+        this.ctx.resume()?.catch?.(()=>{});
+      return true}
     const AC=globalThis.AudioContext||globalThis.webkitAudioContext;
     if(!AC)return false;
     this.ctx=new AC();
     this.musicGain=this.ctx.createGain();this.musicGain.connect(this.ctx.destination);
     this.hitGain=this.ctx.createGain();this.hitGain.connect(this.ctx.destination);
-    this.applyVolumes();return true;
+    this.applyVolumes();
+    if(this.ctx.state!=='running')this.ctx.resume()?.catch?.(()=>{});
+    return true;
+  }
+  // Call from the first pointer or key gesture. Resolves true only
+  // when the context is actually running, so callers can retry on
+  // the next gesture instead of assuming audio started.
+  async unlock(){
+    if(!this.ensure())return false;
+    try{await this.ctx.resume()}catch(e){return false}
+    return this.ctx.state==='running';
   }
   applyVolumes(){
     if(this.musicGain)this.musicGain.gain.value=this.musicVolume*.5;
@@ -68,6 +84,10 @@ export class PawAudio{
   setVolumes(music,hit){this.musicVolume=music;this.hitVolume=hit;this.applyVolumes()}
   tone(freq,endFreq,duration,type,gain,destination,when=0){
     if(!this.ensure())return;
+    // While suspended currentTime is frozen, so scheduling would pile
+    // every note onto one instant and burst on resume. Drop tones
+    // until the gesture unlock lands; the music interval keeps time.
+    if(this.ctx.state!=='running')return;
     const t=this.ctx.currentTime+when;
     const osc=this.ctx.createOscillator(),g=this.ctx.createGain();
     osc.type=type;osc.frequency.setValueAtTime(freq,t);

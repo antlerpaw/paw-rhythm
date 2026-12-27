@@ -15,6 +15,20 @@ uploaded.
 
 ## News
 
+- 2026-12-27: Portrait song title no longer squishes, and audio
+  unlocks on the first gesture anywhere. The letterbox band title
+  used canvas fillText maxWidth, which condenses glyphs sideways and
+  crushed the long builtin title at 360px wide; `bandTitleLines` in
+  `ui.js` now shrinks the font a little, then wraps long titles onto
+  two balanced lines at a readable size, for the top, bottom and side
+  bands. Audio: the first pointer, touch or key gesture calls
+  `PawAudio.unlock()`, which creates or resumes the context (including
+  the iOS interrupted state) and retries on later gestures until it
+  is actually running, so music starts even after the startup screen
+  auto-dismisses without a tap. Tones are dropped while suspended
+  instead of piling onto frozen currentTime and bursting on resume.
+  Verified headless at 360x740 and 740x360, tests 55/55.
+
 - 2026-12-27: Letterbox deadspace is painted now, not blank. On a
   portrait phone the 512x384 playfield leaves big top and bottom
   bands, and wide landscape leaves side bands; those bands now carry

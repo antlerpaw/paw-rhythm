@@ -120,3 +120,30 @@ export function playfieldToClient(x,y,rect){
   return {x:rect.left+box.offsetX+x*box.scale,
     y:rect.top+box.offsetY+y*box.scale};
 }
+
+// Fit band text without condensing it. Canvas fillText maxWidth squeezes
+// glyphs horizontally, which turned the long song title in the portrait
+// top band into unreadable condensed text at 360px wide. Instead shrink
+// the font a little for one line, and wrap long titles onto two balanced
+// lines at a readable size. measure(text,size) returns the drawn width.
+export function bandTitleLines(text,maxWidth,baseSize,measure,maxHeight=Infinity){
+  const clean=String(text||'').trim();
+  if(!clean)return{lines:[],fontSize:baseSize,lineHeight:baseSize*1.15};
+  const floor=Math.max(10,baseSize*.45);
+  let size=baseSize;
+  while(size>Math.max(floor,baseSize*.7)&&measure(clean,size)>maxWidth)size-=1;
+  if(measure(clean,size)<=maxWidth&&size*1.15<=maxHeight)
+    return{lines:[clean],fontSize:size,lineHeight:size*1.15};
+  const words=clean.split(/\s+/);
+  let best=null;
+  for(let i=1;i<words.length;i++){
+    const lines=[words.slice(0,i).join(' '),words.slice(i).join(' ')];
+    const widest=Math.max(measure(lines[0],baseSize),measure(lines[1],baseSize));
+    if(!best||widest<best.widest)best={lines,widest};
+  }
+  const lines=best?best.lines:[clean];
+  size=baseSize;
+  while(size>floor&&(Math.max(...lines.map(l=>measure(l,size)))>maxWidth||
+    lines.length*size*1.15>maxHeight))size-=1;
+  return{lines,fontSize:size,lineHeight:size*1.15};
+}

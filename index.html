@@ -138,7 +138,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </main>
 <script type="module">
 import {builtinMap,parseOsu,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,parseSkinIni,accuracy,gradeFor,preemptMs,circleRadius,sliderBallAt,judgeTaiko,applyMods} from './rhythm.js';
-import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,letterboxBands} from './ui.js';
+import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,letterboxBands,bandTitleLines} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject,taikoNotes} from './port.js';
 import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
@@ -190,6 +190,19 @@ function startVisualizer(){
 function dismissStartup(){
  if($('startup').classList.contains('hidden'))return;
  audioStarted=true;pawAudio.ensure();hit('start');enterMenu()}
+// Browsers block audio before a user gesture, and the startup screen
+// auto-dismisses after a timeout, so the first pointer or key gesture
+// anywhere unlocks the context. If resume does not reach running,
+// the next gesture retries instead of music silently never starting.
+let audioUnlocked=false,audioUnlocking=false;
+function unlockAudio(){
+ if(audioUnlocked||audioUnlocking)return;
+ audioUnlocking=true;audioStarted=true;
+ pawAudio.unlock().then(ok=>{audioUnlocking=false;audioUnlocked=ok;
+  if(ok&&!$('menu').classList.contains('hidden'))startMenuMusic()})
+  .catch(()=>{audioUnlocking=false})}
+['pointerdown','touchend','keydown'].forEach(ev=>
+ addEventListener(ev,unlockAudio,{passive:true}));
 function show(id){document.body.classList.toggle('playing',id==='game');document.body.classList.remove('paused');['startup','menu','select','browse','game','results','statsScreen','settings','editor'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='select')renderSelect();if(id==='editor')drawEditor()}
 const HELP={standard:'Tap, click or Z/X on circles. Hold sliders, circle the spinner.',
 taiko:'F don, J kat, or tap left and right halves.',
@@ -296,21 +309,31 @@ function draw(){
      x.beginPath();
      x.arc(px+dx*devicePixelRatio,py+dy*devicePixelRatio,
       4.5*devicePixelRatio,0,7);x.fill()}}
-  x.fillStyle='rgba(255,255,255,.88)';x.textAlign='center';
+  x.fillStyle='rgba(255,255,255,.88)';x.textAlign='center';x.textBaseline='middle';
   const comboNow=mode==='standard'?state?.combo||0:custom?.combo||0;
+  // Never pass maxWidth to fillText here: it condenses glyphs sideways
+  // and squished the portrait song title. bandTitleLines shrinks the
+  // font a little, then wraps long titles onto two balanced lines.
+  const measure=(text,size)=>{x.font=`900 ${size}px system-ui`;
+   return x.measureText(text).width};
+  const drawBandText=(text,maxWidth,baseSize,maxHeight,cx,cy)=>{
+   const layout=bandTitleLines(text,maxWidth,baseSize,measure,maxHeight);
+   x.font=`900 ${layout.fontSize}px system-ui`;
+   layout.lines.forEach((line,i)=>x.fillText(line,cx,
+    cy+(i-(layout.lines.length-1)/2)*layout.lineHeight))};
   if(band.side==='top'){
-   x.font=`900 ${Math.min(30,band.height*.16)}px system-ui`;
-   x.fillText((map?.title||'Paw Rhythm')+' ['+(map?.version||'')+']',
-    band.x+band.width/2,band.y+band.height/2,band.width*.92)}
+   drawBandText((map?.title||'Paw Rhythm')+' ['+(map?.version||'')+']',
+    band.width*.92,Math.min(30*devicePixelRatio,band.height*.18),
+    band.height*.72,band.x+band.width/2,band.y+band.height/2)}
   else if(band.side==='bottom'){
-   x.font=`900 ${Math.min(34,band.height*.2)}px system-ui`;
-   x.fillText(comboNow+'x  '+mode,band.x+band.width/2,
-    band.y+band.height/2,band.width*.92)}
+   drawBandText(comboNow+'x  '+mode,band.width*.92,
+    Math.min(34*devicePixelRatio,band.height*.2),band.height*.72,
+    band.x+band.width/2,band.y+band.height/2)}
   else{
    x.translate(band.x+band.width/2,band.y+band.height/2);
    x.rotate(band.side==='left'?-Math.PI/2:Math.PI/2);
-   x.font=`900 ${Math.min(26,band.width*.2)}px system-ui`;
-   x.fillText('PAW RHYTHM',0,0,band.height*.92)}
+   drawBandText('PAW RHYTHM',band.height*.92,
+    Math.min(26*devicePixelRatio,band.width*.2),band.width*.8,0,0)}
   x.restore()}
  let shx=0,shy=0;
  if(performance.now()<shakeUntil){shx=(Math.random()-.5)*10;shy=(Math.random()-.5)*8}
