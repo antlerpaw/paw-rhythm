@@ -23,3 +23,4 @@ c+PR Practice=15s;HowToPlay>Practice,Menu>Practice;NF=1;ScoreSave=0;Circle,Slide
 c:PR LK ./
 c:PR LK sz.txt
 c!SZ LK https://antlerpaw.github.io/pawsnap-hub/cipher.html
+c+PR Grade=S/T:PropStrict,C:Acc98/94/90/85,M:Acc95/90/80/70,D=1;CatchAcc=Caught/Total,BananaExcl

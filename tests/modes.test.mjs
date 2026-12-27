@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {builtinMap,parseOsu} from '../rhythm.js';
-import {catchObjects,catchWidth,catcherScale,catchJudge,catchAccuracy,
+import {catchObjects,catchWidth,catcherScale,catchJudge,catchAccuracy,catchGrade,
+  taikoAccuracy,taikoGrade,maniaGrade,
   bananaShowerTimes,dropletTimesBetween,
   hyperDashModifier,maniaWindows,judgeMania,judgeManiaHold,maniaNotes,
   maniaKeyCount,maniaColumn,maniaAccuracy,maniaKeys,GAME_MODES,
@@ -318,4 +319,27 @@ test('taiko unhit note misses at OD miss edge, not fixed 180ms',()=>{
   assert.equal(taikoNoteUpdate(lo,1135,0),null);
   assert.equal(taikoNoteUpdate(lo,1136,0).counts,'nMiss');
   assert.equal(taikoNoteUpdate({kind:'swell',time:0,endTime:9,done:false},99,5),null);
+});
+
+test('per-mode grades and catch accuracy follow the stable rules',()=>{
+  // taiko: GREAT 1, OK 0.5, perfect play is SS not S, D exists
+  assert.equal(taikoAccuracy({n300:3,n100:1,nMiss:0}),87.5);
+  assert.equal(taikoGrade({n300:10,n100:0,nMiss:0}),'SS');
+  assert.equal(taikoGrade({n300:19,n100:1,nMiss:0}),'S');
+  // exactly 90 percent GREAT, no misses: strict cutoff, so A
+  assert.equal(taikoGrade({n300:9,n100:1,nMiss:0}),'A');
+  // over 90 percent GREAT with a miss is A, never S
+  assert.equal(taikoGrade({n300:19,n100:0,nMiss:1}),'A');
+  assert.equal(taikoGrade({n300:1,n100:0,nMiss:9}),'D');
+  // catch accuracy is caught over total, droplet counts as a full catch
+  assert.equal(catchAccuracy({n300:1,n100:1,n50:1,nMiss:0,dropletMiss:0}),100);
+  assert.equal(catchAccuracy({n300:1,n100:0,n50:0,nMiss:1,dropletMiss:0}),50);
+  assert.equal(catchAccuracy({n300:0,n100:0,n50:9,nMiss:0,dropletMiss:1}),90);
+  assert.equal(catchGrade({n300:99,n100:0,n50:0,nMiss:1,dropletMiss:0}),'S');
+  assert.equal(catchGrade({n300:98,n100:0,n50:0,nMiss:2,dropletMiss:0}),'A');
+  assert.equal(catchGrade({n300:1,n100:0,n50:0,nMiss:9,dropletMiss:0}),'D');
+  // mania pure accuracy bands, C floor at over 70, below is D
+  assert.equal(maniaGrade({perfect:10,great:0,good:0,ok:0,meh:0,miss:0}),'SS');
+  assert.equal(maniaGrade({perfect:0,great:19,good:0,ok:0,meh:0,miss:1}),'A');
+  assert.equal(maniaGrade({perfect:0,great:0,good:0,ok:0,meh:0,miss:10}),'D');
 });

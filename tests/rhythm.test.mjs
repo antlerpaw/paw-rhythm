@@ -187,6 +187,13 @@ Combo2: 0,255,128
 test('hp, fail, grade and audio clock',()=>{
   assert.equal(hpMissLoss(5),12.5);
   assert.equal(gradeFor({n300:10,n100:0,n50:0,nMiss:0}),'SS');
+  // strict cutoffs: exactly 90 percent 300s no misses is A, not S
+  assert.equal(gradeFor({n300:9,n100:1,n50:0,nMiss:0}),'A');
+  assert.equal(gradeFor({n300:19,n100:1,n50:0,nMiss:0}),'S');
+  // over 90 percent 300s with a miss is A, 2 percent 50s blocks S
+  assert.equal(gradeFor({n300:19,n100:0,n50:0,nMiss:1}),'A');
+  assert.equal(gradeFor({n300:96,n100:2,n50:2,nMiss:0}),'A');
+  assert.equal(gradeFor({n300:6,n100:4,n50:0,nMiss:0}),'D');
   assert.equal(songTimeMs({audioTime:2.5}),2500);
   assert.equal(songTimeMs({performanceNow:3000,startAt:1000}),2000);
   const st=createRhythmState(builtinMap());

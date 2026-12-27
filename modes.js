@@ -78,6 +78,30 @@ export function taikoSpecialHit(note,kat,time){
   return{score,hits:note.hits,alternating:true,completed};
 }
 
+// Taiko accuracy counts GREAT as 1 and OK as 0.5 over all judged notes;
+// drumroll and swell hits never enter it. Grades follow the stable
+// proportion rule like Standard, without the 50s clause: SS at 100
+// percent, S over 90 percent GREAT with no misses, A over 80 percent
+// GREAT with no misses or over 90 percent with misses, B at 70/80,
+// C over 60, else D. The old finish screen graded Taiko by raw
+// accuracy bands, so a perfect play earned only S and D never existed.
+export function taikoAccuracy(counts){
+  const total=counts.n300+counts.n100+counts.nMiss;
+  if(!total)return 100;
+  return (counts.n300+counts.n100*.5)/total*100;
+}
+export function taikoGrade(counts){
+  const total=counts.n300+counts.n100+counts.nMiss;
+  if(!total)return'D';
+  if(taikoAccuracy(counts)===100)return'SS';
+  const r=counts.n300/total;
+  if(counts.nMiss===0&&r>.9)return'S';
+  if((r>.8&&counts.nMiss===0)||r>.9)return'A';
+  if((r>.7&&counts.nMiss===0)||r>.8)return'B';
+  if(r>.6)return'C';
+  return'D';
+}
+
 // ---- catch ---------------------------------------------------------------
 // Catcher base size 106.75, allowed catch range 0.8, scale from CS:
 // (1 - 0.7 * (CS - 5) / 5). Walk speed 0.5 px/ms, dash 1.0 px/ms.
@@ -180,10 +204,27 @@ export function catchJudge(obj,caught){
     return{score:caught?30:0,combo:caught?1:-1,counts:caught?'n100':'nMiss'};
   return{score:caught?300:0,combo:caught?1:-1,counts:caught?'n300':'nMiss'};
 }
+// Catch accuracy is a plain catch rate: caught fruit, drops and small
+// droplets over all of them, bananas excluded (they never enter these
+// counts). The old weighted 300/100/50 formula counted a caught small
+// droplet as one sixth of a fruit, so catching everything except
+// fruit timing still read far below the real accuracy. Grades are
+// pure accuracy bands: SS 100, S over 98, A over 94, B over 90,
+// C over 85, else D, and an S is possible with misses.
 export function catchAccuracy(counts){
-  const total=counts.n300+counts.n100+counts.n50+counts.nMiss+(counts.dropletMiss||0);
+  const caught=counts.n300+counts.n100+counts.n50;
+  const total=caught+counts.nMiss+(counts.dropletMiss||0);
   if(!total)return 100;
-  return (counts.n300*300+counts.n100*100+counts.n50*50)/(total*300)*100;
+  return caught/total*100;
+}
+export function catchGrade(counts){
+  const acc=catchAccuracy(counts);
+  if(acc===100)return'SS';
+  if(acc>98)return'S';
+  if(acc>94)return'A';
+  if(acc>90)return'B';
+  if(acc>85)return'C';
+  return'D';
 }
 
 // ---- mania ---------------------------------------------------------------
@@ -328,6 +369,18 @@ export function maniaAccuracy(counts){
   const weighted=((counts.perfect||0)+(counts.great||0))*300
     +(counts.good||0)*200+(counts.ok||0)*100+(counts.meh||0)*50;
   return weighted/(total*300)*100;
+}
+// Mania grades are pure accuracy bands like Catch, with wider cuts:
+// SS 100, S over 95, A over 90, B over 80, C over 70, else D. The
+// old finish screen stopped at C, so a 40 percent play graded C.
+export function maniaGrade(counts){
+  const acc=maniaAccuracy(counts);
+  if(acc===100)return'SS';
+  if(acc>95)return'S';
+  if(acc>90)return'A';
+  if(acc>80)return'B';
+  if(acc>70)return'C';
+  return'D';
 }
 export const MANIA_KEY_LAYOUTS={
   1:['Space'],2:['KeyF','KeyJ'],3:['KeyF','Space','KeyJ'],

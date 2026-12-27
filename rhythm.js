@@ -103,14 +103,19 @@ export function accuracy(counts){
   if(!total)return 100;
   return (counts.n300*300+counts.n100*100+counts.n50*50)/(total*300)*100;
 }
+// Stable grade cutoffs are strict: over 90 percent 300s for S (at most
+// 1 percent 50s, no misses), so exactly 90 percent 300s with no misses
+// is an A, not an S. A is over 80 percent 300s with no misses or over
+// 90 percent with misses, B likewise at 70/80, C over 60, else D.
 export function gradeFor(counts){
   const acc=accuracy(counts),total=counts.n300+counts.n100+counts.n50+counts.nMiss;
   if(!total)return'D';
   if(acc===100)return'SS';
-  if(counts.nMiss===0&&counts.n300/total>=.9&&counts.n50/total<=.01)return'S';
-  if((counts.n300/total>=.8&&counts.nMiss===0)||counts.n300/total>=.9)return'A';
-  if((counts.n300/total>=.7&&counts.nMiss===0)||counts.n300/total>=.8)return'B';
-  if(counts.n300/total>=.6)return'C';
+  const r=counts.n300/total;
+  if(counts.nMiss===0&&r>.9&&counts.n50/total<=.01)return'S';
+  if((r>.8&&counts.nMiss===0)||r>.9)return'A';
+  if((r>.7&&counts.nMiss===0)||r>.8)return'B';
+  if(r>.6)return'C';
   return'D';
 }
 // ScoreV1: hit value scaled by combo and difficulty multiplier, tick 10,

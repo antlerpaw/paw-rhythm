@@ -15,6 +15,23 @@ uploaded.
 
 ## News
 
+- 2026-12-27: Grades and Catch accuracy follow the real rules. The
+  results screen used to grade Taiko, Catch and Mania by invented
+  accuracy bands, so a perfect Taiko play earned only S, no mode
+  except Standard could ever earn D, and Catch accuracy weighted a
+  caught small droplet as one sixth of a fruit. `taikoGrade`,
+  `catchGrade` and `maniaGrade` in `modes.js` now run the stable
+  rules: Taiko grades by GREAT proportion (SS at 100 percent, S over
+  90 percent GREAT with no misses, A at 80/90, B at 70/80, C over
+  60, else D), Catch and Mania grade by pure accuracy bands (Catch
+  S over 98, A over 94, B over 90, C over 85; Mania S over 95, A
+  over 90, B over 80, C over 70), Catch accuracy is caught over
+  total with bananas excluded, and Standard grade cutoffs are strict
+  (exactly 90 percent 300s is A, not S). PL: oceny wg prawdziwych
+  zasad per tryb, perfekcyjne taiko to SS, D istnieje, catch acc to
+  zlapane przez wszystkie, dokladnie 90 procent 300 to A nie S.
+  Verified headless at 390x844, tests 82/82.
+
 - 2026-12-27: Taiko notes follow the real miss window lifecycle. A hit
   used to search a fixed 220 ms around any note and eat it as a MISS,
   so tapping 200 ms early destroyed a note that was still hittable,
