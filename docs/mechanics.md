@@ -46,7 +46,9 @@ is why no music plays on a cold page load.
 | Taiko | GREAT 50-3*OD, OK and MISS piecewise by OD | same, don and kat |
 | Taiko | kat from whistle or clap bit, large from finish bit, slider is a drumroll, spinner is a swell | same objects, large pays double on one hit, alternating roll and swell hits 300, swell clear bonus 1100 |
 | Catch | Catcher base size 106.75, allowed catch range 0.8, scale 1-0.7*(CS-5)/5 | same catch width |
-| Catch | Walk 0.5 px/ms, dash 1.0 px/ms, hyperdash when dash cannot reach | same speeds, hyperfruit marked |
+| Catch | Walk 0.5 px/ms, dash 1.0 px/ms, hyperdash when dash cannot reach | same speeds, hyper marked on fruit and drops |
+| Catch | Banana shower: banana at spinner start and end, duration split into smallest power of two segments with 50 to 100 ms spacing | same timing, x placement seeded deterministic |
+| Catch | Small droplets only fill gaps over 80 ms between fruit or drops, subdivided evenly into intervals of at most 100 ms | same anchor gaps, along slider path |
 | Catch | Fruit 300, large droplet 30 combo, small droplet 10, banana 1100 | same scores |
 | Mania | PERFECT 16, GREAT 64-3*OD, GOOD 97-3*OD, OK 127-3*OD, MEH 151-3*OD, MISS 188-3*OD | same native windows |
 | Mania | Convert windows PERFECT 16, GREAT 34 or 47, GOOD 67 or 77, OK 97, MEH 121, MISS 158 | same convert set |
@@ -112,7 +114,7 @@ search hung with no results on a real phone.
 | Hitsound samples from skins | not loaded, original synthesized hitsounds only |
 | Editor | placement, BPM timing, mode and .osu export only |
 | Taiko | large notes pay double on one correct hit, both-keys-at-once bonus not modelled (one don and one kat key) |
-| Catch | banana shower placement is deterministic approximation, fruit stacking on plate is simplified |
+| Catch | banana shower x placement is deterministic approximation (timing follows the real rule), fruit stacking on plate is simplified |
 | Mania converts | column generation defaults to 4K from x position, not the full convert algorithm |
 | HP passive drain | approximated rate by HP value |
 | Music | builtin track is a simple original synth loop, imported audio is the real song |

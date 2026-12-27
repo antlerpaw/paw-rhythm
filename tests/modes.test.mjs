@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {builtinMap,parseOsu} from '../rhythm.js';
 import {catchObjects,catchWidth,catcherScale,catchJudge,catchAccuracy,
+  bananaShowerTimes,dropletTimesBetween,
   hyperDashModifier,maniaWindows,judgeMania,judgeManiaHold,maniaNotes,
   maniaKeyCount,maniaColumn,maniaAccuracy,maniaKeys,GAME_MODES,
   createManiaInputTracker,taikoNotes,taikoNoteScore,taikoSpecialHit} from '../modes.js';
@@ -25,6 +26,67 @@ test('catch conversion makes fruit droplets and bananas',()=>{
     {score:0,combo:0,counts:'dropletMiss'});
   assert.equal(catchJudge({kind:'banana'},true).score,1100);
   assert.equal(catchAccuracy({n300:1,n100:0,n50:0,nMiss:0,dropletMiss:0}),100);
+});
+test('banana shower splits duration into power of two 50 to 100ms spacing',()=>{
+  // start and end bananas always, count is segments plus one
+  assert.deepEqual(bananaShowerTimes(1000,1250),
+    [1000,1062.5,1125,1187.5,1250]);
+  assert.equal(bananaShowerTimes(0,800).length,9);
+  assert.equal(bananaShowerTimes(0,800)[1],100);
+  // one millisecond longer halves the spacing and doubles the count
+  assert.equal(bananaShowerTimes(0,801).length,17);
+  assert.ok(Math.abs(bananaShowerTimes(0,801)[1]-50.0625)<1e-9);
+  assert.deepEqual(bananaShowerTimes(500,500),[500,500]);
+  assert.deepEqual(bananaShowerTimes(0,100),[0,100]);
+  const objs=catchObjects(builtinMap());
+  const bananas=objs.filter(o=>o.kind==='banana');
+  assert.ok(bananas.length>2);
+  assert.equal(bananas[bananas.length-1].time,
+    Math.max(...builtinMap().objects.map(o=>o.endTime)));
+});
+test('small droplets only fill anchor gaps over 80ms, evenly',()=>{
+  assert.deepEqual(dropletTimesBetween(0,80),[]);
+  assert.deepEqual(dropletTimesBetween(0,90),[45]);
+  assert.deepEqual(dropletTimesBetween(0,200),[100]);
+  assert.deepEqual(dropletTimesBetween(0,250),[250/3,500/3]);
+  for(const gap of [81,150,333,1000]){
+    const times=[0,...dropletTimesBetween(0,gap),gap];
+    for(let i=1;i<times.length;i++)
+      assert.ok(times[i]-times[i-1]<=100+1e-9);
+  }
+  // in a converted stream no small droplet sits on a fruit or drop time
+  const objs=catchObjects(builtinMap());
+  const anchors=new Set(objs.filter(o=>o.kind==='fruit'
+    ||(o.kind==='droplet'&&o.large)).map(o=>Math.round(o.time)));
+  for(const o of objs.filter(o=>o.kind==='droplet'&&!o.large))
+    assert.ok(!anchors.has(Math.round(o.time)));
+});
+test('hyperdash can sit on a drop, not only on fruit',()=>{
+  // fast slider: its last tick (drop) sits just before the far end
+  // fruit, so the drop itself must carry the hyperdash
+  const map=parseOsu(`osu file format v14
+[General]
+Mode: 0
+[Metadata]
+Title:Hyper
+Version:Test
+[Difficulty]
+HPDrainRate:5
+CircleSize:5
+OverallDifficulty:5
+ApproachRate:5
+SliderMultiplier:1.4
+SliderTickRate:1
+[TimingPoints]
+0,100,4,1,0,80,1,0
+[HitObjects]
+32,192,1000,2,0,L|480:192,1,448
+`);
+  const objs=catchObjects(map);
+  const drop=objs.filter(o=>o.kind==='droplet'&&o.large).at(-1);
+  assert.ok(drop,'expected a drop from the slider tick');
+  assert.equal(drop.hyper,true);
+  assert.ok(drop.hyperModifier>1&&drop.hyperTargetX===480);
 });
 test('hyperdash only when dash cannot reach',()=>{
   assert.equal(hyperDashModifier(100,0,150,1000,5),1);

@@ -15,6 +15,23 @@ uploaded.
 
 ## News
 
+- 2026-12-27: Catch banana showers and droplets follow the real
+  generation rules. Bananas used to fall every 110 ms with none
+  guaranteed at the spinner end, and small droplets were sampled every
+  90 ms regardless of ticks and repeats, so they could land almost on
+  a drop. `bananaShowerTimes` in `modes.js` now puts a banana at the
+  spinner start and end and splits the duration into the smallest
+  power of two segment count with 50 to 100 ms spacing (250 ms makes
+  5 bananas, 800 ms makes 9, 801 ms makes 17), and
+  `dropletTimesBetween` only fills gaps over 80 ms between juice
+  stream anchors (start fruit, drops, repeat fruit, end fruit),
+  subdivided evenly into intervals of at most 100 ms along the slider
+  path. Hyperdash can now sit on a drop (large droplet), not only on
+  fruit, and catching the target drop ends the hyperdash. Banana x
+  placement stays a deterministic seeded approximation and fruit
+  stacking on the plate stays simplified. Verified headless at
+  360x740 and 740x360, tests 74/74.
+
 - 2026-12-27: Taiko reads the real file now: large notes, drumrolls
   and swells. Taiko conversion used to ignore the beatmap and make
   every third object a kat, with sliders and spinners collapsing into
@@ -259,7 +276,7 @@ Then open http://localhost:8000/ . Deep links: `?mode=catch&play=1`,
 
 See `docs/mechanics.md`. In short: no online scores, pp, ScoreV2,
 storyboard, skin images or hitsound samples, editor is basics only, taiko
-large taiko notes pay double on one hit instead of needing both keys, catch banana placement and mania convert
+large taiko notes pay double on one hit instead of needing both keys, catch banana x placement and mania convert
 column generation are simplified, HP passive drain is approximated.
 
 ## Licence

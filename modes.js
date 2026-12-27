@@ -69,6 +69,34 @@ export function hyperDashModifier(fromX,fromTime,toX,toTime,cs){
   const velocity=dist/dt;
   return velocity>CATCH_DASH_SPEED?velocity/CATCH_DASH_SPEED:1;
 }
+// Banana shower timing, the real generation rule: a banana at the
+// spinner start and at its end, with the duration split into the
+// smallest power of two segment count that puts the spacing in the
+// 50 to 100 ms band. So 250 ms makes 5 bananas 62.5 ms apart, 800 ms
+// makes 9 at exactly 100 ms, and 801 ms jumps to 17 at about 50 ms.
+// A zero length spinner still makes its start and end bananas.
+export function bananaShowerTimes(start,end){
+  const duration=Math.max(0,end-start);
+  let segments=1;
+  while(duration/segments>100)segments*=2;
+  const times=[];
+  for(let i=0;i<=segments;i++)times.push(start+duration*i/segments);
+  return times;
+}
+// Small droplet timing inside a juice stream: droplets only fill gaps
+// over 80 ms between consecutive fruits or large droplets (drops), and
+// the gap is subdivided into evenly spaced intervals of at most
+// 100 ms with a droplet at each interior point. The old fixed 90 ms
+// sampling ignored the tick and repeat anchors, so droplets could land
+// almost on top of a drop and long tick gaps were filled unevenly.
+export function dropletTimesBetween(start,end){
+  const gap=end-start;
+  if(gap<=80)return[];
+  const segments=Math.max(2,Math.ceil(gap/100));
+  const times=[];
+  for(let i=1;i<segments;i++)times.push(start+gap*i/segments);
+  return times;
+}
 // Convert a parsed map to catch objects. Circles become fruit, sliders
 // become juice streams (fruit, large droplets at ticks and repeats, small
 // droplets along the path, fruit at the end), spinners become banana
@@ -80,39 +108,43 @@ export function catchObjects(map){
       out.push({kind:'fruit',x:o.x,time:o.time,color:o.color,newCombo:o.newCombo});
     }else if(o.kind==='slider'){
       out.push({kind:'fruit',x:o.x,time:o.time,color:o.color,newCombo:o.newCombo});
-      const tickTimes=new Set((o.ticks||[]).map(t=>Math.round(t.time)));
       for(const tick of o.ticks||[])
         out.push({kind:'droplet',large:true,x:tick.pos.x,time:tick.time,color:o.color});
       for(const repeat of o.repeats||[]){
         const p=sliderBallAt(o,repeat);
         out.push({kind:'fruit',x:p.x,time:repeat,color:o.color});
       }
-      // small droplets between ticks, sampled along the slider ball path
-      const stepMs=90;
-      for(let t=o.time+stepMs;t<o.endTime-40;t+=stepMs){
-        if([...tickTimes].some(tt=>Math.abs(tt-t)<45))continue;
-        const p=sliderBallAt(o,t);
-        out.push({kind:'droplet',large:false,x:p.x,time:t,color:o.color});
-      }
       const end=o.endPos||sliderBallAt(o,o.endTime);
       out.push({kind:'fruit',x:end.x,time:o.endTime,color:o.color});
+      // small droplets fill only the gaps between the stream anchors
+      // (start fruit, drops, repeat fruit, end fruit), following the
+      // slider ball path at their own time
+      const anchors=[o.time,...(o.ticks||[]).map(t=>t.time),
+        ...(o.repeats||[]),o.endTime].sort((a,b)=>a-b);
+      for(let i=0;i<anchors.length-1;i++)
+        for(const t of dropletTimesBetween(anchors[i],anchors[i+1])){
+          const p=sliderBallAt(o,t);
+          out.push({kind:'droplet',large:false,x:p.x,time:t,color:o.color});
+        }
     }else if(o.kind==='spinner'){
-      // deterministic banana shower, seeded by start time
+      // deterministic banana placement, seeded by start time; the
+      // timing itself follows bananaShowerTimes above
       let seed=Math.floor(o.time)||1;
       const rand=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
-      for(let t=o.time;t<o.endTime;t+=110)
+      for(const t of bananaShowerTimes(o.time,o.endTime))
         out.push({kind:'banana',x:40+rand()*432,time:t,color:'#ffd23f'});
     }
   }
   out.sort((a,b)=>a.time-b.time);
-  // mark hyperfruit: a fruit whose next fruit or large droplet is
-  // unreachable at dash speed from this fruit position
+  // Mark hyperfruit: a fruit or a drop (large droplet) whose next
+  // fruit or drop is unreachable at dash speed from its position.
+  // Drops can carry hyperdash too, not only fruit.
   const cs=map.difficulty?.cs??4;
   const targets=out.filter(o=>o.kind==='fruit'||(o.kind==='droplet'&&o.large));
   for(let i=0;i<targets.length-1;i++){
     const a=targets[i],b=targets[i+1];
     const mod=hyperDashModifier(a.x,a.time,b.x,b.time,cs);
-    if(mod>1&&a.kind==='fruit'){a.hyper=true;a.hyperModifier=mod;a.hyperTargetX=b.x}
+    if(mod>1){a.hyper=true;a.hyperModifier=mod;a.hyperTargetX=b.x}
   }
   return out;
 }
