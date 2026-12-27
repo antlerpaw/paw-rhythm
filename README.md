@@ -15,6 +15,25 @@ uploaded.
 
 ## News
 
+- 2026-12-27: Mania long notes follow the real lifecycle. A hold used
+  to be judged the moment the key came up, so releasing at the head
+  farmed a MEH with no re-press, holding through the tail auto-judged
+  a perfect release at the end time, and missing the head auto-missed
+  the whole note. `maniaNotePress`, `maniaNoteRelease` and
+  `maniaNoteUpdate` in `modes.js` now run the wiki rules: releasing
+  before the tail early MEH edge breaks the hold and caps it at MEH
+  but keeps it alive, re-pressing and holding the tail salvages that
+  MEH, never re-pressing misses at the tail, a missed head can still
+  salvage MEH on the tail, holding past the tail late OK edge misses,
+  and tap notes miss once the late OK edge passes because late MEH
+  hits are impossible (an early press inside the MISS window still
+  consumes the note, a press before it does nothing). Broken holds
+  draw grey with a white tail cap, and the help line says how to
+  salvage. PL: dluga nuta w manii: puszczenie przed koncem lamie hold
+  i ogranicza do MEH, mozna nacisnac znowu i uratowac MEH na ogonie,
+  bez ponownego nacisniecia jest MISS, trzymanie za dlugo tez MISS,
+  spoznione MEH nie istnieje. Verified headless at 390x844, tests 77/77.
+
 - 2026-12-27: Spinner rotation follows the real rules. Spin credit
   used to sum absolute angle changes with no speed limit, so wiggling
   back and forth across the centre farmed full spins and the 1100
@@ -223,7 +242,7 @@ uploaded.
 | Standard | Tap circles, hold sliders, circle spinners one way on the 512x384 playfield | 300 / 100 / 50 / Miss, hit windows 80-6*OD, 140-8*OD, 200-10*OD ms, spinner max 477 RPM, 100 per full spin, 1100 after CLEAR |
 | Taiko | F don, J kat, or tap left and right, large notes, drumrolls and swells alternate | GREAT / OK / MISS, windows 50-3*OD and piecewise OK, large pays double, roll and swell hits 300, swell clear bonus 1100 |
 | Catch | Move the catcher, Shift dash at twice walk speed, red hyperfruit grants hyperdash | Fruit 300, large droplet 30 and combo, small droplet 10, banana 1100 |
-| Mania | Column keys, hold notes, release at the tail, 1K to 10K layouts, native key count from CS | PERFECT 320 / GREAT 300 / GOOD 200 / OK 100 / MEH 50 / MISS, windows by OD, fixed convert windows |
+| Mania | Column keys, hold notes, release at the tail, break caps at MEH and re-press salvages it, 1K to 10K layouts, native key count from CS | PERFECT 320 / GREAT 300 / GOOD 200 / OK 100 / MEH 50 / MISS, windows by OD, no late MEH, fixed convert windows |
 
 First run shows a six-step How to play tutorial (welcome, Standard
 including sliders and spinners, Taiko, Catch, Mania, tips) once, then

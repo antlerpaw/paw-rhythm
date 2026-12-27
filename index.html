@@ -165,7 +165,7 @@ import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,d
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
 import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
 import {searchBeatmapsWithSource,fetchWithTimeout,BROWSE_DOWNLOAD_TIMEOUT_MS,formatPlays,modeLabel} from './browse.js';
-import {GAME_MODES,catchObjects,catchWidth,catchJudge,catchAccuracy,CATCH_WALK_SPEED,CATCH_DASH_SPEED,maniaNotes,maniaKeys,judgeMania,judgeManiaHold,maniaAccuracy,maniaWindows,createManiaInputTracker,taikoNotes,taikoNoteScore,taikoSpecialHit} from './modes.js';
+import {GAME_MODES,catchObjects,catchWidth,catchJudge,catchAccuracy,CATCH_WALK_SPEED,CATCH_DASH_SPEED,maniaNotes,maniaKeys,maniaAccuracy,maniaWindows,maniaNotePress,maniaNoteRelease,maniaNoteUpdate,createManiaInputTracker,taikoNotes,taikoNoteScore,taikoSpecialHit} from './modes.js';
 const $=id=>document.getElementById(id);
 let settings=normalizePortSettings(JSON.parse(localStorage.getItem(PORT_SETTINGS_KEY)||'{}'));
 settings.maniaKeys=settings.maniaKeys||0;settings.maniaSpeed=settings.maniaSpeed||20;
@@ -259,7 +259,7 @@ function show(id){document.body.classList.toggle('playing',id==='game');document
 const HELP={standard:'Tap, click or Z/X on circles. Hold sliders, circle the spinner one way, max 477 RPM, bonus after CLEAR.',
 taiko:'F don, J kat, or tap left and right halves. Big notes pay double, drumrolls and swells need alternating don and kat.',
 catch:'Left/Right or Z/X move the catcher, Shift dashes twice as fast, red hyperfruit gives hyperdash. Drag on touch.',
-mania:'Press the column keys as notes reach the line, hold long notes and release at the tail. Tap columns on touch.'};
+mania:'Press the column keys as notes reach the line, hold long notes and release at the tail. Breaking a hold caps it at MEH, re-press and hold the tail to salvage it. Tap columns on touch.'};
 function renderSelect(){
  const visible=filterSongs(maps,$('search').value);$('songs').innerHTML='';
  visible.forEach(e=>{const i=maps.indexOf(e),b=document.createElement('button');b.className='song'+(i===selected?' sel':'');
@@ -285,7 +285,7 @@ function start(){
  if(mode==='taiko')notes=taikoNotes(map);
  if(mode==='catch')notes=catchObjects(map);
  if(mode==='mania')notes=maniaNotes(map,settings.maniaKeys);
- notes.forEach(n=>{n.done=false;n.headError=null;n.holding=false});
+ notes.forEach(n=>{n.done=false;n.headError=null;n.holding=false;n.headMissed=false;n.broke=false});
  cursor={x:256,y:192};target={...cursor};particles=[];trail=[];lastBurstCount=0;lastCombo=0;countdownEnd=performance.now()+900;pauseTotal=0;pausedAt=0;lastFrame=performance.now();
  startAt=performance.now()+state.leadIn/state.speed;
  clearTimeout(previewTimer);
@@ -432,8 +432,9 @@ function draw(){
   x.fillStyle='#fff';x.fillRect(left,lineY,laneW*keys,3);
   for(const n of notes){if(n.done)continue;
    const y=lineY-(n.time-t)/fallMs*lineY;if(y<-80||y>420)continue;
-   x.fillStyle=n.color||'#ff66aa';
-   if(n.hold){const y2=lineY-(n.endTime-t)/fallMs*lineY;x.fillRect(left+n.column*laneW+4,y2,laneW-10,Math.max(14,y-y2))}
+   x.fillStyle=n.broke?'#6b6b7a':n.color||'#ff66aa';
+   if(n.hold){const y2=lineY-(n.endTime-t)/fallMs*lineY;x.fillRect(left+n.column*laneW+4,y2,laneW-10,Math.max(14,y-y2));
+    x.fillStyle='#fff';x.fillRect(left+n.column*laneW+4,y2,laneW-10,4)}
    else x.fillRect(left+n.column*laneW+4,y-12,laneW-10,16)}
   x.fillStyle='#fff';x.font='bold 14px system-ui';
   maniaKeys(keys).forEach((k,i)=>x.fillText(k.replace('Key',''),left+i*laneW+laneW/2-8,368))}
@@ -542,12 +543,11 @@ function loop(){
    else if(n.kind==='fruit'||(n.kind==='droplet'&&n.large))custom.hyper=1}
   if(notes.every(n=>n.done)||custom.failed){draw();return finish()}}
  else if(mode==='mania'){
-  const converted=map.mode!==3,w=maniaWindows(custom.diff.od,converted);
+  const converted=map.mode!==3;
   for(const n of notes){if(n.done)continue;
-   if(n.hold&&n.holding&&t>=n.endTime){n.done=true;
-    const j=judgeManiaHold(n.headError,0,custom.diff.od,converted,false);
-    customAward(j.value,j.value>0?1:-1,j.counts);custom.judge=j.label}
-   else if(!n.holding&&t>n.time+w.miss){n.done=true;customAward(0,-1,'miss');custom.judge='MISS'}}
+   const r=maniaNoteUpdate(n,t,custom.diff.od,converted);
+   if(r.action==='judge'){customAward(r.judgement.value,r.judgement.value>0?1:-1,r.judgement.counts);custom.judge=r.judgement.label;hit('miss')}
+   else if(r.action==='head-miss'){custom.combo=0;custom.judge='MISS';lastJudgeAt=performance.now()}}
   if(notes.every(n=>n.done)||custom.failed){draw();return finish()}}
  draw();requestAnimationFrame(loop)}
 function hitTaiko(kat){const t=now();
@@ -564,19 +564,26 @@ function hitTaiko(kat){const t=now();
 function maniaPress(column){
  if(mode!=='mania'||!custom||custom.keys.has(column))return;custom.keys.add(column);
  const t=now(),converted=map.mode!==3,w=maniaWindows(custom.diff.od,converted);
- const n=notes.find(n=>!n.done&&n.column===column&&Math.abs(n.time-t)<=w.miss);
+ // Earliest pressable note in the column: a tap in its window, or a
+ // hold from its early MISS edge until the tail late OK edge, so a
+ // broken or head-missed long note can be re-pressed for the tail.
+ const n=notes.find(n=>!n.done&&!n.holding&&n.column===column
+  &&(n.hold?t>=n.time-w.miss&&t<=n.endTime+w.ok
+           :t>=n.time-w.miss&&t<=n.time+w.ok));
  if(!n)return;
- if(n.hold){n.holding=true;n.headError=t-n.time;custom.judge='HOLD';hit('key')}
- else{n.done=true;const j=judgeMania(t-n.time,custom.diff.od,converted);hit(j.value>0?'key':'miss');
-  customAward(j.value,j.value>0?1:-1,j.counts);custom.judge=j.label}}
+ const r=maniaNotePress(n,t,custom.diff.od,converted);
+ if(r.action==='hold'){custom.judge=n.broke?'HOLD MEH':'HOLD';hit('key')}
+ else if(r.action==='judge'){hit(r.judgement.value>0?'key':'miss');
+  customAward(r.judgement.value,r.judgement.value>0?1:-1,r.judgement.counts);custom.judge=r.judgement.label}}
 function maniaRelease(column){
  if(mode!=='mania'||!custom)return;custom.keys.delete(column);
  const t=now(),converted=map.mode!==3;
  const n=notes.find(n=>!n.done&&n.hold&&n.holding&&n.column===column);
- if(!n)return;n.done=true;n.holding=false;
- const broke=t<n.endTime-maniaWindows(custom.diff.od,converted).meh;
- const j=judgeManiaHold(n.headError,t-n.endTime,custom.diff.od,converted,broke);
- customAward(j.value,j.value>0?1:-1,j.counts);custom.judge=j.label}
+ if(!n)return;
+ const r=maniaNoteRelease(n,t,custom.diff.od,converted);
+ if(r.action==='break'){custom.combo=0;custom.judge='BREAK';lastJudgeAt=performance.now();hit('miss')}
+ else if(r.action==='judge'){
+  customAward(r.judgement.value,r.judgement.value>0?1:-1,r.judgement.counts);custom.judge=r.judgement.label}}
 function pos(e){return clientToPlayfield(e.clientX,e.clientY,$('cv').getBoundingClientRect())}
 function maniaColumnAt(px){const keys=notes[0]?.keys||4,laneW=Math.min(72,420/keys),left=(512-laneW*keys)/2;
  return Math.max(0,Math.min(keys-1,Math.floor((px-left)/laneW)))}

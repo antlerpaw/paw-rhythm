@@ -5,7 +5,8 @@ import {catchObjects,catchWidth,catcherScale,catchJudge,catchAccuracy,
   bananaShowerTimes,dropletTimesBetween,
   hyperDashModifier,maniaWindows,judgeMania,judgeManiaHold,maniaNotes,
   maniaKeyCount,maniaColumn,maniaAccuracy,maniaKeys,GAME_MODES,
-  createManiaInputTracker,taikoNotes,taikoNoteScore,taikoSpecialHit} from '../modes.js';
+  createManiaInputTracker,taikoNotes,taikoNoteScore,taikoSpecialHit,
+  maniaNotePress,maniaNoteRelease,maniaNoteUpdate} from '../modes.js';
 
 test('four game modes catalog',()=>{
   assert.deepEqual(GAME_MODES.map(m=>m.id),['standard','taiko','catch','mania']);
@@ -104,6 +105,62 @@ test('mania hold judgement and break cap',()=>{
   assert.equal(judgeManiaHold(5,5,8).label,'PERFECT');
   assert.equal(judgeManiaHold(5,5,8,false,true).label,'MEH');
   assert.equal(judgeManiaHold(500,500,8).label,'MISS');
+});
+test('mania late MEH is impossible, early MISS window consumes',()=>{
+  // OD8 windows: ok 103, meh 127, miss 164
+  assert.equal(judgeMania(103,8).label,'OK');
+  assert.equal(judgeMania(110,8).label,'MISS');
+  assert.equal(judgeMania(-120,8).label,'MEH');
+  assert.equal(judgeMania(-150,8).label,'MISS');
+  const tap=()=>({time:1000,endTime:1000,hold:false,done:false,holding:false});
+  let n=tap();
+  assert.equal(maniaNotePress(n,800,8).action,'none'); // before MISS window
+  assert.equal(n.done,false);
+  assert.equal(maniaNotePress(n,850,8).judgement.label,'MISS'); // early miss
+  n=tap();
+  assert.equal(maniaNoteUpdate(n,1103,8).action,'none');
+  assert.equal(maniaNoteUpdate(n,1104,8).judgement.label,'MISS');
+  assert.equal(maniaNotePress(n,1110,8).action,'none');
+});
+test('mania long note break, re-press salvage, tail miss rules',()=>{
+  const hold=()=>({time:1000,endTime:3000,hold:true,done:false,holding:false,
+    headError:null,headMissed:false,broke:false});
+  // clean hold and release on the tail
+  let n=hold();
+  assert.equal(maniaNotePress(n,1005,8).action,'hold');
+  assert.equal(maniaNoteUpdate(n,3000,8).action,'none');
+  assert.equal(maniaNoteRelease(n,3005,8).judgement.label,'PERFECT');
+  // break early, never re-press: no free MEH, misses at the tail
+  n=hold();maniaNotePress(n,1000,8);
+  assert.equal(maniaNoteRelease(n,1500,8).action,'break');
+  assert.equal(n.done,false);
+  assert.equal(maniaNoteUpdate(n,3103,8).action,'none');
+  assert.equal(maniaNoteUpdate(n,3104,8).judgement.label,'MISS');
+  // break early, re-press and hold the tail: capped MEH salvage
+  n=hold();maniaNotePress(n,1000,8);maniaNoteRelease(n,1500,8);
+  assert.equal(maniaNotePress(n,2500,8).action,'hold');
+  assert.equal(maniaNoteRelease(n,3000,8).judgement.label,'MEH');
+  // head missed entirely, tail held and released: MEH, not auto-miss
+  n=hold();
+  assert.equal(maniaNoteUpdate(n,1104,8).action,'head-miss');
+  assert.equal(n.done,false);
+  assert.equal(maniaNotePress(n,2900,8).action,'hold');
+  assert.equal(maniaNoteRelease(n,3000,8).judgement.label,'MEH');
+  // holding through the tail past late OK is a miss, not a free tail
+  n=hold();maniaNotePress(n,1000,8);
+  assert.equal(maniaNoteUpdate(n,3104,8).judgement.label,'MISS');
+  assert.equal(maniaNoteRelease(n,3200,8).action,'none');
+  // early head press inside MISS window misses head, tail salvages MEH
+  n=hold();
+  assert.equal(maniaNotePress(n,850,8).action,'hold');
+  assert.equal(n.headMissed,true);
+  assert.equal(maniaNoteRelease(n,3000,8).judgement.label,'MEH');
+  // press before the MISS window does not eat the head
+  n=hold();
+  assert.equal(maniaNotePress(n,800,8).action,'none');
+  assert.equal(n.holding,false);
+  assert.equal(maniaNotePress(n,1000,8).action,'hold');
+  assert.equal(maniaNoteRelease(n,3000,8).judgement.label,'PERFECT');
 });
 test('mania notes columns keys and native hold parsing',()=>{
   const map=parseOsu(`osu file format v14

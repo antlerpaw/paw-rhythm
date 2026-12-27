@@ -169,7 +169,12 @@ export function maniaWindows(od,converted=false){
   return{perfect:16,great:64-3*od,good:97-3*od,ok:127-3*od,meh:151-3*od,miss:188-3*od};
 }
 export function judgeMania(errorMs,od,converted=false){
-  const w=maniaWindows(od,converted),e=Math.abs(Math.round(errorMs));
+  const w=maniaWindows(od,converted),signed=Math.round(errorMs),e=Math.abs(signed);
+  // Late MEH hits are impossible: a note not hit by the late OK edge
+  // is already a miss, however close to the MEH window it lands.
+  // Early hits keep the full MEH window, and an early hit inside the
+  // wider MISS window consumes the note as a miss.
+  if(signed>w.ok)return{label:'MISS',value:0,counts:'miss'};
   if(e<=w.perfect)return{label:'PERFECT',value:320,counts:'perfect'};
   if(e<=w.great)return{label:'GREAT',value:300,counts:'great'};
   if(e<=w.good)return{label:'GOOD',value:200,counts:'good'};
@@ -178,9 +183,14 @@ export function judgeMania(errorMs,od,converted=false){
   return{label:'MISS',value:0,counts:'miss'};
 }
 // Hold note: one judgement from head error and tail release error.
-// Releasing during the body caps the judgement at MEH.
+// Releasing during the body caps the judgement at MEH. A missed head
+// (null error) can still salvage MEH by holding the tail, and a tail
+// released after the late OK edge is a miss, late MEH is impossible.
 export function judgeManiaHold(headErrorMs,tailErrorMs,od,converted=false,broke=false){
   const w=maniaWindows(od,converted);
+  if(tailErrorMs>w.ok)return{label:'MISS',value:0,counts:'miss'};
+  if(headErrorMs===null||headErrorMs===undefined)
+    return{label:'MEH',value:50,counts:'meh'};
   const head=Math.abs(headErrorMs),combined=head+Math.abs(tailErrorMs);
   const tiers=[
     ['PERFECT',320,'perfect',w.perfect*1.2,w.perfect*2.4],
@@ -195,7 +205,79 @@ export function judgeManiaHold(headErrorMs,tailErrorMs,od,converted=false,broke=
       return{label,value,counts};
     }
   }
-  return{label:'MISS',value:0,counts:'miss'};
+  // Anything else that held the tail window is MEH, not a miss: the
+  // only hold miss is not having the key pressed for the tail.
+  return{label:'MEH',value:50,counts:'meh'};
+}
+// Long note lifecycle, the real rules. The old code judged a hold the
+// moment the key came up (MEH even if never re-pressed, so releasing
+// at the head farmed MEH), auto-judged a perfect tail at endTime if
+// still holding (never releasing was free), and auto-missed the whole
+// note when the head window passed (no salvage). Now:
+// - press before the early MISS window does nothing and is not eaten
+// - an early press inside the MISS window but outside MEH misses the
+//   head, the body can still be held for a capped MEH
+// - releasing before the tail early MEH edge breaks the hold and
+//   caps it at MEH, but the note stays alive: re-press and hold the
+//   tail to salvage MEH, never re-press and it misses at the tail
+// - missing the head entirely also only caps at MEH if the tail is
+//   held and released in its window
+// - holding through the tail past the late OK edge, or never having
+//   the key down in the tail window, is a MISS
+// - tap notes miss once the late OK edge passes, late MEH is
+//   impossible, an early MISS-window press consumes the note
+// Each returns {action, judgement?}: 'none', 'hold' (head or salvage
+// press now holding), 'break', 'head-miss', or 'judge' with the final
+// judgement, exactly once, when the note is done.
+const MANIA_MISS={label:'MISS',value:0,counts:'miss'};
+export function maniaNotePress(note,time,od,converted=false){
+  if(!note||note.done||note.holding)return{action:'none'};
+  const w=maniaWindows(od,converted),e=time-note.time;
+  if(!note.hold){
+    if(e<-w.miss||e>w.ok)return{action:'none'};
+    note.done=true;
+    return{action:'judge',judgement:judgeMania(e,od,converted)};
+  }
+  if(time>note.endTime+w.ok)return{action:'none'};
+  const headOpen=note.headError===null&&!note.headMissed&&!note.broke;
+  if(headOpen&&e<-w.miss)return{action:'none'};
+  note.holding=true;
+  if(headOpen){
+    if(e>w.ok||e<-w.meh){note.headMissed=true;note.broke=true}
+    else note.headError=e;
+  }else if(note.headError===null){
+    note.headMissed=true;note.broke=true;
+  }
+  return{action:'hold'};
+}
+export function maniaNoteRelease(note,time,od,converted=false){
+  if(!note||note.done||!note.holding)return{action:'none'};
+  note.holding=false;
+  if(!note.hold)return{action:'none'};
+  const w=maniaWindows(od,converted),tailError=time-note.endTime;
+  if(tailError<-w.meh){note.broke=true;return{action:'break'}}
+  note.done=true;
+  return{action:'judge',
+    judgement:judgeManiaHold(note.headError,tailError,od,converted,note.broke)};
+}
+export function maniaNoteUpdate(note,time,od,converted=false){
+  if(!note||note.done)return{action:'none'};
+  const w=maniaWindows(od,converted);
+  if(!note.hold){
+    if(time>note.time+w.ok){note.done=true;
+      return{action:'judge',judgement:{...MANIA_MISS}}}
+    return{action:'none'};
+  }
+  if(time>note.endTime+w.ok){
+    note.done=true;note.holding=false;
+    return{action:'judge',judgement:{...MANIA_MISS}};
+  }
+  if(note.headError===null&&!note.headMissed&&!note.holding
+      &&time>note.time+w.ok){
+    note.headMissed=true;note.broke=true;
+    return{action:'head-miss'};
+  }
+  return{action:'none'};
 }
 export function maniaKeyCount(map,override=0){
   if(override>0)return clamp(Math.round(override),1,10);
@@ -210,7 +292,8 @@ export function maniaNotes(map,override=0){
     if(o.kind==='spinner')continue; // spinners do not convert to mania notes
     const hold=o.kind==='hold'||o.kind==='slider';
     notes.push({time:o.time,endTime:hold?o.endTime:o.time,
-      column:maniaColumn(o.x,keys),hold,keys,color:o.color});
+      column:maniaColumn(o.x,keys),hold,keys,color:o.color,
+      done:false,holding:false,headError:null,headMissed:false,broke:false});
   }
   return notes.sort((a,b)=>a.time-b.time||a.column-b.column);
 }
