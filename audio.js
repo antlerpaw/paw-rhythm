@@ -18,6 +18,8 @@ const MELODIES={
   Hard:[659.25,783.99,880,783.99,659.25,587.33,659.25,783.99,
     1046.5,880,783.99,659.25,587.33,659.25,523.25,587.33],
 };
+import {MUSIC_PASS_SONGS} from './pass-songs.js';
+for(const s of MUSIC_PASS_SONGS)MELODIES[s.version]=s.melody;
 export function builtinMelody(version='Normal'){
   return [...(MELODIES[version]||MELODIES.Normal)];
 }
@@ -107,7 +109,8 @@ export class PawAudio{
     if(!this.ensure())return false;
     this.stopBuiltin();this.version=version;this.speed=speed;this.step=0;this.playing=true;
     const melody=builtinMelody(version);
-    const stepMs=60000/BUILTIN_BPM/2/speed;
+    const song=MUSIC_PASS_SONGS.find(x=>x.version===version);
+    const stepMs=(song?song.step:60000/BUILTIN_BPM/2)/speed;
     const playStep=()=>{
       const freq=melody[this.step%melody.length];
       if(freq)this.tone(freq,freq,stepMs/1000*.9,'triangle',.35,this.musicGain);

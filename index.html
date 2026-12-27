@@ -166,6 +166,7 @@ import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,d
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
 import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
 import {searchBeatmapsWithSource,fetchWithTimeout,BROWSE_DOWNLOAD_TIMEOUT_MS,formatPlays,modeLabel} from './browse.js';
+import {MUSIC_PASS_SONGS,passSongMap,unlockedPassSongs,readPawverseSave,grantMusicXp} from './pass-songs.js';
 import {GAME_MODES,catchObjects,catchWidth,catchJudge,catchAccuracy,catchGrade,CATCH_WALK_SPEED,CATCH_DASH_SPEED,maniaNotes,maniaKeys,maniaAccuracy,maniaGrade,maniaWindows,maniaNotePress,maniaNoteRelease,maniaNoteUpdate,createManiaInputTracker,taikoNotes,taikoNoteScore,taikoAccuracy,taikoGrade,taikoSpecialHit,taikoNoteHit,taikoNoteUpdate} from './modes.js';
 const $=id=>document.getElementById(id);
 let settings=normalizePortSettings(JSON.parse(localStorage.getItem(PORT_SETTINGS_KEY)||'{}'));
@@ -173,6 +174,12 @@ settings.maniaKeys=settings.maniaKeys||0;settings.maniaSpeed=settings.maniaSpeed
 if(settings.musicOn===undefined)settings.musicOn=true;if(settings.hitsoundsOn===undefined)settings.hitsoundsOn=true;
 const pawAudio=new PawAudio();let audioStarted=false,previewTimer=null,visualizerTimer=null;
 let maps=[songEntry(practiceMap(),'practice',0),...['Easy','Normal','Hard'].map((v,i)=>songEntry(builtinMap(v),'builtin',i))];
+// Music Pass songs from Pawverse: shared localStorage on antlerpaw.github.io,
+// ?unlock=id,id bridge for other origins. Locked songs stay visible.
+const passUnlocked=new Set([...unlockedPassSongs(readPawverseSave(localStorage)),
+  ...(new URLSearchParams(location.search).get('unlock')||'').split(',').filter(Boolean)]);
+MUSIC_PASS_SONGS.forEach((s,i)=>{const e=songEntry(passSongMap(s.id),'pass',i);
+  e.locked=!passUnlocked.has(s.id);e.passSong=s;maps.push(e)});
 let selected=2,practiceRun=false,mods=new Set(),skin=null,audio=null,state=null,map=maps[selected].map;
 let mode='standard',startAt=0,pausedAt=0,pauseTotal=0,lastFrame=0;
 let cursor={x:256,y:192},target={...cursor},held=false,bindTarget=null,editObjects=[];
@@ -264,8 +271,8 @@ mania:'Press the column keys as notes reach the line, hold long notes and releas
 function renderSelect(){
  const visible=filterSongs(maps,$('search').value);$('songs').innerHTML='';
  visible.forEach(e=>{const i=maps.indexOf(e),b=document.createElement('button');b.className='song'+(i===selected?' sel':'');
-  b.textContent=`${e.title} [${e.version}] ★${e.stars.toFixed(2)} · ${e.length} · ${e.objects} objects · ${GAME_MODES[e.map.mode||0].label}`;
-  b.onclick=()=>{selected=i;mode=GAME_MODES[maps[i].map.mode||0].id;renderSelect();hit('select');if(audioStarted)startPreview()};b.ondblclick=()=>start();$('songs').appendChild(b)});
+  b.textContent=(e.locked?'🔒 ':'🎵 ')+`${e.title} [${e.version}] ★${e.stars.toFixed(2)} · ${e.length} · ${e.objects} objects · ${GAME_MODES[e.map.mode||0].label}`+(e.locked?' · claim in Pawverse Music Pass':'');
+  b.onclick=()=>{selected=i;mode=GAME_MODES[maps[i].map.mode||0].id;renderSelect();hit('select');if(maps[i].locked){$('status').innerHTML='🔒 Locked: claim '+maps[i].passSong.name+' in the <a href="../pawverse/?shop=pass&pass=music">Pawverse Music Pass</a>, then come back.'}else if(audioStarted)startPreview()};b.ondblclick=()=>start();$('songs').appendChild(b)});
  const e=maps[selected];map=e.map;$('title').textContent=e.title;$('meta').textContent=`[${e.version}] mapped by ${e.creator}`;
  const d=map.difficulty;$('stats').textContent=`AR ${d.ar} OD ${d.od} CS ${d.cs} HP ${d.hp} · native ${GAME_MODES[map.mode||0].label} · playing ${mode}`;
  $('modes').innerHTML='';GAME_MODES.forEach(m=>{const b=document.createElement('button');b.textContent=m.label;b.className=mode===m.id?'sel':'';b.onclick=()=>{mode=m.id;renderSelect()};$('modes').appendChild(b)});
@@ -274,6 +281,7 @@ function renderSelect(){
  $('scores').innerHTML=scores.map(s=>`<li>${formatScore(s.score)} · ${s.accuracy.toFixed(2)}% · ${s.grade} · ${s.maxCombo}x</li>`).join('')||'<li>No local score yet</li>'}
 function now(){return (audio&&!audio.paused&&audio.currentTime>0?audio.currentTime*1000:performance.now()-startAt-pauseTotal)+settings.offsetMs}
 function start(){
+ if(maps[selected]?.locked){$('status').innerHTML='🔒 Locked: claim it in the <a href="../pawverse/?shop=pass&pass=music">Pawverse Music Pass</a> first.';return}
  map=maps[selected].map;
  practiceRun=!!map.practice;
  // Practice never fails a new player out and never saves a score.
@@ -312,7 +320,7 @@ function finish(){
   grade=custom.failed?'F':maniaGrade(c);score=custom.score;maxCombo=custom.maxCombo;
   text=`Mania score ${formatScore(score)} accuracy ${acc.toFixed(2)}% max combo ${maxCombo}x PERFECT ${c.perfect} GREAT ${c.great} GOOD ${c.good} OK ${c.ok} MEH ${c.meh} MISS ${c.miss}`}
  grade=silverGrade(grade,[...mods]);
- pawAudio.stopBuiltin();audio?.pause();hit(grade==='F'?'miss':'finish');$('grade').textContent=grade;$('grade').classList.toggle('silver',isSilverGrade(grade));$('resultText').textContent=(practiceRun?'Practice complete, score not saved. ':'')+text;if(!practiceRun)saveScore(score,acc,grade,maxCombo);renderStats(grade,acc,score,maxCombo);show('statsScreen')}
+ pawAudio.stopBuiltin();audio?.pause();hit(grade==='F'?'miss':'finish');$('grade').textContent=grade;$('grade').classList.toggle('silver',isSilverGrade(grade));$('resultText').textContent=(practiceRun?'Practice complete, score not saved. ':'')+text;if(!practiceRun)saveScore(score,acc,grade,maxCombo);if(!practiceRun){const mx=grantMusicXp(localStorage,grade,acc);if(mx)$('resultText').textContent+=' +'+mx+' Music Pass XP in Pawverse.'}renderStats(grade,acc,score,maxCombo);show('statsScreen')}
 function renderStats(grade,acc,score,maxCombo){
  const counts=mode==='standard'?state.counts:custom.counts;
  $('statsGrade').textContent=grade;$('statsGrade').classList.toggle('silver',isSilverGrade(grade));
