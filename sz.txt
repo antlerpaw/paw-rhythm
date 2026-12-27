@@ -15,6 +15,7 @@ c+PR Edit K=Click=Place,Snap=1,Tool=3,BPM,TimeMs,Undo,Clear,Export=.osu
 c:PR UI=HP100,Score,Acc,Combo,Pause,Retry,Scores
 c:PR OR;AI-art=0;Assets=OR;S3 LK https://antlerpaw.github.io/snake-3d/
 c+PR MD=T Large=2x;Roll,Swell=AltDonKat;Hit=300;SwellClear=+1100
+c+PR MD=S Spinner=RPMmax477;Dir1;Wiggle=0;FullSpin=100;AfterClear=1100
 c+PR Practice=15s;HowToPlay>Practice,Menu>Practice;NF=1;ScoreSave=0;Circle,Slider,Spinner
 c:PR LK ./
 c:PR LK sz.txt

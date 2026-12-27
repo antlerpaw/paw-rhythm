@@ -182,7 +182,7 @@ export const TUTORIAL_STEPS=[
   {id:'standard',icon:'◎',title:'Standard: circles, sliders, spinners',lines:[
     'Aim at a circle and tap, click, or press Z / X as the approach ring closes onto it.',
     'Sliders: press on the head, then follow the ball along the body and catch the repeat arrows.',
-    'Spinners: hold and circle the centre as fast as you can until the ring fills.']},
+    'Spinners: hold and circle the centre one way until CLEAR, max 477 RPM. Extra full spins after CLEAR pay 1100, wiggling back and forth pays nothing.']},
   {id:'taiko',icon:'🥁',title:'Taiko: don and kat',lines:[
     'Red notes are don, hit with F or tap the left half of the screen.',
     'Blue notes are kat, hit with J or tap the right half.',

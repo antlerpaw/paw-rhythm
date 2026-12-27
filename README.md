@@ -15,6 +15,21 @@ uploaded.
 
 ## News
 
+- 2026-12-27: Spinner rotation follows the real rules. Spin credit
+  used to sum absolute angle changes with no speed limit, so wiggling
+  back and forth across the centre farmed full spins and the 1100
+  bonus, and the full spin that crossed a fractional requirement paid
+  1100 instead of 100. `updateSpinnerRotation` in `rhythm.js` now
+  tracks signed rotation: reversing unwinds the partial rotation
+  before reverse spins count again (progress is not lost), credited
+  speed caps at the real 477 RPM maximum, releasing stops the spin
+  being read so re-pressing credits no jump, and ScoreV1 pays 100 per
+  full spin up to the clear and 1100 per full spin after it. The
+  spinner HUD shows current RPM and CLEAR +1100 once cleared.
+  PL: spinner liczy obroty w jedna strone, maks. 477 RPM, bonus 1100
+  dopiero za pelne obroty po CLEAR, machanie tam i z powrotem daje 0.
+  Verified headless at 390x844, tests 75/75.
+
 - 2026-12-27: Catch banana showers and droplets follow the real
   generation rules. Bananas used to fall every 110 ms with none
   guaranteed at the spinner end, and small droplets were sampled every
@@ -205,7 +220,7 @@ uploaded.
 
 | Mode | Play | Judgement |
 |---|---|---|
-| Standard | Tap circles, hold sliders, circle spinners on the 512x384 playfield | 300 / 100 / 50 / Miss, hit windows 80-6*OD, 140-8*OD, 200-10*OD ms |
+| Standard | Tap circles, hold sliders, circle spinners one way on the 512x384 playfield | 300 / 100 / 50 / Miss, hit windows 80-6*OD, 140-8*OD, 200-10*OD ms, spinner max 477 RPM, 100 per full spin, 1100 after CLEAR |
 | Taiko | F don, J kat, or tap left and right, large notes, drumrolls and swells alternate | GREAT / OK / MISS, windows 50-3*OD and piecewise OK, large pays double, roll and swell hits 300, swell clear bonus 1100 |
 | Catch | Move the catcher, Shift dash at twice walk speed, red hyperfruit grants hyperdash | Fruit 300, large droplet 30 and combo, small droplet 10, banana 1100 |
 | Mania | Column keys, hold notes, release at the tail, 1K to 10K layouts, native key count from CS | PERFECT 320 / GREAT 300 / GOOD 200 / OK 100 / MEH 50 / MISS, windows by OD, fixed convert windows |

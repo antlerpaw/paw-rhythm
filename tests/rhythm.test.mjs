@@ -5,7 +5,8 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   sliderVelocity,spinnerRequired,spinnerJudge,accuracy,parseOsu,builtinMap,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,songTimeMs,
-  leadInMs,isBreak,hpMissLoss,sliderBallAt} from '../rhythm.js';
+  leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
+  spinnerFullSpinScore} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -213,4 +214,45 @@ test('held head clicks circles and follows sliders, notelock holds',()=>{
     rhythmUpdate(st,t);
   }
   assert.ok(slider.state==='done');
+});
+
+test('spinner rotation: direction, 477 RPM cap, clear bonus boundary',()=>{
+  const mk=()=>({kind:'spinner',time:0,endTime:10000,requiredSpins:2.5,
+    spins:0,fullSpins:0,partialAngle:0,spinRpm:0,lastAngle:null,lastSpinTime:null});
+  const at=(o,t,deg,held=true)=>updateSpinnerRotation(o,t,
+    256+80*Math.cos(deg*Math.PI/180),192+80*Math.sin(deg*Math.PI/180),held);
+  // steady circling one way: 90 degrees every 40 ms is 375 RPM, under cap
+  const o=mk();let gained=0;
+  for(let i=0;i<=16;i++)gained+=at(o,i*40,i*90);
+  assert.equal(o.fullSpins,4);
+  // full spins 1,2,3 pay 100 (3rd crosses the 2.5 clear), 4th pays 1100
+  assert.equal(gained,1400);
+  assert.equal(spinnerFullSpinScore(3,2.5),100);
+  assert.equal(spinnerFullSpinScore(4,2.5),1100);
+  assert.equal(spinnerFullSpinScore(3,3),100);
+  assert.equal(spinnerFullSpinScore(4,3),1100);
+  // wiggling back and forth across the centre farms nothing
+  const w=mk();let wiggle=0;
+  for(let i=0;i<40;i++)wiggle+=at(w,i*40,i%2?170:-10);
+  assert.equal(wiggle,0);assert.equal(w.fullSpins,0);assert.ok(w.spins<0.51);
+  // reversing unwinds the partial rotation first, progress is not lost
+  const r=mk();
+  for(let i=0;i<=6;i++)at(r,i*40,i*90); // 1.5 spins clockwise
+  assert.equal(r.fullSpins,1);assert.ok(Math.abs(r.spins-1.5)<1e-9);
+  for(let i=1;i<=2;i++)at(r,240+i*40,540-i*90); // reverse half a turn
+  assert.ok(Math.abs(r.spins-1)<1e-9);
+  for(let i=1;i<=4;i++)at(r,320+i*40,360-i*90); // reverse a full turn
+  assert.equal(r.fullSpins,2);assert.ok(Math.abs(r.spins-2)<1e-9);
+  // teleporting around the circle is capped at 477 RPM of credit
+  const fast=mk();at(fast,0,0);
+  at(fast,10,180);
+  assert.ok(fast.spinRpm<=477+1e-9);
+  assert.ok(fast.spins<=477/60*0.01+1e-9);
+  // releasing stops reading: re-pressing elsewhere credits no jump
+  const rel=mk();at(rel,0,0);at(rel,40,90);
+  const before=rel.spins;
+  at(rel,80,180,false);at(rel,120,270);
+  assert.equal(rel.spins,before);
+  at(rel,160,0);
+  assert.ok(rel.spins>before);
 });

@@ -54,6 +54,50 @@ export function spinnerJudge(spins,required){
   if(spins>=required*0.25)return 50;
   return 0;
 }
+// Real spinner rotation: 477 RPM is the maximum achievable spin speed,
+// changing direction does not lose progress but the partial rotation
+// unwinds before reverse rotation starts counting again, and releasing
+// stops the spin being read. ScoreV1 pays 100 per full spin up to the
+// clear and 1100 per full spin after it, so the full spin that crosses
+// a fractional requirement still pays 100 and the next one pays 1100.
+// The old code summed absolute angle changes with no speed cap, so
+// wiggling back and forth across the centre farmed spins and bonus.
+export const SPINNER_MAX_RPM=477;
+export function spinnerFullSpinScore(fullSpins,required){
+  return fullSpins>Math.ceil(required)?1100:100;
+}
+// Advance one spinner object by a cursor sample. Returns score gained.
+// State lives on the object: spins (full plus partial), fullSpins,
+// partialAngle (signed, toward the next full spin), spinRpm.
+export function updateSpinnerRotation(o,time,x,y,held){
+  if(!held||time<o.time||time>o.endTime){
+    o.lastAngle=null;o.lastSpinTime=null;o.spinRpm=0;return 0;
+  }
+  const ang=Math.atan2(y-192,x-256);
+  if(o.lastAngle===null||o.lastAngle===undefined
+    ||o.lastSpinTime===null||o.lastSpinTime===undefined){
+    o.lastAngle=ang;o.lastSpinTime=time;return 0;
+  }
+  const dt=time-o.lastSpinTime;
+  if(dt<=0)return 0;
+  let delta=ang-o.lastAngle;
+  while(delta>Math.PI)delta-=2*Math.PI;
+  while(delta<-Math.PI)delta+=2*Math.PI;
+  o.lastAngle=ang;o.lastSpinTime=time;
+  const maxDelta=SPINNER_MAX_RPM/60*2*Math.PI*dt/1000;
+  delta=clamp(delta,-maxDelta,maxDelta);
+  o.spinRpm=Math.abs(delta)/(2*Math.PI)/(dt/60000);
+  o.partialAngle=(o.partialAngle||0)+delta;
+  let gained=0;
+  while(Math.abs(o.partialAngle)>=2*Math.PI-1e-9){
+    o.partialAngle-=Math.sign(o.partialAngle)*2*Math.PI;
+    o.fullSpins=(o.fullSpins||0)+1;
+    gained+=spinnerFullSpinScore(o.fullSpins,o.requiredSpins);
+    if(Math.abs(o.partialAngle)<1e-9)o.partialAngle=0;
+  }
+  o.spins=(o.fullSpins||0)+Math.abs(o.partialAngle)/(2*Math.PI);
+  return gained;
+}
 export function accuracy(counts){
   const total=counts.n300+counts.n100+counts.n50+counts.nMiss;
   if(!total)return 100;
@@ -468,7 +512,8 @@ export function hpTickMissLoss(hp){
 export function createRhythmState(map,options={}){
   const difficulty=applyMods(map.difficulty,options.mods||[]);
   const objects=map.objects.map(o=>{
-    const c={...o,state:'pending',partsHit:0,tickIdx:0,spins:0,lastAngle:null,
+    const c={...o,state:'pending',partsHit:0,tickIdx:0,spins:0,fullSpins:0,
+      partialAngle:0,spinRpm:0,lastAngle:null,lastSpinTime:null,
       following:false,headHit:false,repeatIdx:0};
     if(o.points)c.points=o.points.map(p=>({...p}));
     if(o.ticks)c.ticks=o.ticks.map(t=>({...t}));
@@ -576,20 +621,8 @@ export function rhythmMove(st,time,x,y,held){
       // follow circle is 2.4x the hit circle radius while held
       o.following=!!held&&Math.hypot(x-ball.x,y-ball.y)<=r*2.4;
     }
-    if(o.kind==='spinner'&&o.state==='pending'
-      &&time>=o.time&&time<=o.endTime&&held){
-      const ang=Math.atan2(y-192,x-256);
-      if(o.lastAngle!==null){
-        let delta=ang-o.lastAngle;
-        while(delta>Math.PI)delta-=2*Math.PI;
-        while(delta<-Math.PI)delta+=2*Math.PI;
-        const before=Math.floor(o.spins);
-        o.spins+=Math.abs(delta)/(2*Math.PI);
-        if(Math.floor(o.spins)>before)
-          addScore(st,o.spins>=o.requiredSpins?1100:100);
-      }
-      o.lastAngle=ang;
-    }
+    if(o.kind==='spinner'&&o.state==='pending')
+      addScore(st,updateSpinnerRotation(o,time,x,y,held));
   }
 }
 export function rhythmUpdate(st,time){

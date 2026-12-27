@@ -256,7 +256,7 @@ function unlockAudio(){
 ['pointerdown','touchend','keydown'].forEach(ev=>
  addEventListener(ev,unlockAudio,{passive:true}));
 function show(id){document.body.classList.toggle('playing',id==='game');document.body.classList.remove('paused');['startup','menu','select','browse','game','results','statsScreen','settings','editor'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='select')renderSelect();if(id==='editor')drawEditor()}
-const HELP={standard:'Tap, click or Z/X on circles. Hold sliders, circle the spinner.',
+const HELP={standard:'Tap, click or Z/X on circles. Hold sliders, circle the spinner one way, max 477 RPM, bonus after CLEAR.',
 taiko:'F don, J kat, or tap left and right halves. Big notes pay double, drumrolls and swells need alternating don and kat.',
 catch:'Left/Right or Z/X move the catcher, Shift dashes twice as fast, red hyperfruit gives hyperdash. Drag on touch.',
 mania:'Press the column keys as notes reach the line, hold long notes and release at the tail. Tap columns on touch.'};
@@ -468,7 +468,9 @@ function draw(){
     const prog=Math.min(1,o.spins/Math.max(1,o.requiredSpins));
     drawSpinner(x,256,192,92,t/260,prog);
     x.fillStyle='#fff';x.textAlign='center';x.font='900 24px system-ui';
-    x.fillText('SPIN '+Math.floor(o.spins)+'/'+Math.ceil(o.requiredSpins),256,316)}
+    x.fillText('SPIN '+Math.floor(o.spins)+'/'+Math.ceil(o.requiredSpins),256,308);
+    x.font='900 16px system-ui';
+    x.fillText(Math.round(o.spinRpm||0)+' RPM'+(o.spins>=o.requiredSpins?' CLEAR +1100':''),256,332)}
    else if(o.kind==='hold')continue;
    else{
     drawHitCircle(x,o.x,o.y,r,col,o.number,fade);

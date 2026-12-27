@@ -42,6 +42,7 @@ is why no music plays on a cold page load.
 | Standard | Approach preempt 1200+120*(5-AR) below AR5, 1200-150*(AR-5) above | same, approach ring 3x to 1x |
 | Standard | Circle radius 54.4-4.48*CS, slider follow circle 2.4x | same |
 | Standard | Slider curves B, C, P, L, arc length, ticks, repeats, spinner required spins | same formulas |
+| Standard | Spinner max 477 RPM, direction reversal unwinds partial rotation, release stops reading, 100 per full spin and 1100 after clear | same signed rotation tracker, HUD shows RPM and CLEAR |
 | Standard | ScoreV1, accuracy, grades, mods EZ NF HT HR DT HD | same stable set |
 | Taiko | GREAT 50-3*OD, OK and MISS piecewise by OD | same, don and kat |
 | Taiko | kat from whistle or clap bit, large from finish bit, slider is a drumroll, spinner is a swell | same objects, large pays double on one hit, alternating roll and swell hits 300, swell clear bonus 1100 |
