@@ -31,6 +31,31 @@ main{padding:0 12px 24px;max-width:1100px;margin:auto}.grid{display:grid;grid-te
 .set-card{background:#1d1733;border-radius:24px;overflow:hidden}.set-card img{width:100%;height:140px;object-fit:cover;display:block;background:linear-gradient(135deg,#ff66aa,#3b3159)}
 .set-body{padding:14px}.set-body h3{margin:4px 0}.chip{display:inline-block;background:#3b3159;border-radius:999px;padding:3px 10px;margin:2px;font-size:13px;font-weight:800}
 .set-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.set-actions a{align-self:center;font-weight:800}
+button{transition:transform .12s,background .15s,box-shadow .15s}button:hover{transform:translateY(-1px) scale(1.02)}button:active{transform:scale(.96)}
+section{animation:screenin .38s cubic-bezier(.2,.9,.25,1.2) both}
+@keyframes screenin{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+.song{transition:transform .15s,background .15s}.song:hover{transform:translateX(6px)}
+.set-card{transition:transform .18s}.set-card:hover{transform:translateY(-3px)}
+body.playing .top{display:none}body.playing main{padding:0;max-width:none}
+body.playing #game{height:100dvh;display:flex;flex-direction:column}
+.hud{position:relative;z-index:2;background:rgba(16,13,29,.72);backdrop-filter:blur(6px);padding:8px 12px;font-size:clamp(14px,4vw,22px)}
+#combo{transition:transform .1s}#combo.pulse{transform:scale(1.35);color:#ffe95e}
+#cv{flex:1;min-height:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;background:radial-gradient(circle at 50% 45%,#241a42,#0d0a18 75%)}
+.game-controls{display:flex;gap:8px;justify-content:center;padding:8px;background:rgba(16,13,29,.85)}
+.game-controls button{min-height:44px}
+#help{text-align:center;margin:0;padding:0 8px 8px;background:rgba(16,13,29,.85)}
+@media(orientation:portrait){.hud{font-size:15px}.game-controls button{padding:8px 12px}#cv{flex:none;height:calc(100vw*.75)}body.playing #game{justify-content:center}}
+.stats-wrap{display:grid;grid-template-columns:1fr;gap:16px}@media(min-width:700px){.stats-wrap{grid-template-columns:240px 1fr}}
+.stats-grade{font-size:150px;font-weight:950;text-align:center;line-height:1;color:#ffe95e;text-shadow:0 0 42px rgba(255,233,94,.55);animation:gradepop .7s cubic-bezier(.2,1.4,.3,1) both}
+@keyframes gradepop{0%{transform:scale(.1) rotate(-14deg);opacity:0}60%{transform:scale(1.18) rotate(3deg)}100%{transform:scale(1)}}
+.stat-row{display:flex;align-items:center;gap:10px;margin:10px 0;font-weight:900}
+.stat-row .bar{flex:1;height:18px;border-radius:99px;background:#332a55;overflow:hidden}
+.stat-row .bar i{display:block;height:100%;border-radius:99px;animation:barfill .9s .2s ease both}
+@keyframes barfill{from{width:0}}
+.hit300{background:#55ccff}.hit100{background:#88ee55}.hit50{background:#ffcc22}.hitmiss{background:#ff4444}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.stat-box{background:#1d1733;border-radius:20px;padding:14px;text-align:center;animation:screenin .5s both}
+.stat-box b{display:block;font-size:26px}.stat-box span{opacity:.8;font-size:13px;font-weight:800}
 </style></head><body><a href="sz.html" style="position:fixed;top:8px;right:8px;z-index:99999;background:#000;color:#0f0;padding:6px 10px;border:1px solid #0f0;border-radius:999px;font:700 14px monospace;text-decoration:none">SZ</a>
 <header class="top"><input id="search" placeholder="Search title, artist, difficulty, mapper"><button id="browseTopBtn">Browse beatmaps</button><button id="importBtn">Import .osz/.osu/.osk</button><input id="file" type="file" accept=".osz,.osu,.osk" class="hidden"></header>
 <main>
@@ -51,12 +76,13 @@ main{padding:0 12px 24px;max-width:1100px;margin:auto}.grid{display:grid;grid-te
 <button id="menuSettings">Settings</button>
 <button id="menuImport">Import</button>
 <button id="menuBrowse">Browse beatmaps</button>
+<button id="menuStats">Stats</button>
 </div>
 <p class="small">Main menu music starts after your first tap. Imported beatmap previews play in song select from the map preview point, and gameplay plays the imported audio in sync.</p>
 </section>
 <section id="select" class="grid hidden"><div class="card"><p class="small">Paw Rhythm by Antler &amp; Paw Labs. A separate rhythm game, original assets, mechanics studied from ppy/osu FOSS MIT. Snake 3D is a <a href="https://antlerpaw.github.io/snake-3d/">separate game that links here</a>.</p><h1 id="title"></h1><p id="meta"></p><p id="stats"></p>
 <div class="modes" id="modes"></div><div class="mods" id="mods"></div>
-<p><button id="selectMenuBtn">Main menu</button> <button id="previewBtn">Preview music</button> <button id="selectBrowseBtn">Browse beatmaps</button></p><p><button id="play" class="primary">PLAY</button> <button id="editorBtn">Editor</button> <button id="settingsBtn">Settings</button></p>
+<p><button id="selectMenuBtn">Main menu</button> <button id="previewBtn">Preview music</button> <button id="selectBrowseBtn">Browse beatmaps</button></p><p><button id="play" class="primary">PLAY</button> <button id="editorBtn">Editor</button> <button id="settingsBtn">Settings</button> <button id="statsBtn">Stats</button></p>
 <h2>Local scores</h2><ol class="scores" id="scores"></ol></div>
 <div class="card"><h2>Song select</h2><div id="songs"></div><p id="status" class="small"></p>
 <p class="small">All four modes: Standard circles sliders spinners, Taiko don kat, Catch fruit droplets bananas hyperdash, Mania keys and hold notes. Imported beatmaps and skins stay on your device, nothing is uploaded.</p></div></section>
@@ -72,10 +98,17 @@ main{padding:0 12px 24px;max-width:1100px;margin:auto}.grid{display:grid;grid-te
 <div id="browseResults" class="browse-grid"></div></section>
 
 <section id="game" class="hidden"><div class="hud"><span id="hp">HP 100</span><span id="modeLabel"></span><span id="score">00000000</span><span id="acc">100.00%</span><span id="combo">0x</span><span id="judge"></span></div>
-<canvas id="cv" width="512" height="384"></canvas><p><button id="pauseBtn">Pause</button> <button id="retryBtn">Retry</button> <button id="quitBtn">Song select</button></p>
+<canvas id="cv" width="512" height="384"></canvas><p class="game-controls"><button id="pauseBtn">Pause</button> <button id="retryBtn">Retry</button> <button id="quitBtn">Song select</button></p>
 <p class="small" id="help"></p></section>
 
 <section id="results" class="card hidden"><h1 id="grade">S</h1><p id="resultText"></p><button id="againBtn" class="primary">Retry</button> <button id="backBtn">Song select</button> <button id="resultsMenuBtn">Main menu</button></section>
+
+<section id="statsScreen" class="card hidden"><h1>Stats</h1>
+<div class="stats-wrap"><div><div class="stats-grade" id="statsGrade">S</div>
+<p id="statsTitle" style="text-align:center;font-weight:900"></p></div>
+<div><div class="stats-grid" id="statsGrid"></div><div id="statsBars"></div></div></div>
+<h2>Lifetime (this device)</h2><div class="stats-grid" id="lifetimeGrid"></div>
+<p><button id="statsRetry" class="primary">Retry</button> <button id="statsBack">Song select</button> <button id="statsMenu">Main menu</button></p></section>
 
 <section id="settings" class="card hidden"><h2>Settings</h2>
 <label>Universal offset ms <input id="offset" type="number" min="-500" max="500"></label>
@@ -96,7 +129,8 @@ main{padding:0 12px 24px;max-width:1100px;margin:auto}.grid{display:grid;grid-te
 </main>
 <script type="module">
 import {builtinMap,parseOsu,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,parseSkinIni,accuracy,gradeFor,preemptMs,circleRadius,sliderBallAt,judgeTaiko,applyMods} from './rhythm.js';
-import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod} from './ui.js';
+import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars} from './ui.js';
+import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject,taikoNotes} from './port.js';
 import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
 import {searchBeatmapsWithSource,fetchWithTimeout,BROWSE_DOWNLOAD_TIMEOUT_MS,formatPlays,modeLabel} from './browse.js';
@@ -111,7 +145,7 @@ let selected=1,mods=new Set(),skin=null,audio=null,state=null,map=maps[1].map;
 let mode='standard',startAt=0,pausedAt=0,pauseTotal=0,lastFrame=0;
 let cursor={x:256,y:192},target={...cursor},held=false,bindTarget=null,editObjects=[];
 // custom mode state
-let notes=[],custom=null;
+let notes=[],custom=null,particles=[],trail=[],lastJudgeAt=-9999,lastCombo=0,shakeUntil=0,countdownEnd=0,lastBurstCount=0;
 try{JSON.parse(localStorage.getItem('paw-rhythm-imported')||'[]').forEach((m,i)=>maps.push(songEntry(parseOsu(m.text),'imported',i)))}catch(e){}
 function saveSettings(){localStorage.setItem(PORT_SETTINGS_KEY,JSON.stringify(settings))}
 function hit(kind){if(settings.hitsoundsOn&&audioStarted)pawAudio.hitsound(kind)}
@@ -147,7 +181,7 @@ function startVisualizer(){
 function dismissStartup(){
  if($('startup').classList.contains('hidden'))return;
  audioStarted=true;pawAudio.ensure();hit('start');enterMenu()}
-function show(id){['startup','menu','select','browse','game','results','settings','editor'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='select')renderSelect();if(id==='editor')drawEditor()}
+function show(id){document.body.classList.toggle('playing',id==='game');['startup','menu','select','browse','game','results','statsScreen','settings','editor'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='select')renderSelect();if(id==='editor')drawEditor()}
 const HELP={standard:'Tap, click or Z/X on circles. Hold sliders, circle the spinner.',
 taiko:'F don, J kat, or tap left and right halves.',
 catch:'Left/Right or Z/X move the catcher, Shift dashes twice as fast, red hyperfruit gives hyperdash. Drag on touch.',
@@ -175,7 +209,7 @@ function start(){
  if(mode==='catch')notes=catchObjects(map);
  if(mode==='mania')notes=maniaNotes(map,settings.maniaKeys);
  notes.forEach(n=>{n.done=false;n.headError=null;n.holding=false});
- cursor={x:256,y:192};target={...cursor};pauseTotal=0;pausedAt=0;lastFrame=performance.now();
+ cursor={x:256,y:192};target={...cursor};particles=[];trail=[];lastBurstCount=0;lastCombo=0;countdownEnd=performance.now()+900;pauseTotal=0;pausedAt=0;lastFrame=performance.now();
  startAt=performance.now()+state.leadIn/state.speed;
  clearTimeout(previewTimer);
  if(settings.musicOn&&audio&&maps[selected]?.source==='imported'){pawAudio.stopBuiltin();audio.volume=settings.volume;audio.playbackRate=state.speed;audio.currentTime=0;audio.play().catch(()=>{})}
@@ -199,15 +233,49 @@ function finish(){
  else{const c=custom.counts;acc=maniaAccuracy(c);
   grade=custom.failed?'F':acc===100?'SS':acc>95?'S':acc>90?'A':acc>80?'B':'C';score=custom.score;maxCombo=custom.maxCombo;
   text=`Mania score ${formatScore(score)} accuracy ${acc.toFixed(2)}% max combo ${maxCombo}x PERFECT ${c.perfect} GREAT ${c.great} GOOD ${c.good} OK ${c.ok} MEH ${c.meh} MISS ${c.miss}`}
- pawAudio.stopBuiltin();audio?.pause();hit(grade==='F'?'miss':'finish');$('grade').textContent=grade;$('resultText').textContent=text;saveScore(score,acc,grade,maxCombo);show('results')}
-function customAward(value,comboDelta,countsKey){
+ pawAudio.stopBuiltin();audio?.pause();hit(grade==='F'?'miss':'finish');$('grade').textContent=grade;$('resultText').textContent=text;saveScore(score,acc,grade,maxCombo);renderStats(grade,acc,score,maxCombo);show('statsScreen')}
+function renderStats(grade,acc,score,maxCombo){
+ const counts=mode==='standard'?state.counts:custom.counts;
+ $('statsGrade').textContent=grade;
+ $('statsTitle').textContent=map.title+' ['+map.version+'] · '+mode;
+ const box=(v,l)=>`<div class="stat-box"><b>${v}</b><span>${l}</span></div>`;
+ $('statsGrid').innerHTML=box(formatScore(score),'score')+box(acc.toFixed(2)+'%','accuracy')
+  +box(maxCombo+'x','max combo')+box(grade,'grade');
+ $('statsBars').innerHTML=countBars(counts).map(r=>
+  `<div class="stat-row"><span style="width:52px">${r.label}</span><div class="bar"><i class="${r.className}" style="width:${r.percent}%"></i></div><span>${r.value}</span></div>`).join('');
+ const life=lifetimeStats(JSON.parse(localStorage.getItem(PORT_SCORES_KEY)||'{}'));
+ $('lifetimeGrid').innerHTML=box(life.plays,'plays')+box(life.maps,'maps scored')
+  +box(formatScore(life.totalScore),'total score')+box(life.bestAccuracy.toFixed(2)+'%','best accuracy')
+  +box(life.averageAccuracy.toFixed(2)+'%','average accuracy')+box(life.maxCombo+'x','best combo')
+  +box('SS '+life.grades.SS+' · S '+life.grades.S+' · A '+life.grades.A,'top grades')}
+function openLifetimeStats(){
+ const life=lifetimeStats(JSON.parse(localStorage.getItem(PORT_SCORES_KEY)||'{}'));
+ $('statsGrade').textContent=life.grades.SS?'SS':life.grades.S?'S':life.plays?'A':'-';
+ $('statsTitle').textContent='Lifetime stats on this device';
+ renderStats($('statsGrade').textContent,life.bestAccuracy,life.totalScore,life.maxCombo);
+ $('statsTitle').textContent='Lifetime stats on this device';show('statsScreen')}
+function customAward(value,comboDelta,countsKey){lastJudgeAt=performance.now();
  if(countsKey)custom.counts[countsKey]++;
  custom.score+=value;
  if(comboDelta>0){custom.combo++;custom.maxCombo=Math.max(custom.maxCombo,custom.combo);custom.hp=Math.min(100,custom.hp+2)}
  else if(comboDelta<0){custom.combo=0;custom.hp=Math.max(0,custom.hp-8)}
  if(custom.hp<=0&&!custom.diff.noFail)custom.failed=true}
 function draw(){
- const c=$('cv'),x=c.getContext('2d');x.fillStyle=`rgba(16,13,29,${settings.backgroundDim})`;x.fillRect(0,0,512,384);
+ const c=$('cv'),x=c.getContext('2d');
+ // fit 512x384 playfield into the real canvas box, letterboxed, so
+ // portrait phones get a big playfield instead of a squashed strip
+ const cw=c.clientWidth||512,ch=c.clientHeight||384;
+ if(c.width!==Math.round(cw*devicePixelRatio)||c.height!==Math.round(ch*devicePixelRatio)){
+  c.width=Math.round(cw*devicePixelRatio);c.height=Math.round(ch*devicePixelRatio)}
+ const sc=Math.min(c.width/512,c.height/384);
+ x.setTransform(1,0,0,1,0,0);
+ x.fillStyle=`rgba(13,10,24,${Math.max(.55,settings.backgroundDim)})`;
+ x.fillRect(0,0,c.width,c.height);
+ let shx=0,shy=0;
+ if(performance.now()<shakeUntil){shx=(Math.random()-.5)*10;shy=(Math.random()-.5)*8}
+ x.translate((c.width-512*sc)/2+shx*sc,(c.height-384*sc)/2+shy*sc);x.scale(sc,sc);
+ x.fillStyle='rgba(255,255,255,.045)';x.fillRect(0,0,512,384);
+ x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=2;x.strokeRect(1,1,510,382);
  const t=now();
  if(mode==='taiko'){x.fillStyle='#2a2147';x.fillRect(0,150,512,90);x.strokeStyle='#fff';x.beginPath();x.arc(90,195,42,0,7);x.stroke();
   for(const n of notes){if(n.done)continue;const px=90+(n.time-t)*.35;if(px<40||px>540)continue;
@@ -237,16 +305,65 @@ function draw(){
   maniaKeys(keys).forEach((k,i)=>x.fillText(k.replace('Key',''),left+i*laneW+laneW/2-8,368))}
  else{
   const pre=preemptMs(state.difficulty.ar),r=circleRadius(state.difficulty.cs);
-  for(const o of [...state.objects].reverse()){if(o.state==='done'||t<o.time-pre||t>o.endTime+300)continue;
-   const col=o.color||'#ff66aa';x.strokeStyle=col;x.fillStyle=col;x.lineWidth=5;
-   if(o.kind==='slider'){x.beginPath();o.curve.points.forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y));x.globalAlpha=.75;x.stroke();x.globalAlpha=1;
-    if(t>=o.time&&t<=o.endTime){const b=sliderBallAt(o,t);x.beginPath();x.arc(b.x,b.y,r*.8,0,7);x.stroke()}}
-   if(o.kind==='spinner'){x.beginPath();x.arc(256,192,90,0,7);x.stroke();x.fillStyle='#fff';x.fillText('SPIN '+Math.floor(o.spins)+'/'+Math.ceil(o.requiredSpins),225,192);continue}
-   if(o.kind==='hold')continue;
-   const p=o.kind==='slider'?o.curve.points[0]:o;x.beginPath();x.arc(p.x,p.y,r,0,7);x.globalAlpha=.35;x.fill();x.globalAlpha=1;x.stroke();
-   const approach=r*(1+2*Math.max(0,(o.time-t)/pre));x.beginPath();x.arc(p.x,p.y,approach,0,7);x.stroke();
-   x.fillStyle='#fff';x.font='bold 20px system-ui';x.fillText(String(o.number||1),p.x-6,p.y+7)}
-  x.fillStyle='#fff';x.beginPath();x.arc(cursor.x,cursor.y,10,0,7);x.fill()}
+  // follow points between upcoming objects
+  const upcoming=state.objects.filter(o=>o.state!=='done'&&o.kind!=='spinner');
+  for(let i=1;i<Math.min(upcoming.length,8);i++){
+   const a=upcoming[i-1],b=upcoming[i];
+   if(t<b.time-pre||t>b.time)continue;
+   const from=a.kind==='slider'?a.curve.points[a.slides%2?a.curve.points.length-1:0]:a;
+   const dist=Math.hypot(b.x-from.x,b.y-from.y),n=Math.floor(dist/36);
+   for(let k=1;k<=n;k++){const f=k/(n+1);
+    drawFollowPoint(x,from.x+(b.x-from.x)*f,from.y+(b.y-from.y)*f,
+     Math.min(1,Math.max(0,(t-(a.endTime+(b.time-a.endTime)*f)+300)/300)))}}
+  for(const o of [...state.objects].reverse()){
+   if(o.state==='done'||t<o.time-pre||t>o.endTime+300)continue;
+   const col=o.color||SKIN.comboColors[0];
+   const ap=approachState(t,o.time,pre);
+   const fade=state.difficulty.hidden?Math.max(0,1-(t-(o.time-pre))/(pre*.6)):ap.alpha;
+   if(o.kind==='slider'){
+    drawSliderBody(x,o.curve.points,r,col,Math.max(.25,fade));
+    const end=o.curve.points[o.curve.points.length-1];
+    if(o.slides>1)drawReverseArrow(x,end.x,end.y,r,
+     Math.atan2(o.curve.points[o.curve.points.length-2].y-end.y,
+      o.curve.points[o.curve.points.length-2].x-end.x),col);
+    drawHitCircle(x,o.curve.points[0].x,o.curve.points[0].y,r,col,o.number,fade);
+    if(t<o.time)drawApproach(x,o.curve.points[0].x,o.curve.points[0].y,r,col,ap.scale,fade);
+    if(t>=o.time&&t<=o.endTime){const b=sliderBallAt(o,t);
+     drawSliderBall(x,b.x,b.y,r,col,.5+.5*Math.sin(t/90))}}
+   else if(o.kind==='spinner'){
+    const prog=Math.min(1,o.spins/Math.max(1,o.requiredSpins));
+    drawSpinner(x,256,192,92,t/260,prog);
+    x.fillStyle='#fff';x.textAlign='center';x.font='900 24px system-ui';
+    x.fillText('SPIN '+Math.floor(o.spins)+'/'+Math.ceil(o.requiredSpins),256,316)}
+   else if(o.kind==='hold')continue;
+   else{
+    drawHitCircle(x,o.x,o.y,r,col,o.number,fade);
+    if(t<o.time)drawApproach(x,o.x,o.y,r,col,ap.scale,fade)}}
+  // hit bursts -> particles + judgement pop + miss shake
+  if(state.bursts.length>lastBurstCount){
+   for(const b of state.bursts.slice(lastBurstCount)){
+    if(b.label==='MISS')shakeUntil=performance.now()+220;
+    else particles.push(...makeParticles(cursor.x,cursor.y,
+      b.label==='300'?'#55ccff':b.label==='100'?'#88ee55':'#ffcc22',18,b.at));
+    lastJudgeAt=performance.now()}
+   lastBurstCount=state.bursts.length}
+  trail.push({...cursor});if(trail.length>14)trail.shift();
+  drawCursor(x,cursor.x,cursor.y,trail,held)}
+ // particles, judgement, countdown overlays for every mode
+ const nowMs=performance.now();
+ particles=particles.filter(pt=>nowMs-(pt.born||nowMs)<540);
+ for(const pt of particles){if(!pt.born)pt.born=nowMs;
+  const q=particleAt(pt,nowMs-pt.born);
+  x.save();x.globalAlpha=q.alpha;x.fillStyle=pt.color;
+  x.beginPath();x.arc(q.x,q.y,Math.max(.5,q.r),0,7);x.fill();x.restore()}
+ const judgeLabel=mode==='standard'?state.judge:custom.judge;
+ if(judgeLabel&&nowMs-lastJudgeAt<650)
+  drawJudgement(x,judgeLabel,nowMs-lastJudgeAt);
+ if(nowMs<countdownEnd){
+  const n=Math.ceil((countdownEnd-nowMs)/300);
+  x.save();x.textAlign='center';x.font='950 92px system-ui';
+  x.fillStyle='rgba(255,255,255,.92)';x.shadowColor='#ff66aa';x.shadowBlur=34;
+  x.fillText(n>0?String(n):'GO!',256,210);x.restore()}
  const hp=mode==='standard'?state.hp:custom.hp;
  const score=mode==='standard'?state.score:custom.score;
  const combo=mode==='standard'?state.combo:custom.combo;
@@ -255,7 +372,11 @@ function draw(){
   :(()=>{const c=custom.counts,tot=c.n300+c.n100+c.nMiss;return tot?(c.n300*300+c.n100*150)/(tot*300)*100:100})();
  $('hp').textContent='HP '+Math.round(hp);$('score').textContent=formatScore(score);
  $('acc').textContent=acc.toFixed(2)+'%';$('combo').textContent=combo+'x';
- $('judge').textContent=mode==='standard'?state.judge:custom.judge}
+ $('judge').textContent=mode==='standard'?state.judge:custom.judge;
+ if(combo!==lastCombo){lastCombo=combo;
+  $('combo').classList.toggle('pulse',combo>0&&combo%10===0);
+  if(combo===0)shakeUntil=performance.now()+180;
+  lastJudgeAt=performance.now()}}
 function loop(){
  if($('game').classList.contains('hidden')||pausedAt)return;
  const frameNow=performance.now(),dt=Math.min(50,frameNow-lastFrame);lastFrame=frameNow;
@@ -340,7 +461,10 @@ addEventListener('keyup',e=>{
 function pause(){if(pausedAt){pauseTotal+=performance.now()-pausedAt;pausedAt=0;lastFrame=performance.now();if(settings.musicOn&&audio&&maps[selected]?.source==='imported')audio.play().catch(()=>{});else if(settings.musicOn&&audioStarted)pawAudio.startBuiltin(map.version,state.speed);requestAnimationFrame(loop);$('pauseBtn').textContent='Pause'}
  else{pausedAt=performance.now();audio?.pause();pawAudio.stopBuiltin();$('pauseBtn').textContent='Resume'}}
 $('pauseBtn').onclick=pause;$('retryBtn').onclick=start;$('quitBtn').onclick=()=>{pawAudio.stopBuiltin();audio?.pause();show('select');if(audioStarted)startPreview()};
-$('againBtn').onclick=start;$('backBtn').onclick=()=>{show('select');if(audioStarted)startPreview()};
+$('againBtn').onclick=start;
+$('statsRetry').onclick=start;$('statsBack').onclick=()=>show('select');
+$('statsMenu').onclick=enterMenu;$('statsBtn').onclick=openLifetimeStats;
+$('menuStats').onclick=()=>{audioStarted=true;openLifetimeStats()};$('backBtn').onclick=()=>{show('select');if(audioStarted)startPreview()};
 $('play').onclick=start;$('search').oninput=renderSelect;$('importBtn').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const name=f.name.toLowerCase();
  if(name.endsWith('.osu')){const text=await f.text(),m=parseOsu(text);maps.unshift(songEntry(m,'imported',0));selected=0;mode=GAME_MODES[m.mode||0].id}
@@ -498,5 +622,6 @@ if(q.get('ui')==='editor')show('editor');
 if(q.get('ui')==='settings'){syncSettings();show('settings')}
 if(q.get('ui')==='browse')openBrowse(q.get('q')||'Rockefeller Street');
 if(q.get('play')==='1'){audioStarted=true;start()}
+if(q.get('ui')==='stats'){state=createRhythmState(map,{mods:[]});state.counts={n300:42,n100:5,n50:1,nMiss:2};custom={counts:state.counts};renderStats('S',96.4,1234567,88);show('statsScreen')}
 if(q.get('results')==='1'){state=createRhythmState(map,{mods:[]});state.counts={n300:20,n100:2,n50:0,nMiss:0};state.score=123456;state.maxCombo=22;finish()}
 </script></body></html>

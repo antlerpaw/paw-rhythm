@@ -59,3 +59,25 @@ export function toggleMod(mods,mod){
   }
   return next;
 }
+// Stats screen aggregation over the local score store
+// ({key: [{score,accuracy,grade,maxCombo,date}]}), osu! profile style:
+// plays, total score, best accuracy, max combo, grade distribution.
+export function lifetimeStats(all={}){
+  const scores=Object.values(all).flat().filter(Boolean);
+  const grades={SS:0,S:0,A:0,B:0,C:0,D:0,F:0};
+  let totalScore=0,bestAccuracy=0,maxCombo=0,accSum=0;
+  for(const s of scores){
+    totalScore+=s.score||0;accSum+=s.accuracy||0;
+    bestAccuracy=Math.max(bestAccuracy,s.accuracy||0);
+    maxCombo=Math.max(maxCombo,s.maxCombo||0);
+    if(s.grade in grades)grades[s.grade]++;
+  }
+  return {plays:scores.length,totalScore,bestAccuracy,maxCombo,grades,
+    averageAccuracy:scores.length?accSum/scores.length:0,
+    maps:Object.keys(all).filter(k=>(all[k]||[]).length).length};
+}
+export function countBars(counts={}){
+  const rows=resultRows(counts);
+  const total=rows.reduce((a,r)=>a+r.value,0)||1;
+  return rows.map(r=>({...r,percent:Math.round(r.value/total*1000)/10}));
+}

@@ -15,6 +15,24 @@ uploaded.
 
 ## News
 
+- 2026-12-27: Default skin and animations, osu!lazer style. The lazer
+  default Argon skin is drawn in code in ppy/osu (MIT), not shipped as
+  images, so Paw Rhythm now paints its default skin procedurally the
+  same way (`skin.js`): combo-colour hit circles with white rims and
+  numbers, approach circles shrinking 3x to 1x with fade-in, slider
+  bodies with white borders, follow circle and reverse arrows, animated
+  spinner, cursor with trail, follow points, hit particles, judgement
+  pop, miss shake, combo pulse and a 3-2-1 countdown. Gameplay is now
+  fullscreen with the top bar hidden and the 512x384 playfield
+  letterboxed to the real screen, fixing the squashed portrait layout
+  with clipped approach circles. New osu!-style stats screen after every
+  play: animated grade, score, accuracy, max combo, 300/100/50/miss
+  bars, plus lifetime stats on this device (plays, total score, best
+  and average accuracy, best combo, top grades), also from the main
+  menu and song select Stats buttons, deep link `?ui=stats`. The Legacy
+  image skin from ppy/osu-resources is CC BY-NC 4.0 and is not
+  redistributed here, imported .osk skins still apply combo colours.
+
 - 2026-12-26: Beatmap browse search no longer hangs on
   "Searching beatmapsets...". The old build fetched only the
   osu.direct mirror with no timeout, and that mirror can take far
@@ -66,8 +84,8 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT HR DT HD, pause, results with grade
-and counts, local scores per map, mode and mods, settings for offset,
+panel with AR OD CS HP, mods EZ NF HT HR DT HD, pause, stats screen with grade,
+counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 
 ## Browse and download beatmaps
