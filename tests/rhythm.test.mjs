@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1309,4 +1309,59 @@ test('repel: objects flee the cursor, drawn position is judged, excludes autopla
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('repelOffset(o,cursor)'));
   assert.ok(html.includes('repelOffset(a,cursor)'));
+});
+
+test('magnetised: objects are pulled to the cursor, drawn position is judged, excludes autoplay and repel, 1.00x',()=>{
+  const base={hp:5,cs:5,od:5,ar:5,sliderMultiplier:1.4,sliderTickRate:1};
+  const mg=applyMods(base,['MG']);
+  assert.equal(mg.magnetised,true);assert.equal(MODS.MG.name,'Magnetised');
+  assert.equal(mg.scoreMultiplier,1,'MG is 1.00x here');
+  assert.equal(applyMods(base,[]).magnetised,false);
+  assert.ok(Math.abs(applyMods(base,['HD','MG']).scoreMultiplier-1.06)<1e-9);
+  const noAt=applyMods(base,['AT','MG']);
+  assert.equal(noAt.magnetised,true);assert.equal(noAt.autoplay,false,'MG wins over AT');
+  const noRp=applyMods(base,['RP','MG']);
+  assert.equal(noRp.magnetised,true);assert.equal(noRp.repel,false,'MG wins over RP');
+  assert.equal(noRp.mods.includes('RP'),false);
+  // pure helper: no cursor, far cursor, dead centre and spinner never move
+  const o={kind:'circle',x:200,y:192};
+  assert.deepEqual(magnetisedOffset(o,null),{x:0,y:0});
+  assert.deepEqual(magnetisedOffset(o,{x:NaN,y:192}),{x:0,y:0});
+  assert.deepEqual(magnetisedOffset(o,{x:200,y:192}),{x:0,y:0},'dead centre pulls nothing');
+  assert.deepEqual(magnetisedOffset(o,{x:200-MAGNETISED_RADIUS,y:192}),{x:0,y:0});
+  assert.deepEqual(magnetisedOffset(o,{x:-200,y:192}),{x:0,y:0});
+  assert.deepEqual(magnetisedOffset({kind:'spinner',x:256,y:192},{x:300,y:192}),
+    {x:0,y:0},'spinner stays centred');
+  // halfway into the radius pulls half as hard, directly toward
+  assert.deepEqual(magnetisedOffset(o,{x:290,y:192}),{x:12,y:0});
+  assert.deepEqual(magnetisedOffset(o,{x:200,y:102}),{x:0,y:-12});
+  const diag=magnetisedOffset(o,{x:200+54,y:192+72}); // d=90, toward is (0.6,0.8)
+  assert.ok(Math.abs(diag.x-7.2)<1e-9&&Math.abs(diag.y-9.6)<1e-9);
+  // pull is capped at d: 10 px away the centre lands on the cursor, never past
+  assert.deepEqual(magnetisedOffset(o,{x:210,y:192}),{x:10,y:0});
+  assert.deepEqual(magnetisedPos(o,{x:290,y:192},false),{x:200,y:192});
+  assert.deepEqual(magnetisedPos(o,{x:290,y:192}),{x:212,y:192});
+  // judged centre is the pulled centre: a tap 50 px off centre on
+  // the builtin map (CS4, 36.48 px radius) misses nomod but pulls
+  // the centre about 17 px toward the tap and lands
+  const st=createRhythmState(builtinMap(),{mods:['MG']});
+  const first=st.objects[0];
+  assert.equal(rhythmTap(st,first.time,first.x+50,first.y),'300');
+  const stn=createRhythmState(builtinMap(),{});
+  const fn=stn.objects[0];
+  assert.equal(rhythmTap(stn,fn.time,fn.x+50,fn.y),'','nomod same tap misses');
+  // autopilot aims at the charted centre, where the pull is zero
+  const st2=createRhythmState(builtinMap(),{mods:['AP','MG']});
+  const f2=st2.objects[0],aim=autopilotCursor(st2,f2.time);
+  assert.deepEqual(aim,{x:f2.x,y:f2.y},'AP aims at the charted centre');
+  assert.equal(rhythmTap(st2,f2.time,0,0),'300','AP+MG click lands');
+  const slider=st2.objects.find(q=>q.kind==='slider');
+  slider.state='sliding';
+  const sc=autopilotCursor(st2,slider.time+500);
+  const ball=sliderBallAt(slider,slider.time+500);
+  assert.deepEqual(sc,{x:ball.x,y:ball.y},'AP follows the charted ball');
+  // index draws circles, sliders and follow points at the magnetised offset
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('magnetisedOffset(o,cursor)'));
+  assert.ok(html.includes('magnetisedOffset(a,cursor)'));
 });

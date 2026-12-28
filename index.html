@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -520,8 +520,10 @@ function draw(){
    const fromRaw=a.kind==='slider'?a.curve.points[a.slides%2?a.curve.points.length-1:0]:a;
    const aW=state.difficulty.wiggle?wiggleOffset(t,a):{x:0,y:0};
    const bW=state.difficulty.wiggle?wiggleOffset(t,b):{x:0,y:0};
-   const aR=state.difficulty.repel?repelOffset(a,cursor):{x:0,y:0};
-   const bR=state.difficulty.repel?repelOffset(b,cursor):{x:0,y:0};
+   const aR=state.difficulty.repel?repelOffset(a,cursor)
+    :state.difficulty.magnetised?magnetisedOffset(a,cursor):{x:0,y:0};
+   const bR=state.difficulty.repel?repelOffset(b,cursor)
+    :state.difficulty.magnetised?magnetisedOffset(b,cursor):{x:0,y:0};
    const aOff={x:aW.x+aR.x,y:aW.y+aR.y},bOff={x:bW.x+bR.x,y:bW.y+bR.y};
    const from={x:fromRaw.x+aOff.x,y:fromRaw.y+aOff.y};
    const bPos={x:b.x+bOff.x,y:b.y+bOff.y};
@@ -539,8 +541,9 @@ function draw(){
     :state.difficulty.deflate?deflateScale(t,o.time,pre):dep.scale;
    const ap=approachState(t,o.time,pre);
    const wOff=state.difficulty.wiggle?wiggleOffset(t,o):{x:0,y:0};
-   const rOff=state.difficulty.repel?repelOffset(o,cursor):{x:0,y:0};
-   const wo={x:wOff.x+rOff.x,y:wOff.y+rOff.y}; // WG sway + RP push, drawn = judged
+   const rOff=state.difficulty.repel?repelOffset(o,cursor)
+    :state.difficulty.magnetised?magnetisedOffset(o,cursor):{x:0,y:0};
+   const wo={x:wOff.x+rOff.x,y:wOff.y+rOff.y}; // WG sway + RP push / MG pull, drawn = judged
    const fade=state.difficulty.hidden?Math.max(0,1-(t-(o.time-pre))/(pre*.6))
     :Math.min(1,Math.max(0,(t-appearAt)/(pre*.4)));
    if(o.kind==='slider'){

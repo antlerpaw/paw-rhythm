@@ -25,6 +25,7 @@ export const RHYTHM_MODS=[
   {id:'WG',label:'Wiggle'},
   {id:'DP',label:'Depth'},
   {id:'RP',label:'Repel'},
+  {id:'MG',label:'Magnetised'},
 ];
 export function formatScore(score){
   return String(Math.max(0,Math.floor(score||0))).padStart(8,'0');
@@ -78,7 +79,7 @@ export function toggleMod(mods,mod){
     if(mod==='AP'){next.delete('RX');next.delete('SO');next.delete('AT')}
     if(mod==='RX'){next.delete('AP');next.delete('AT')}
     if(mod==='SO'){next.delete('AP');next.delete('AT')}
-    if(mod==='AT'){next.delete('RX');next.delete('AP');next.delete('SO');next.delete('WG');next.delete('RP')}
+    if(mod==='AT'){next.delete('RX');next.delete('AP');next.delete('SO');next.delete('WG');next.delete('RP');next.delete('MG')}
     if(mod==='FI')next.delete('HD');
     if(mod==='HD'){next.delete('FI');next.delete('TC')}
     if(mod==='HR')next.delete('EZ');
@@ -88,7 +89,8 @@ export function toggleMod(mods,mod){
     if(mod==='TC'){next.delete('HD');next.delete('GR');next.delete('DF')}
     if(mod==='WG')next.delete('AT');
     if(mod==='DP'){next.delete('GR');next.delete('DF')}
-    if(mod==='RP')next.delete('AT');
+    if(mod==='RP'){next.delete('AT');next.delete('MG')}
+    if(mod==='MG'){next.delete('AT');next.delete('RP')}
     next.add(mod);
   }
   return next;

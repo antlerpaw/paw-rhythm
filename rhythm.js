@@ -197,6 +197,7 @@ export const MODS={
   GR:{name:'Grow',score:1},DF:{name:'Deflate',score:1},
   TC:{name:'Traceable',score:1.02},WG:{name:'Wiggle',score:1},
   DP:{name:'Depth',score:1},RP:{name:'Repel',score:1},
+  MG:{name:'Magnetised',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -252,6 +253,10 @@ export function applyMods(difficulty,mods=[]){
   // cannot also drive the play; the wiki lists AT incompatible.
   // RP wins anyway, same as Wiggle.
   if(set.has('RP'))set.delete('AT')
+  // Magnetised pulls objects toward the cursor, the exact opposite
+  // of Repel, so the two cannot stack and Autoplay cannot drive
+  // the play either. MG wins if a caller passes them anyway.
+  if(set.has('MG')){set.delete('AT');set.delete('RP')}
   let{hp,cs,od,ar}=difficulty;
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
@@ -276,7 +281,7 @@ export function applyMods(difficulty,mods=[]){
     swap:set.has('SW'),scoreV2:set.has('SV'),freezeFrame:set.has('FR'),
     bubbles:set.has('BU'),grow:set.has('GR'),deflate:set.has('DF'),
     traceable:set.has('TC'),wiggle:set.has('WG'),depth:set.has('DP'),
-    repel:set.has('RP')};
+    repel:set.has('RP'),magnetised:set.has('MG')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -490,13 +495,43 @@ export function repelPos(o,cursor,repel=true){
   const off=repel?repelOffset(o,cursor):{x:0,y:0};
   return{x:o.x+off.x,y:o.y+off.y};
 }
-// Combined drawn offset for an object: Wiggle sway plus Repel push,
-// each gated by its own mod, so WG and RP stack as one rigid shift
-// and every reader (drawing, taps, tracking, autopilot, bursts)
-// agrees on where the object is.
+// Magnetised (MG, 1.00x here, Standard only, unranked in lazer):
+// hit objects are drawn to the cursor, the mirror of Repel. Within
+// 180 osu!pixels of the charted centre an object is pulled directly
+// toward the cursor by (1 - d/180) * 24 px, capped at d itself so
+// the centre never overshoots past the cursor and a cursor dead on
+// the centre pulls nothing. A far edge tap 50 px off centre pulls
+// the judged centre about 17 px toward the tap, inside the CS4
+// radius, where nomod would miss. A circle or slider moves as one
+// rigid body by its head offset. The drawn position is the judged
+// position: taps and slider tracking read the same offset the
+// drawing used. The autopilot cursor aims at the charted centre,
+// where the pull is zero, so its click lands dead on. Spinners
+// stay centred; timing, radius and judgements are nomod.
+// Incompatible with AT and RP; other modes only get 1.00x.
+export const MAGNETISED_RADIUS=180,MAGNETISED_MAX_PULL=24;
+export function magnetisedOffset(o,cursor){
+  if(!o||o.kind==='spinner'||!cursor
+    ||!Number.isFinite(o.x)||!Number.isFinite(o.y)
+    ||!Number.isFinite(cursor.x)||!Number.isFinite(cursor.y))
+    return{x:0,y:0};
+  const dx=cursor.x-o.x,dy=cursor.y-o.y,d=Math.hypot(dx,dy);
+  if(d===0||d>=MAGNETISED_RADIUS)return{x:0,y:0};
+  const pull=Math.min(d,(1-d/MAGNETISED_RADIUS)*MAGNETISED_MAX_PULL);
+  return{x:dx/d*pull,y:dy/d*pull};
+}
+export function magnetisedPos(o,cursor,magnetised=true){
+  const off=magnetised?magnetisedOffset(o,cursor):{x:0,y:0};
+  return{x:o.x+off.x,y:o.y+off.y};
+}
+// Combined drawn offset for an object: Wiggle sway plus Repel push
+// or Magnetised pull, each gated by its own mod, so WG stacks with
+// either as one rigid shift and every reader (drawing, taps,
+// tracking, autopilot, bursts) agrees on where the object is.
 function objectOffset(time,o,d,cursor){
   const w=d.wiggle?wiggleOffset(time,o):{x:0,y:0};
-  const r=d.repel?repelOffset(o,cursor):{x:0,y:0};
+  const r=d.repel?repelOffset(o,cursor)
+    :d.magnetised?magnetisedOffset(o,cursor):{x:0,y:0};
   return{x:w.x+r.x,y:w.y+r.y};
 }
 function objectPos(time,o,d,cursor){
@@ -899,7 +934,7 @@ export function autopilotCursor(st,time){
     const d=st.difficulty;
     if(!d.wiggle)return{x:b.x,y:b.y};
     const w=wiggleOffset(time,sliding);
-    // Repel: follow the charted ball, not the repelled one, same
+    // Repel/Magnetised: follow the charted ball, not the shifted one, same
     // as circles below: chasing the push only pushes it further.
     return{x:b.x+w.x,y:b.y+w.y}}
   const next=st.objects.find(o=>o.state==='pending');
@@ -915,9 +950,9 @@ export function autopilotCursor(st,time){
   }
   let target=next.kind==='spinner'?{x:256,y:192}
     :wigglePos(time,next,st.difficulty.wiggle);
-  // Repel: aim at the charted centre, inside the repelled circle
-  // (24 px push, 36.48 px CS4 radius), so the AP click lands;
-  // aiming at the repelled centre would push it out of reach.
+  // Repel/Magnetised: aim at the charted centre. Under RP it sits
+  // inside the repelled circle (24 px push, 36.48 px CS4 radius);
+  // under MG the pull there is zero. Either way the AP click lands.
   const arrive=next.kind==='spinner'?next.time
     :next.time-hitWindows(st.difficulty.od).meh;
   if(time>=arrive)return target;

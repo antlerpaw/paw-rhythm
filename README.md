@@ -15,6 +15,24 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Magnetised mod. MG used to be missing, so objects
+  never leaned toward the cursor. MG now sits beside RP in song
+  select at 1.00x here: in Standard every circle and slider is
+  pulled directly toward the cursor within 180 osu!pixels, by
+  (1 - d/180) * 24 px capped at d so the centre never overshoots
+  past the cursor, moving as one rigid body by its head offset.
+  The drawn position is the judged position for taps and slider
+  tracking, so a far edge tap pulls the circle into reach,
+  autopilot aims at the charted centre where the pull is zero,
+  spinners stay centred, and timing, radius and judgements are
+  nomod. MG excludes AT and RP; in the other three modes only
+  the 1.00x multiplier applies. Deep links can preselect it, for
+  example ?mods=MG&play=1.
+  PL: MG standard 1.00x, kola i slidery przyciagane do kursora do
+  24px w promieniu 180px bez przeskakiwania kursora, pozycja
+  rysowana to pozycja trafienia, spinner w centrum, wyklucza AT
+  i RP. Tests 120/120.
+
 - 2026-12-28: Repel mod. RP used to be missing, so objects never
   fled the cursor. RP now sits beside DP in song select at 1.00x
   here: in Standard every circle and slider is pushed directly
@@ -704,7 +722,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW SV FR BU GR DF TC WG DP RP, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW SV FR BU GR DF TC WG DP RP MG, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 
