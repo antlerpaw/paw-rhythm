@@ -15,6 +15,19 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Cinema mod. CN used to be missing, so watching a
+  map play itself meant AT with the full HUD on top. CN now sits
+  beside MG in song select at 0.00x: the game aims, clicks, holds
+  sliders and spins exactly like Autoplay, manual input is
+  ignored and the score stays 0, but the whole HUD (HP, score,
+  accuracy, combo) is hidden so the map plays as a film. CN
+  replaces AT and excludes RX, AP, SO, WG, RP and MG; in the
+  other three modes the HUD hides and the 0.00x multiplier
+  applies. Deep links can preselect it, for example
+  ?mods=CN&play=1.
+  PL: CN 0.00x, gra sama jak AT, HUD ukryty, wynik 0, wyklucza
+  AT RX AP SO WG RP MG. Tests 121/121.
+
 - 2026-12-28: Magnetised mod. MG used to be missing, so objects
   never leaned toward the cursor. MG now sits beside RP in song
   select at 1.00x here: in Standard every circle and slider is
@@ -722,7 +735,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW SV FR BU GR DF TC WG DP RP MG, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW SV FR BU GR DF TC WG DP RP MG CN, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 

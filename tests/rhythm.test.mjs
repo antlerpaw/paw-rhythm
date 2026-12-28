@@ -1365,3 +1365,28 @@ test('magnetised: objects are pulled to the cursor, drawn position is judged, ex
   assert.ok(html.includes('magnetisedOffset(o,cursor)'));
   assert.ok(html.includes('magnetisedOffset(a,cursor)'));
 });
+
+test('cinema: autoplay film, HUD hidden, 0.00x, excludes AT RX AP SO WG RP MG',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const cn=applyMods(base,['CN']);
+  assert.equal(cn.cinema,true);assert.equal(MODS.CN.name,'Cinema');
+  assert.equal(cn.autoplay,true,'CN drives the play like AT');
+  assert.equal(cn.scoreMultiplier,0,'CN is 0.00x unranked');
+  assert.equal(applyMods(base,['HD','DT','CN']).scoreMultiplier,0);
+  assert.equal(applyMods(base,[]).cinema,false);
+  assert.equal(applyMods(base,['AT']).cinema,false,'AT keeps its HUD');
+  const all=applyMods(base,['CN','AT','RX','AP','SO','WG','RP','MG']);
+  assert.deepEqual(all.mods,['CN'],'CN wins over assist/motion mods');
+  // the film plays itself perfectly with no input, score stays 0
+  const st=createRhythmState(practiceMap(),{mods:['CN','NF']});
+  assert.equal(rhythmTap(st,st.objects[0].time,0,0),'','manual tap ignored');
+  for(let t=0;t<=15000;t+=250)rhythmUpdate(st,t);
+  assert.equal(st.finished,true);
+  assert.equal(st.counts.nMiss,0);assert.equal(st.score,0);
+  assert.ok(st.counts.n300>=st.objects.length,'all max: '+JSON.stringify(st.counts));
+  // index hides the HUD only under CN
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('id="hud"'));
+  assert.ok(html.includes("$('hud').classList.toggle('hidden',!!diff.cinema)"));
+  assert.ok(html.includes("band.side==='bottom'&&!(mode==='standard'?state?.difficulty?.cinema:custom?.diff?.cinema)"),'canvas combo band hidden too');
+});

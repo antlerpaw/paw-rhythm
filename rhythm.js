@@ -198,6 +198,7 @@ export const MODS={
   TC:{name:'Traceable',score:1.02},WG:{name:'Wiggle',score:1},
   DP:{name:'Depth',score:1},RP:{name:'Repel',score:1},
   MG:{name:'Magnetised',score:1},
+  CN:{name:'Cinema',score:0},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -257,6 +258,13 @@ export function applyMods(difficulty,mods=[]){
   // of Repel, so the two cannot stack and Autoplay cannot drive
   // the play either. MG wins if a caller passes them anyway.
   if(set.has('MG')){set.delete('AT');set.delete('RP')}
+  // Cinema is Autoplay as a film: the game plays the map itself
+  // and the HUD is hidden, at 0.00x. It replaces AT and cannot
+  // stack with the manual-assist mods RX, AP or SO, nor with
+  // WG, RP or MG, which all exclude an autoplay-driven cursor.
+  // CN wins if a caller passes them together anyway.
+  if(set.has('CN')){set.delete('AT');set.delete('RX');set.delete('AP');
+    set.delete('SO');set.delete('WG');set.delete('RP');set.delete('MG')}
   let{hp,cs,od,ar}=difficulty;
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
@@ -274,7 +282,7 @@ export function applyMods(difficulty,mods=[]){
     pitchShift:set.has('NC')||set.has('DC'),
     suddenDeath:set.has('SD'),perfect:set.has('PF'),
     flashlight:set.has('FL'),spunOut:set.has('SO'),relax:set.has('RX'),
-    autopilot:set.has('AP'),autoplay:set.has('AT'),fadeIn:set.has('FI'),
+    autopilot:set.has('AP'),autoplay:set.has('AT')||set.has('CN'),cinema:set.has('CN'),fadeIn:set.has('FI'),
     accuracyChallenge:set.has('AC'),mirror:set.has('MR'),
     random:set.has('RD'),holdOff:set.has('HO'),muted:set.has('MU'),
     barrelRoll:set.has('BR'),strictTracking:set.has('ST'),

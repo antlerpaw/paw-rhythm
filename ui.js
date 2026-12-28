@@ -26,6 +26,7 @@ export const RHYTHM_MODS=[
   {id:'DP',label:'Depth'},
   {id:'RP',label:'Repel'},
   {id:'MG',label:'Magnetised'},
+  {id:'CN',label:'Cinema'},
 ];
 export function formatScore(score){
   return String(Math.max(0,Math.floor(score||0))).padStart(8,'0');
@@ -76,10 +77,10 @@ export function toggleMod(mods,mod){
     if(mod==='PF'){next.delete('NF');next.delete('SD');next.delete('AC')}
     if(mod==='NF'){next.delete('SD');next.delete('PF');next.delete('AC')}
     if(mod==='AC'){next.delete('NF');next.delete('SD');next.delete('PF')}
-    if(mod==='AP'){next.delete('RX');next.delete('SO');next.delete('AT')}
-    if(mod==='RX'){next.delete('AP');next.delete('AT')}
-    if(mod==='SO'){next.delete('AP');next.delete('AT')}
-    if(mod==='AT'){next.delete('RX');next.delete('AP');next.delete('SO');next.delete('WG');next.delete('RP');next.delete('MG')}
+    if(mod==='AP'){next.delete('RX');next.delete('SO');next.delete('AT');next.delete('CN')}
+    if(mod==='RX'){next.delete('AP');next.delete('AT');next.delete('CN')}
+    if(mod==='SO'){next.delete('AP');next.delete('AT');next.delete('CN')}
+    if(mod==='AT'){next.delete('RX');next.delete('AP');next.delete('SO');next.delete('WG');next.delete('RP');next.delete('MG');next.delete('CN')}
     if(mod==='FI')next.delete('HD');
     if(mod==='HD'){next.delete('FI');next.delete('TC')}
     if(mod==='HR')next.delete('EZ');
@@ -87,10 +88,11 @@ export function toggleMod(mods,mod){
     if(mod==='DF'){next.delete('GR');next.delete('TC');next.delete('DP')}
     if(mod==='GR'){next.delete('DF');next.delete('TC');next.delete('DP')}
     if(mod==='TC'){next.delete('HD');next.delete('GR');next.delete('DF')}
-    if(mod==='WG')next.delete('AT');
+    if(mod==='WG'){next.delete('AT');next.delete('CN')}
     if(mod==='DP'){next.delete('GR');next.delete('DF')}
-    if(mod==='RP'){next.delete('AT');next.delete('MG')}
-    if(mod==='MG'){next.delete('AT');next.delete('RP')}
+    if(mod==='RP'){next.delete('AT');next.delete('MG');next.delete('CN')}
+    if(mod==='MG'){next.delete('AT');next.delete('RP');next.delete('CN')}
+    if(mod==='CN'){next.delete('AT');next.delete('RX');next.delete('AP');next.delete('SO');next.delete('WG');next.delete('RP');next.delete('MG')}
     next.add(mod);
   }
   return next;

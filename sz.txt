@@ -52,3 +52,4 @@ c+PR Mod=DF;Score1.00;StandardOnly;Appear4.00x>DeflateLinear>1.00x@HitTime;NoApp
 c+PR Mod=TC;Score1.02;StandardOnly;Circle+SliderHeadAlpha0;ApproachOnly>JudgedR@HitTime;FollowPoints0;SliderBody/Ball/Tail+SpinnerVisible;JudgeNomod;ExcludesHD/GR/DF;OtherModes1.02Only
 c+PR Mod=WG;Score1.00;StandardOnly;Circle+SliderRigidSway16pxEachWay/360ms;SeedChartTime+Pos;DrawnPos>JudgedPos;Tap+SliderTrack+AutopilotAimOffset;SpinnerCentre;Time/Radius/JudgeNomod;ExcludesAT;OtherModes1.00Only
 c+PR Mod=MG;Score1.00;StandardOnly;Circle+SliderRigidPullTowardCursor(1-d/180)*24pxCap@d@d&lt;180;NoOvershoot;DrawnPos&gt;JudgedPos;Tap+SliderTrackPulled;AutopilotAimCharted;SpinnerCentre;Time/Radius/JudgeNomod;ExcludesAT/RP;OtherModes1.00Only
+c+PR Mod=CN;Score0.00;AutoplayFilm;GameAimsClicksHoldsSpins;ManualInputIgnored;Score0;HudHidden;ExcludesAT/RX/AP/SO/WG/RP/MG;OtherModesHudHidden0.00Only

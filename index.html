@@ -123,7 +123,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 <p id="browseStatusLine" class="small">Type a title or artist, for example Rockefeller Street or Freedom Dive, then Search.</p><p><button id="browseRetry" class="hidden">Retry search</button></p>
 <div id="browseResults" class="browse-grid"></div></section>
 
-<section id="game" class="hidden"><div class="hud"><span id="hp">HP 100</span><span id="modeLabel"></span><span id="score">00000000</span><span id="acc">100.00%</span><span id="combo">0x</span><span id="judge"></span></div>
+<section id="game" class="hidden"><div class="hud" id="hud"><span id="hp">HP 100</span><span id="modeLabel"></span><span id="score">00000000</span><span id="acc">100.00%</span><span id="combo">0x</span><span id="judge"></span></div>
 <canvas id="cv" width="512" height="384"></canvas><p class="game-controls"><button id="pauseBtn">Pause</button> <button id="retryBtn">Retry</button> <button id="quitBtn">Song select</button></p>
 <p class="small" id="help"></p></section>
 
@@ -323,6 +323,7 @@ function start(){
  if(settings.musicOn&&audio&&maps[selected]?.source==='imported'){pawAudio.stopBuiltin();audio.volume=settings.volume;audio.playbackRate=state.speed;audio.preservesPitch=!diff.pitchShift;if('webkitPreservesPitch' in audio)audio.webkitPreservesPitch=!diff.pitchShift;audio.currentTime=0;audio.play().catch(()=>{})}
  else if(settings.musicOn&&audioStarted){audio?.pause();pawAudio.setVolumes(settings.volume,settings.volume);pawAudio.startBuiltin(map.version,state.speed,diff.pitchShift)}
  $('modeLabel').textContent=(practiceRun?'Practice · ':'')+GAME_MODES.find(m=>m.id===mode).label;$('help').textContent=HELP[mode];$('pauseBtn').textContent='Pause';
+ $('hud').classList.toggle('hidden',!!diff.cinema); // CN: film, no HUD
  show('game');requestAnimationFrame(loop)}
 function saveScore(score,acc,grade,maxCombo){
  const all=JSON.parse(localStorage.getItem(PORT_SCORES_KEY)||'{}'),k=scoreKey(map,[...mods],mode);
@@ -435,7 +436,7 @@ function draw(){
    drawBandText((map?.title||'Paw Rhythm')+' ['+(map?.version||'')+']',
     band.width*.92,Math.min(30*devicePixelRatio,band.height*.18),
     band.height*.72,band.x+band.width/2,band.y+band.height/2)}
-  else if(band.side==='bottom'){
+  else if(band.side==='bottom'&&!(mode==='standard'?state?.difficulty?.cinema:custom?.diff?.cinema)){
    drawBandText(comboNow+'x  '+mode,band.width*.92,
     Math.min(34*devicePixelRatio,band.height*.2),band.height*.72,
     band.x+band.width/2,band.y+band.height/2)}
