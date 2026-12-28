@@ -15,6 +15,21 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Autoplay mod. AT used to be missing, so a map could
+  not demo itself the osu way even with RX and AP both shipped. AT
+  now sits beside AP in song select at 0.00x score, unranked: in
+  Standard the game flies the cursor, clicks each head exactly on
+  its time even when a frame lands late, holds sliders along the
+  ball and circles spinners at the plain 477 RPM cap, so a coarse
+  frame clock still plays a perfect demo with no input at all.
+  Manual taps and aim are ignored, AT excludes RX, AP and SO in
+  the mod toggle and in `applyMods`, combo, counts and HP play
+  out but no score is earned, and in the other three modes only
+  the 0.00x multiplier applies. PL: AT to pelne auto 0.00x, gra
+  celuje, klika w punkt, trzyma slidery i kreci spinner 477 RPM,
+  wejscie gracza ignorowane, wyklucza RX, AP i SO, score 0.
+  Tests 95/95.
+
 - 2026-12-28: Autopilot mod. AP used to be missing, so the
   click-only rhythm training play could not be picked at all. AP
   now sits beside RX in song select at 0.00x score, unranked like
@@ -423,7 +438,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT HR DT NC HD FL SD PF SO RX, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT HR DT NC HD FL SD PF SO RX AP AT, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 

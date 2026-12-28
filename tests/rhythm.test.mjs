@@ -652,6 +652,46 @@ test('autopilot: 0.00x, cursor flies itself, click timing still yours',()=>{
   assert.equal(st6.score,0);
   // index draws the autopilot cursor and zeroes custom mode score
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-  assert.ok(html.includes('state.difficulty.autopilot)cursor={...state.cursor}'));
+  assert.ok(html.includes('state.difficulty.autopilot||state.difficulty.autoplay)cursor={...state.cursor}'));
   assert.ok(html.includes('custom.diff.relax||custom.diff.autopilot'));
+});
+
+test('autoplay: 0.00x, game aims clicks holds and spins, perfect demo',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const at=applyMods(base,['AT']);
+  assert.equal(at.autoplay,true);assert.equal(MODS.AT.name,'Autoplay');
+  assert.equal(at.scoreMultiplier,0,'AT is 0.00x unranked');
+  assert.equal(applyMods(base,['HD','AT']).scoreMultiplier,0);
+  assert.equal(applyMods(base,[]).autoplay,false);
+  // AT is RX plus AP at once, so it never stacks with RX, AP or SO
+  const all=applyMods(base,['AT','RX','AP','SO']);
+  assert.deepEqual(all.mods,['AT']);
+  assert.equal(all.relax,false);assert.equal(all.autopilot,false);
+  assert.equal(all.spunOut,false);
+  // no input at all: a coarse frame clock still plays the whole
+  // practice map perfectly, slider tail and spinner included
+  const st=createRhythmState(practiceMap(),{mods:['AT','NF']});
+  assert.equal(rhythmTap(st,st.objects[0].time,0,0),'','manual tap ignored');
+  for(let t=0;t<=15000;t+=250)rhythmUpdate(st,t);
+  assert.equal(st.finished,true);
+  assert.equal(st.counts.nMiss,0);assert.equal(st.counts.n100,0);
+  assert.equal(st.counts.n50,0);
+  assert.ok(st.counts.n300>=st.objects.length,'all max: '+JSON.stringify(st.counts));
+  const slider=st.objects.find(o=>o.kind==='slider');
+  assert.equal(slider.headHit,true);assert.equal(slider.tailHit,true);
+  const spin=st.objects.find(o=>o.kind==='spinner');
+  assert.ok(spin.spins>=spin.requiredSpins,'auto spin clears: '+spin.spins);
+  assert.ok(spin.spinRpm<=477,'plain cap, no RX doubling: '+spin.spinRpm);
+  assert.equal(st.score,0,'combo plays out, score stays 0');
+  assert.ok(st.maxCombo>0);
+  // aim input is ignored too: cursor stays on the autopilot path
+  const st2=createRhythmState(practiceMap(),{mods:['AT','NF']});
+  const first=st2.objects[0];
+  rhythmMove(st2,first.time,0,384,false);
+  assert.ok(Math.hypot(st2.cursor.x-first.x,st2.cursor.y-first.y)<1e-9);
+  rhythmUpdate(st2,first.time);
+  assert.equal(first.state,'done');assert.equal(st2.counts.n300,1);
+  // index draws the autoplay cursor and zeroes custom mode score
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('custom.diff.autopilot||custom.diff.autoplay'));
 });

@@ -151,6 +151,7 @@ export const MODS={
   SD:{name:'Sudden Death',score:1},
   PF:{name:'Perfect',score:1},SO:{name:'Spun Out',score:.9},
   RX:{name:'Relax',score:0},AP:{name:'Autopilot',score:0},
+  AT:{name:'Autoplay',score:0},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -172,6 +173,10 @@ export function applyMods(difficulty,mods=[]){
   // with Relax (that would be full autoplay) or Spun Out, the wiki
   // incompatibilities. AP wins if a caller passes all three anyway.
   if(set.has('AP')){set.delete('RX');set.delete('SO')}
+  // Autoplay is Relax plus Autopilot at once: the game aims, clicks,
+  // holds sliders and spins, so it cannot stack with RX, AP or SO.
+  // AT wins if a caller passes them together anyway.
+  if(set.has('AT')){set.delete('RX');set.delete('AP');set.delete('SO')}
   let{hp,cs,od,ar}=difficulty;
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
@@ -188,7 +193,7 @@ export function applyMods(difficulty,mods=[]){
     nightcore:set.has('NC'),pitchShift:set.has('NC'),
     suddenDeath:set.has('SD'),perfect:set.has('PF'),
     flashlight:set.has('FL'),spunOut:set.has('SO'),relax:set.has('RX'),
-    autopilot:set.has('AP')};
+    autopilot:set.has('AP'),autoplay:set.has('AT')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -670,16 +675,16 @@ export function createRhythmState(map,options={}){
       od:difficulty.od,objectCount:map.objects.length,
       drainSeconds:map.durationMs/1000})};
 }
-// Relax and Autopilot are unranked at 0.00x: combo, counts and HP
+// Relax, Autopilot and Autoplay are unranked at 0.00x: combo, counts and HP
 // still play out, but no score of any kind is earned, flat tick and
 // spin points too.
 function addScore(st,points){
-  if(!st.difficulty.relax&&!st.difficulty.autopilot)st.score+=points}
+  if(!st.difficulty.relax&&!st.difficulty.autopilot&&!st.difficulty.autoplay)st.score+=points}
 function award(st,value,time,opts={}){
   if(value===300)st.counts.n300++;else if(value===100)st.counts.n100++;
   else if(value===50)st.counts.n50++;else st.counts.nMiss++;
   if(value>0){
-    if(!st.difficulty.relax&&!st.difficulty.autopilot)
+    if(!st.difficulty.relax&&!st.difficulty.autopilot&&!st.difficulty.autoplay)
       st.score+=scoreV1Hit(value,st.combo,st.diffMult,st.scoreMultiplier);
     // a slider final judgement adds no combo of its own: head, ticks,
     // repeats and tail already gave theirs, a missed tail gives none
@@ -728,10 +733,11 @@ export function nextObject(st){
 export function rhythmTap(st,time,x,y,auto=false){
   // Autopilot: your click timing counts, your aim does not, the
   // cursor is wherever the autopilot has flown it.
-  if(st.difficulty.autopilot){const c=autopilotCursor(st,time);x=c.x;y=c.y}
+  if(st.difficulty.autopilot||st.difficulty.autoplay){
+    const c=autopilotCursor(st,time);x=c.x;y=c.y}
   st.cursor={x,y};
-  // Relax clicks for you: a manual tap or key press does nothing.
-  if(st.difficulty.relax&&!auto)return'';
+  // Relax and Autoplay click for you: a manual tap does nothing.
+  if((st.difficulty.relax||st.difficulty.autoplay)&&!auto)return'';
   if(st.failed||st.finished)return'';
   const d=st.difficulty,r=circleRadius(d.cs),w=hitWindows(d.od);
   const o=st.objects.find(q=>q.state==='pending');
@@ -755,8 +761,9 @@ export function rhythmTap(st,time,x,y,auto=false){
 // circle while held clicks it, which is how a held cursor plays.
 // Slider following and spinner coiling also read the held state here.
 export function rhythmMove(st,time,x,y,held){
-  if(st.difficulty.autopilot){const c=autopilotCursor(st,time);x=c.x;y=c.y}
-  st.cursor={x,y};st.held=!!held;
+  if(st.difficulty.autopilot||st.difficulty.autoplay){
+    const c=autopilotCursor(st,time);x=c.x;y=c.y}
+  st.cursor={x,y};st.held=!!held||st.difficulty.autoplay;
   if(st.failed)return;
   const d=st.difficulty,r=circleRadius(d.cs);
   if((held&&!d.autopilot)||d.relax){
@@ -773,16 +780,18 @@ export function rhythmMove(st,time,x,y,held){
   }
   for(const o of st.objects){
     if(o.state==='sliding'){
-      o.following=sliderFollowing(o,time,x,y,held||d.relax,d.cs);
+      o.following=sliderFollowing(o,time,x,y,held||d.relax||d.autoplay,d.cs);
     }
     if(o.kind==='spinner'&&o.state==='pending'&&!st.difficulty.spunOut)
-      // Relax holds the spinner for you and doubles its SPM.
-      addScore(st,updateSpinnerRotation(o,time,x,y,held||d.relax,d.relax?2:1));
+      // Relax holds the spinner for you and doubles its SPM; Autoplay
+      // holds its own circling cursor at the plain 477 RPM cap.
+      addScore(st,updateSpinnerRotation(o,time,x,y,
+        held||d.relax||d.autoplay,d.relax?2:1));
   }
 }
 export function rhythmUpdate(st,time){
   const d=st.difficulty,w=hitWindows(d.od);
-  if(d.autopilot)st.cursor=autopilotCursor(st,time);
+  if(d.autopilot||d.autoplay)st.cursor=autopilotCursor(st,time);
   // passive HP drain, capped step so a stalled frame cannot insta-fail
   if(st.lastTime!==null&&!st.failed&&!st.finished){
     const dt=clamp(time-st.lastTime,0,100);
@@ -798,6 +807,11 @@ export function rhythmUpdate(st,time){
     if(d.relax&&o.state==='pending'&&(o.kind==='circle'||o.kind==='slider')
       &&time>=o.time&&Math.hypot(st.cursor.x-o.x,st.cursor.y-o.y)<=circleRadius(d.cs))
       rhythmTap(st,o.time,st.cursor.x,st.cursor.y,true);
+    // Autoplay clicks each head exactly on its time, even when this
+    // frame lands past the window, so a demo play is a perfect play.
+    if(d.autoplay&&o.state==='pending'&&(o.kind==='circle'||o.kind==='slider')
+      &&time>=o.time)
+      rhythmTap(st,o.time,o.x,o.y,true);
     if(o.state==='pending'&&o.kind==='circle'&&time>o.time+w.meh){
       o.state='done';award(st,0,time);
     }
@@ -813,8 +827,10 @@ export function rhythmUpdate(st,time){
       // own time, never from a stale last move: holding still follows,
       // releasing or leaving the follow circle before a part misses it,
       // and re-entering held before the next part salvages that part
-      const tracking=t=>{const c=d.autopilot?autopilotCursor(st,t):st.cursor;
-        return sliderFollowing(o,t,c.x,c.y,st.held||d.relax,d.cs)};
+      const tracking=t=>{const c=d.autopilot||d.autoplay
+          ?autopilotCursor(st,t):st.cursor;
+        return sliderFollowing(o,t,c.x,c.y,
+          st.held||d.relax||d.autoplay,d.cs)};
       o.following=tracking(Math.min(time,o.endTime));
       while(o.tickIdx<(o.ticks||[]).length&&time>=o.ticks[o.tickIdx].time){
         if(tracking(o.ticks[o.tickIdx].time)){o.partsHit++;addScore(st,10);comboUp(st);
@@ -842,6 +858,14 @@ export function rhythmUpdate(st,time){
     }
     if(o.kind==='spinner'&&o.state==='pending'&&d.spunOut)
       addScore(st,updateSpunOut(o,time));
+    // Autoplay spinner: step its circling cursor in small slices so a
+    // long frame still credits the full 477 RPM rotation, not one jump.
+    if(o.kind==='spinner'&&o.state==='pending'&&d.autoplay
+      &&time>=o.time){
+      const end=Math.min(time,o.endTime);
+      let t=Math.max(o.time,o.lastSpinTime??o.time);
+      while(t<end){t=Math.min(end,t+10);const c=autopilotCursor(st,t);
+        addScore(st,updateSpinnerRotation(o,t,c.x,c.y,true))}}
     if(o.kind==='spinner'&&o.state==='pending'&&time>=o.endTime){
       o.state='done';award(st,spinnerJudge(o.spins,o.requiredSpins),time);
     }
