@@ -8,7 +8,7 @@
 export const RHYTHM_MODS=[
   {id:'EZ',label:'Easy'},{id:'NF',label:'No Fail'},
   {id:'HT',label:'Half Time'},{id:'HR',label:'Hard Rock'},
-  {id:'DT',label:'Double Time'},{id:'NC',label:'Nightcore'},{id:'HD',label:'Hidden'},
+  {id:'DT',label:'Double Time'},{id:'NC',label:'Nightcore'},{id:'HD',label:'Hidden'},{id:'FL',label:'Flashlight'},
   {id:'SD',label:'Sudden Death'},{id:'PF',label:'Perfect'},
 ];
 export function formatScore(score){

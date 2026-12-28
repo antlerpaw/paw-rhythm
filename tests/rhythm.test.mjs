@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,MODS} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -459,4 +459,37 @@ test('perfect: SS or quit, non-300 fails, EZ lives absorb',()=>{
   // custom modes share the rule through customAward in index.html
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('custom.diff.perfect'));
+});
+
+test('flashlight: 1.12x, radius shrinks at 100x and 200x, silver',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const fl=applyMods(base,['FL']);
+  assert.equal(fl.flashlight,true);
+  assert.ok(Math.abs(fl.scoreMultiplier-1.12)<1e-9,'FL is 1.12x');
+  assert.equal(MODS.FL.name,'Flashlight');
+  // HDFL stacks: 1.06 * 1.12, both flags on
+  const hdfl=applyMods(base,['HD','FL']);
+  assert.equal(hdfl.hidden,true);assert.equal(hdfl.flashlight,true);
+  assert.ok(Math.abs(hdfl.scoreMultiplier-1.06*1.12)<1e-9);
+  assert.equal(applyMods(base,[]).flashlight,false);
+  // radius tiers, combo break (combo 0) resets, break widens
+  assert.equal(flashlightRadius(0),175);
+  assert.equal(flashlightRadius(99),175);
+  assert.equal(flashlightRadius(100),130);
+  assert.equal(flashlightRadius(199),130);
+  assert.equal(flashlightRadius(200),95);
+  assert.equal(flashlightRadius(999),95);
+  assert.equal(flashlightRadius(0,true),340);
+  assert.equal(flashlightRadius(500,true),340);
+  // S and SS with FL are silver, A stays A
+  assert.equal(silverGrade('SS',['FL']),'SSH');
+  assert.equal(silverGrade('S',['HD','FL']),'SH');
+  assert.equal(silverGrade('A',['FL']),'A');
+  // state carries the flag and the overlay ships in index.html
+  const st=createRhythmState(practiceMap(),{mods:['FL']});
+  assert.equal(st.difficulty.flashlight,true);
+  assert.ok(Math.abs(st.scoreMultiplier-1.12)<1e-9);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('flashlightRadius(comboFl,inBreak)'));
+  assert.ok(html.includes('flDiff.flashlight'));
 });

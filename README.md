@@ -15,6 +15,18 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Flashlight mod. FL used to be missing, so the lit
+  circle memorisation play could not be picked at all. FL now sits
+  beside HD in song select in all four modes at 1.12x score: the
+  playfield is black outside a soft lit circle on the focus point
+  (cursor, catcher, taiko hit point, mania centre), the radius
+  shrinks at 100x and again at 200x combo, returns to full size
+  when the combo breaks and widens during breaks. FL stacks with
+  HD like HDFL, and an S or SS with FL is silver SH or SSH through
+  the existing silver grade rule. PL: FL to ciemnosc i kolo swiatla
+  przy kursorze, 1.12x, mniejsze przy 100x i 200x combo, reset po
+  breaku, laczy sie z HD, srebrne SH i SSH. Tests 91/91.
+
 - 2026-12-28: Perfect mod. PF used to be missing, so an SS-or-quit
   play could not be picked at all. PF now sits beside SD in song
   select in all four modes at 1.00x score: any non-max judgement
@@ -372,7 +384,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT HR DT NC HD SD PF, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT HR DT NC HD FL SD PF, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 

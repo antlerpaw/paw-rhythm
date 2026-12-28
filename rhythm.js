@@ -122,8 +122,8 @@ export function gradeFor(counts){
 // In in mania) is the same grade marked silver, stored as SH / SSH the
 // way the osu! API names them. Only S and SS have a silver variant, so
 // an A with HD stays a plain A and a fail stays F. Paw Rhythm ships HD
-// today, FL and FI are recognised here so the rule is already right if
-// those mods land.
+// and FL today; FI is recognised here so the rule is already right if
+// that mod lands.
 export function silverGrade(grade,mods=[]){
   const set=new Set(mods);
   if((grade==='SS'||grade==='S')&&(set.has('HD')||set.has('FL')||set.has('FI')))
@@ -147,7 +147,8 @@ export const MODS={
   HT:{name:'Half Time',score:.3,speed:.75},HR:{name:'Hard Rock',score:1.06},
   DT:{name:'Double Time',score:1.12,speed:1.5},
   NC:{name:'Nightcore',score:1.12,speed:1.5,pitchShift:true},
-  HD:{name:'Hidden',score:1.06},SD:{name:'Sudden Death',score:1},
+  HD:{name:'Hidden',score:1.06},FL:{name:'Flashlight',score:1.12},
+  SD:{name:'Sudden Death',score:1},
   PF:{name:'Perfect',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
@@ -180,7 +181,17 @@ export function applyMods(difficulty,mods=[]){
   return{...difficulty,hp,cs,od,ar,speed,scoreMultiplier,
     mods:[...set],noFail:set.has('NF'),hidden:set.has('HD'),
     nightcore:set.has('NC'),pitchShift:set.has('NC'),
-    suddenDeath:set.has('SD'),perfect:set.has('PF')};
+    suddenDeath:set.has('SD'),perfect:set.has('PF'),
+    flashlight:set.has('FL')};
+}
+
+// Flashlight: only a lit circle around the focus point stays visible,
+// the rest of the playfield is black with a soft edge. The circle
+// shrinks at 100x and again at 200x combo and returns to full size
+// when the combo breaks; during a break it widens to near full screen.
+export function flashlightRadius(combo=0,inBreak=false){
+  if(inBreak)return 340;
+  return combo>=200?95:combo>=100?130:175;
 }
 
 // ---- slider curve geometry ----------------------------------------------

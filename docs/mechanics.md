@@ -43,7 +43,7 @@ is why no music plays on a cold page load.
 | Standard | Circle radius 54.4-4.48*CS, slider follow circle 2.4x | same |
 | Standard | Slider curves B, C, P, L, arc length, ticks, repeats, spinner required spins | same formulas |
 | Standard | Spinner max 477 RPM, direction reversal unwinds partial rotation, release stops reading, 100 per full spin and 1100 after clear | same signed rotation tracker, HUD shows RPM and CLEAR |
-| Standard | ScoreV1, accuracy, grades, mods EZ NF HT HR DT NC HD SD PF | same stable set, NC is DT with pitch raised and never stacks with DT or HT, SD fails on a miss or slider tick at 1.00x, tail miss never fails SD, PF is SS or quit at 1.00x and fails on any non-max judgement including slider head and tail and catch small droplet, EZ lives absorb, NF excludes SD and PF, PF replaces SD |
+| Standard | ScoreV1, accuracy, grades, mods EZ NF HT HR DT NC HD FL SD PF | same stable set, FL blacks out the playfield outside a lit circle on the focus point at 1.12x, radius shrinks at 100x and 200x combo, resets on combo break and widens in breaks, NC is DT with pitch raised and never stacks with DT or HT, SD fails on a miss or slider tick at 1.00x, tail miss never fails SD, PF is SS or quit at 1.00x and fails on any non-max judgement including slider head and tail and catch small droplet, EZ lives absorb, NF excludes SD and PF, PF replaces SD |
 | Taiko | GREAT 50-3*OD, OK and MISS piecewise by OD | same, don and kat, hit before MISS window does nothing, unhit note misses at MISS edge, effective OD with mods |
 | Taiko | kat from whistle or clap bit, large from finish bit, slider is a drumroll, spinner is a swell | same objects, large pays double on one hit, alternating roll and swell hits 300, swell clear bonus 1100 |
 | Catch | Catcher base size 106.75, allowed catch range 0.8, scale 1-0.7*(CS-5)/5 | same catch width |
@@ -55,7 +55,7 @@ is why no music plays on a cold page load.
 | Mania | Convert windows PERFECT 16, GREAT 34 or 47, GOOD 67 or 77, OK 97, MEH 121, MISS 158 | same convert set |
 | Mania | Hold judgement from head and tail error, body release caps at MEH | same tiers |
 | Mania | Native key count from CS, column from x position | same, layouts 1K to 10K |
-| All | Grades: Standard and Taiko by top judgement proportion with strict cutoffs, Catch and Mania by accuracy bands, D below C | same stable rules, S and SS with HD are silver SH and SSH in all modes, own lifetime buckets, FL and FI recognised but those mods not shipped |
+| All | Grades: Standard and Taiko by top judgement proportion with strict cutoffs, Catch and Mania by accuracy bands, D below C | same stable rules, S and SS with HD are silver SH and SSH in all modes, own lifetime buckets, FL ships and gives silver too, FI recognised but that mod not shipped |
 | Catch | Accuracy is caught fruit, drops and droplets over all of them, bananas excluded | same catch rate |
 | All | .osu parsing, .osz and .osk local unzip, skin combo colours | same subset, local only |
 
