@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,withTouchDevice,touchDeviceReadout,TOUCH_DEVICE_EXCLUDES,rottenFruitsReadout,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,withTouchDevice,touchDeviceReadout,TOUCH_DEVICE_EXCLUDES,rottenFruitsReadout,classicReadout,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1924,5 +1924,61 @@ test('rotten fruits inverts catch judgement at 0.10x, excludes at cn',()=>{
     'ROTTEN FRUITS readout in play');
   const ui=fs.readFileSync(new URL('../ui.js',import.meta.url),'utf8');
   assert.ok(ui.includes("{id:'RF',label:'Rotten Fruits'}"),
+    'hand-pickable in song select');
+});
+
+test('classic note lock, head combo only, 1.00x, excludes st',()=>{
+  const base={hp:5,cs:4,od:5,ar:5};
+  const cl=applyMods(base,['CL']);
+  assert.equal(cl.classic,true);assert.equal(cl.scoreMultiplier,1);
+  assert.equal(MODS.CL.name,'Classic');
+  assert.equal(applyMods(base,[]).classic,false);
+  assert.deepEqual(applyMods(base,['CL','ST']).mods,['CL'],
+    'CL wins over ST in applyMods');
+  assert.equal(classicReadout(),'CLASSIC');
+  // a circle timed inside the practice slider span (6250-7750)
+  const mk=mods=>{const map=practiceMap();
+    const circle=map.objects.find(o=>o.kind==='circle'&&o.time>8000);
+    circle.time=7000;circle.endTime=7000;
+    const st=createRhythmState(map,{mods});
+    rhythmUpdate(st,6050); // earlier circles miss out
+    st.combo=0;st.maxCombo=0;st.judge='';
+    st.counts={n300:0,n100:0,n50:0,nMiss:0};
+    return{st,slider:st.objects.find(o=>o.kind==='slider'),
+      circle:st.objects.find(o=>o.time===7000)}};
+  // nomod: the next circle can be hit while the slider still slides,
+  // and the head shows its timing judgement
+  {const{st,slider,circle}=mk(['NF']);
+   assert.equal(rhythmTap(st,slider.time,slider.x,slider.y),'300');
+   assert.equal(st.judge,'300','nomod head burst shows');
+   assert.equal(rhythmTap(st,7000,circle.x,circle.y),'300',
+     'nomod hits mid-slider');
+   assert.equal(circle.state,'done')}
+  // classic: head late inside MEH still earns combo, no judgement
+  // burst and no accuracy count, and the mid-slider circle is locked
+  {const{st,slider,circle}=mk(['CL','NF']);
+   rhythmTap(st,slider.time+150,slider.x,slider.y);
+   assert.equal(slider.headHit,true,'MEH window is enough, classic');
+   assert.equal(st.combo,1,'head combo only');
+   assert.equal(st.judge,'','no head judgement burst under CL');
+   assert.deepEqual(st.counts,{n300:0,n100:0,n50:0,nMiss:0},
+     'head accuracy never counts under CL');
+   const combo=st.combo;
+   assert.equal(rhythmTap(st,7000,circle.x,circle.y),'',
+     'note lock ignores the tap whole');
+   assert.equal(circle.state,'pending');assert.equal(st.combo,combo);
+   // after the slider resolves the lock lifts; the circle window
+   // has passed by then, so it misses in update like stable
+   rhythmUpdate(st,slider.endTime+25);
+   assert.equal(slider.state,'done');
+   assert.equal(circle.state,'done');
+   assert.ok(st.counts.nMiss>=1,'locked circle misses after unlock')}
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes("||(mode==='standard'?state.difficulty:custom.diff).classic"),
+    'readout block opens for CL');
+  assert.ok(html.includes('diff2.classic?classicReadout()'),
+    'CLASSIC readout in play');
+  const ui=fs.readFileSync(new URL('../ui.js',import.meta.url),'utf8');
+  assert.ok(ui.includes("{id:'CL',label:'Classic'}"),
     'hand-pickable in song select');
 });

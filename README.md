@@ -15,6 +15,27 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Classic mod. CL used to be missing, so there was no
+  way to ask for stable behaviour by name. CL now sits beside RF in
+  song select at 1.00x with a live CLASSIC readout at the playfield
+  top. Honest scope: nomod here already is classic for the slider
+  head (only the MEH window is needed, head accuracy never counts,
+  the whole slider is judged once by parts hit), for the slider
+  tail (no leniency, tracking read at the end time) and for
+  spinners (100 per full spin, 1100 bonus after the clear), so CL
+  keeps those instead of faking a second copy. What CL really
+  changes in Standard is the note lock and the head display: while
+  a slider is still sliding no later object accepts a tap at all,
+  where nomod lets the next head be hit mid-slider, and a hit
+  slider head shows no 300/100/50 judgement burst, only its combo,
+  the one judgement appearing at the slider end like stable. In
+  the other three modes only the 1.00x multiplier and the readout
+  apply. CL excludes ST both ways, the one wiki incompatibility.
+  Deep links can preselect it, for example ?mods=CL,NF&play=1.
+  PL: CL 1.00x, klasyczny notelock podczas slidera, head bez
+  judgement bursta tylko combo, readout CLASSIC, wyklucza ST.
+  Tests 148/148.
+
 - 2026-12-28: Rotten Fruits mod. RF used to be missing, so Catch
   always rewarded catching the fruit. RF now sits beside TD in song
   select at 0.10x, catch only like lazer: judgement inverts, so

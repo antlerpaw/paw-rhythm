@@ -213,6 +213,7 @@ export const MODS={
   DA:{name:'Difficulty Adjust',score:1},
   TD:{name:'Touch Device',score:1},
   RF:{name:'Rotten Fruits',score:.1},
+  CL:{name:'Classic',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -358,6 +359,10 @@ export function applyMods(difficulty,mods=[],adjust=null){
   // the wiki lists Autoplay and Cinema incompatible. RF wins if a
   // caller passes them together anyway.
   if(set.has('RF')){set.delete('AT');set.delete('CN')}
+  // Classic is the stable behaviour bundle, 1.00x: the wiki lists
+  // only Strict Tracking incompatible (ST is a lazer-only tracking
+  // rule classic play never had). CL wins if passed together anyway.
+  if(set.has('CL'))set.delete('ST')
   const keyMods=['4K','5K','6K','7K'].filter(k=>set.has(k));
   keyMods.slice(0,-1).forEach(k=>set.delete(k));
   let{hp,cs,od,ar}=difficulty;
@@ -398,7 +403,7 @@ export function applyMods(difficulty,mods=[],adjust=null){
     approachDifferent:set.has('AD'),windUp:set.has('WU'),windDown:set.has('WD'),
     adaptiveSpeed:set.has('AS'),bloom:set.has('BM'),
     difficultyAdjust:set.has('DA'),touchDevice:set.has('TD'),
-    rottenFruits:set.has('RF')};
+    rottenFruits:set.has('RF'),classic:set.has('CL')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -488,6 +493,23 @@ export function touchDeviceReadout(){
 // with AT and CN, see applyMods.
 export function rottenFruitsReadout(){
   return 'ROTTEN FRUITS';
+}
+// Classic (CL, 1.00x, every mode, ranked in lazer): stable behaviour.
+// Honest scope for this engine: nomod here already is classic for the
+// slider head (only the MEH window is needed, head accuracy never
+// counts, the whole slider is judged once by parts hit), for the
+// slider tail (no leniency, tracking is read at the end time) and
+// for spinners (100 per full spin, 1100 bonus after the clear), so
+// CL keeps those and does not fake a second copy of them. What CL
+// really changes in Standard is the note lock and the head display:
+// while a slider is still sliding no later object accepts a tap at
+// all, where nomod lets the next head be hit mid-slider, and a hit
+// slider head shows no 300/100/50 judgement burst, only its combo,
+// the one judgement appearing at the slider end like stable. In the
+// other three modes only the 1.00x multiplier and the readout apply.
+// Incompatible with ST, see applyMods.
+export function classicReadout(){
+  return 'CLASSIC';
 }
 // Fade In (every mode, 1.00x): a note is fully invisible for the top
 // 35 percent of its fall toward the judgement line, then fades in
@@ -1431,6 +1453,11 @@ export function rhythmTap(st,time,x,y,auto=false,key=null){
   const d=st.difficulty,r=circleRadius(d.cs),w=hitWindows(d.od);
   const o=st.objects.find(q=>q.state==='pending');
   if(!o)return'';
+  // Classic note lock: an unresolved slider locks every later
+  // object, so a tap on the next head mid-slider is ignored whole,
+  // not judged early and not a miss. Nomod has no such lock once
+  // the slider head is resolved.
+  if(d.classic&&st.objects.some(q=>q.state==='sliding'))return'';
   if(o.kind==='spinner')
     return time>=o.time&&time<=o.endTime?'SPIN':'';
   if(time<o.time-w.meh||time>o.time+w.meh)return'';
@@ -1449,8 +1476,11 @@ export function rhythmTap(st,time,x,y,auto=false,key=null){
   if(o.headHit){o.partsHit++;comboUp(st);
     st.hp=clamp(st.hp+1.5,0,100)}
   else st.combo=0;
-  st.judge=j.label;st.judgeAt=time;
-  st.bursts.push({label:j.label,at:time});
+  // Classic: the head earns combo only, no judgement burst; the
+  // slider's one judgement lands at its end. The label still
+  // returns so the hitsound plays.
+  if(!d.classic){st.judge=j.label;st.judgeAt=time;
+    st.bursts.push({label:j.label,at:time})}
   return j.label;
 }
 // Held input (pointer down, Z/X held, touch drag): the head arriving on a
