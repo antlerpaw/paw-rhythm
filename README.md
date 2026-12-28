@@ -15,6 +15,17 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Mirror mod. MR used to be missing, so a mania chart
+  could not be flipped the osu way. MR now sits beside AC in song
+  select at 1.00x score: in Mania every note flips to the mirrored
+  column, leftmost becomes rightmost, the centre column of an odd
+  key count maps to itself, holds flip whole and timing is
+  untouched. MR stacks with FI, HD and speed mods and has no
+  conflicts; in the other three modes only the 1.00x multiplier
+  applies. PL: MR to mania lustro 1.00x, kolumny flip L-R, srodek
+  przy nieparzystych zostaje, holdy flip w calosci, czas bez zmian.
+  Tests 100/100.
+
 - 2026-12-28: Accuracy Challenge mod. AC used to be missing, so a
   play could not be failed for accuracy the lazer way. AC now sits
   beside FI in song select in all four modes at 1.00x score: the

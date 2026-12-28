@@ -12,7 +12,7 @@ test('osu ui helpers format score, length, stars and results',()=>{
   assert.ok(difficultyStars(builtinMap('Hard'))>difficultyStars(builtinMap('Easy')));
   assert.deepEqual(resultRows({n300:25,n100:2,n50:1,nMiss:3}).map(r=>r.value),
     [25,2,1,3]);
-  assert.deepEqual(RHYTHM_MODS.map(m=>m.id),['EZ','NF','HT','DC','HR','DT','NC','HD','FL','SD','PF','SO','RX','AP','AT','FI','AC']);
+  assert.deepEqual(RHYTHM_MODS.map(m=>m.id),['EZ','NF','HT','DC','HR','DT','NC','HD','FL','SD','PF','SO','RX','AP','AT','FI','AC','MR']);
 });
 
 test('builtin difficulties and song select filtering',()=>{
@@ -87,6 +87,10 @@ test('mods toggle with osu conflicts',()=>{
   assert.deepEqual([...toggleMod(new Set(['AC']),'PF')],['PF']);
   assert.deepEqual([...toggleMod(new Set(['DT','HD']),'AC')],['DT','HD','AC']);
   assert.deepEqual([...toggleMod(new Set(['AC','HD']),'AC')],['HD']);
+  // Mirror has no conflicts: stacks with FI, HD and speed, toggles off.
+  assert.deepEqual([...toggleMod(new Set(['FI','DT']),'MR')],['FI','DT','MR']);
+  assert.deepEqual([...toggleMod(new Set(['HD']),'MR')],['HD','MR']);
+  assert.deepEqual([...toggleMod(new Set(['MR','FI']),'MR')],['FI']);
 });
 
 test('index ships song select, four modes, HUD, pause and results',()=>{

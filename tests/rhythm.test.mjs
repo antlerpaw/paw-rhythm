@@ -789,3 +789,19 @@ test('accuracy challenge: 1.00x, fails only when 90 percent unreachable',()=>{
   assert.ok(html.includes('accuracyProgress(mode,custom.counts)'));
   assert.ok(html.includes('custom.judgeable'));
 });
+
+test('mirror mod: 1.00x mania flag, stacks, index wires the flip',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const mr=applyMods(base,['MR']);
+  assert.equal(mr.mirror,true);
+  assert.equal(MODS.MR.name,'Mirror');
+  assert.equal(mr.scoreMultiplier,1,'MR is 1.00x');
+  assert.equal(applyMods(base,[]).mirror,false);
+  // stacks with speed and mania visual mods, score still multiplies once
+  const stack=applyMods(base,['MR','DT','FI']);
+  assert.deepEqual(stack.mods,['MR','DT','FI']);
+  assert.equal(stack.scoreMultiplier,1.12);
+  assert.equal(stack.mirror,true);assert.equal(stack.fadeIn,true);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('maniaNotes(map,settings.maniaKeys,diff.mirror)'));
+});

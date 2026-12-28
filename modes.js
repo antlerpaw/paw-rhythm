@@ -350,14 +350,21 @@ export function maniaKeyCount(map,override=0){
   return 4; // converted maps default to 4K in Paw Rhythm, see docs gaps
 }
 export function maniaColumn(x,keys){return clamp(Math.floor(x/512*keys),0,keys-1)}
-export function maniaNotes(map,override=0){
+// Mirror (mania only, 1.00x): every note flips to the mirrored
+// column, leftmost becomes rightmost. The centre column of an odd
+// key count maps to itself, holds flip whole, timing untouched.
+export function mirrorColumn(column,keys){
+  return clamp(keys-1-column,0,keys-1);
+}
+export function maniaNotes(map,override=0,mirror=false){
   const keys=maniaKeyCount(map,override);
   const notes=[];
   for(const o of map.objects||[]){
     if(o.kind==='spinner')continue; // spinners do not convert to mania notes
     const hold=o.kind==='hold'||o.kind==='slider';
+    const column=maniaColumn(o.x,keys);
     notes.push({time:o.time,endTime:hold?o.endTime:o.time,
-      column:maniaColumn(o.x,keys),hold,keys,color:o.color,
+      column:mirror?mirrorColumn(column,keys):column,hold,keys,color:o.color,
       done:false,holding:false,headError:null,headMissed:false,broke:false});
   }
   return notes.sort((a,b)=>a.time-b.time||a.column-b.column);

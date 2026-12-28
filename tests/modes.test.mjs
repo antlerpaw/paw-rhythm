@@ -7,7 +7,7 @@ import {catchObjects,catchWidth,catcherScale,catchJudge,catchAccuracy,catchGrade
   hyperDashModifier,maniaWindows,judgeMania,judgeManiaHold,maniaNotes,
   maniaKeyCount,maniaColumn,maniaAccuracy,maniaKeys,GAME_MODES,
   createManiaInputTracker,taikoNotes,taikoNoteScore,taikoSpecialHit,taikoNoteHit,taikoNoteUpdate,
-  maniaNotePress,maniaNoteRelease,maniaNoteUpdate,accuracyProgress} from '../modes.js';
+  maniaNotePress,maniaNoteRelease,maniaNoteUpdate,accuracyProgress,mirrorColumn} from '../modes.js';
 
 test('four game modes catalog',()=>{
   assert.deepEqual(GAME_MODES.map(m=>m.id),['standard','taiko','catch','mania']);
@@ -357,4 +357,27 @@ test('accuracy challenge progress weights per custom mode',()=>{
   assert.equal(m.earned,6);assert.equal(m.judged,16);
   assert.deepEqual(accuracyProgress('standard',{n300:9}),{earned:0,judged:0});
   assert.deepEqual(accuracyProgress('taiko',{}),{earned:0,judged:0});
+});
+
+test('mirror mod flips mania columns, centre and holds included',()=>{
+  assert.deepEqual([0,1,2,3].map(c=>mirrorColumn(c,4)),[3,2,1,0]);
+  assert.equal(mirrorColumn(3,7),3,'odd centre maps to itself');
+  assert.equal(mirrorColumn(0,1),0);
+  const map={mode:3,difficulty:{cs:4},objects:[
+    {kind:'circle',x:64,time:1000,endTime:1000},
+    {kind:'hold',x:192,time:1500,endTime:2500},
+    {kind:'circle',x:448,time:3000,endTime:3000},
+    {kind:'spinner',x:256,time:4000,endTime:5000}]};
+  const plain=maniaNotes(map),mirrored=maniaNotes(map,0,true);
+  assert.deepEqual(plain.map(n=>n.column),[0,1,3]);
+  assert.deepEqual(mirrored.map(n=>n.column),[3,2,0]);
+  // timing, hold span and count untouched, spinner still skipped
+  assert.deepEqual(mirrored.map(n=>[n.time,n.endTime,n.hold]),
+    plain.map(n=>[n.time,n.endTime,n.hold]));
+  // mirroring twice is the identity on every column
+  for(const k of[1,4,5,7,10])for(let c=0;c<k;c++)
+    assert.equal(mirrorColumn(mirrorColumn(c,k),k),c);
+  // builtin convert: mirrored columns are the flip of plain ones
+  const b=maniaNotes(builtinMap()),bm=maniaNotes(builtinMap(),0,true);
+  assert.deepEqual(bm.map(n=>n.column),b.map(n=>3-n.column));
 });
