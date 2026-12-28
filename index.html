@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -189,7 +189,7 @@ let mods=new Set(),skin=null,audio=null,state=null,map=maps[selected].map;
 let mode='standard',startAt=0,pausedAt=0,pauseTotal=0,lastFrame=0;
 let cursor={x:256,y:192},target={...cursor},held=false,bindTarget=null,editObjects=[];
 // custom mode state
-let notes=[],custom=null,maniaInput=createManiaInputTracker(),activePointers=new Set(),particles=[],trail=[],lastJudgeAt=-9999,lastCombo=0,shakeUntil=0,countdownEnd=0,lastBurstCount=0;
+let bubbles=[],notes=[],custom=null,maniaInput=createManiaInputTracker(),activePointers=new Set(),particles=[],trail=[],lastJudgeAt=-9999,lastCombo=0,shakeUntil=0,countdownEnd=0,lastBurstCount=0;
 try{JSON.parse(localStorage.getItem('paw-rhythm-imported')||'[]').forEach((m,i)=>{
  // Per entry: one corrupt stored map must not drop the rest, and a
  // stored map with no objects must not reappear as playable.
@@ -317,7 +317,7 @@ function start(){
  custom.scoreV2=diff.scoreV2?createScoreV2(
   scoreV2MaxCombo(mode,notes),custom.judgeable):null;
  notes.forEach(n=>{n.done=false;n.headError=null;n.holding=false;n.headMissed=false;n.broke=false});
- cursor={x:256,y:192};target={...cursor};particles=[];trail=[];lastBurstCount=0;lastCombo=0;countdownEnd=performance.now()+900;pauseTotal=0;pausedAt=0;lastFrame=performance.now();
+ cursor={x:256,y:192};target={...cursor};particles=[];bubbles=[];trail=[];lastBurstCount=0;lastCombo=0;countdownEnd=performance.now()+900;pauseTotal=0;pausedAt=0;lastFrame=performance.now();
  startAt=performance.now()+state.leadIn/state.speed;
  clearTimeout(previewTimer);
  if(settings.musicOn&&audio&&maps[selected]?.source==='imported'){pawAudio.stopBuiltin();audio.volume=settings.volume;audio.playbackRate=state.speed;audio.preservesPitch=!diff.pitchShift;if('webkitPreservesPitch' in audio)audio.webkitPreservesPitch=!diff.pitchShift;audio.currentTime=0;audio.play().catch(()=>{})}
@@ -563,6 +563,8 @@ function draw(){
   // hit bursts -> particles + judgement pop + miss shake
   if(state.bursts.length>lastBurstCount){
    for(const b of state.bursts.slice(lastBurstCount)){
+    if(state.difficulty.bubbles)bubbles.push(
+      {...bubbleSpawn(b.x,b.y,b.color,b.hit),born:performance.now()});
     if(b.label==='MISS')shakeUntil=performance.now()+220;
     else particles.push(...makeParticles(cursorScreen.x,cursorScreen.y,
       b.label==='300'?'#55ccff':b.label==='100'?'#88ee55':'#ffcc22',18,b.at));
@@ -593,6 +595,13 @@ function draw(){
   const q=particleAt(pt,nowMs-pt.born);
   x.save();x.globalAlpha=q.alpha;x.fillStyle=pt.color;
   x.beginPath();x.arc(q.x,q.y,Math.max(.5,q.r),0,7);x.fill();x.restore()}
+ bubbles=bubbles.filter(bb=>bubbleAt(bb,nowMs-bb.born).alive);
+ for(const bb of bubbles){const q=bubbleAt(bb,nowMs-bb.born);
+  x.save();x.globalAlpha=q.alpha;x.beginPath();x.arc(q.x,q.y,q.r,0,7);
+  x.fillStyle=q.color;x.fill();x.lineWidth=2;
+  x.strokeStyle='rgba(255,255,255,.85)';x.stroke();
+  x.beginPath();x.arc(q.x-q.r*.35,q.y-q.r*.35,q.r*.22,0,7);
+  x.fillStyle='rgba(255,255,255,.8)';x.fill();x.restore()}
  const judgeLabel=mode==='standard'?state.judge:custom.judge;
  if(judgeLabel&&nowMs-lastJudgeAt<650)
   drawJudgement(x,judgeLabel,nowMs-lastJudgeAt);

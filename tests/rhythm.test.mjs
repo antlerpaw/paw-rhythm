@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1035,4 +1035,44 @@ test('freeze frame: whole combo appears with its first object, 1.00x',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('o.appearAt??o.time-pre'));
   assert.ok(html.includes('t>=o.time-pre)drawApproach'));
+});
+
+test('bubbles: combo colour on hit, black on miss, 1.00x',()=>{
+  const base={hp:5,cs:5,od:5,ar:5,sliderMultiplier:1.4,sliderTickRate:1};
+  const bu=applyMods(base,['BU']);
+  assert.equal(bu.bubbles,true);assert.equal(MODS.BU.name,'Bubbles');
+  assert.equal(bu.scoreMultiplier,1,'BU is 1.00x');
+  assert.equal(applyMods(base,[]).bubbles,false);
+  assert.ok(Math.abs(applyMods(base,['HD','BU']).scoreMultiplier-1.06)<1e-9);
+  // hit keeps combo colour, miss is black, position is the object
+  assert.deepEqual(bubbleSpawn(100,80,'#55ccff',true),
+    {x:100,y:80,color:'#55ccff',hit:true});
+  assert.deepEqual(bubbleSpawn(100,80,'#55ccff',false),
+    {x:100,y:80,color:'#000000',hit:false});
+  // rises, grows, fades, dies at the lifetime
+  const b=bubbleSpawn(256,300,'#ff66aa',true);
+  const start=bubbleAt(b,0),mid=bubbleAt(b,BUBBLE_LIFE_MS/2);
+  assert.equal(start.y,300);assert.ok(mid.y<start.y);
+  assert.ok(mid.r>start.r);assert.ok(mid.alpha<start.alpha);
+  assert.equal(bubbleAt(b,BUBBLE_LIFE_MS).alive,false);
+  assert.equal(bubbleAt(b,BUBBLE_LIFE_MS-1).alive,true);
+  // wired: a hit burst carries object position, colour and hit flag,
+  // a missed circle bursts black at its own position
+  const st=createRhythmState(builtinMap(),{mods:['BU']});
+  const first=st.objects[0];
+  assert.equal(rhythmTap(st,first.time,first.x,first.y),'300');
+  let burst=st.bursts.at(-1);
+  assert.equal(burst.hit,true);assert.equal(burst.x,first.x);
+  assert.equal(burst.y,first.y);assert.equal(burst.color,first.color);
+  const second=st.objects[1];
+  rhythmUpdate(st,second.time+1000);
+  burst=st.bursts.find(q=>q.label==='MISS'&&q.x===second.x);
+  assert.ok(burst,'miss burst at second object');
+  assert.equal(burst.hit,false);
+  assert.equal(bubbleSpawn(burst.x,burst.y,burst.color,burst.hit).color,
+    '#000000');
+  // index spawns and draws bubbles only under BU
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('state.difficulty.bubbles'));
+  assert.ok(html.includes('bubbleSpawn(b.x,b.y,b.color,b.hit)'));
 });

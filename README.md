@@ -15,6 +15,19 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Bubbles mod. BU used to be missing, so a judged
+  object left only particles at the cursor. BU now sits beside FR
+  in song select at 1.00x: in Standard every judged object leaves
+  one bubble at its own position, combo colour when hit and black
+  when missed, rising and wobbling while it fades over 1200 ms, a
+  spinner bubbling from the centre. Timing, score and judgements
+  are untouched, BU stacks with speed and visual mods and has no
+  conflicts here; in the other three modes only the 1.00x
+  multiplier applies. Deep links can preselect it, for example
+  ?mods=BU&play=1. PL: BU standard 1.00x, banke w kolorze combo
+  przy trafieniu i czarna przy miss, rosnie i znika w 1200 ms,
+  czas, score i judgement bez zmian. Tests 113/113.
+
 - 2026-12-28: Freeze Frame mod. FR used to be missing, so objects
   always appeared one preempt window before their own hit time. FR
   now sits beside SV in song select at 1.00x: in Standard every
@@ -597,7 +610,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW SV FR, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW SV FR BU, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 

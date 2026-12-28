@@ -193,7 +193,7 @@ export const MODS={
   HO:{name:'Hold Off',score:.9},MU:{name:'Muted',score:1},
   BR:{name:'Barrel Roll',score:1},ST:{name:'Strict Tracking',score:1},
   SW:{name:'Swap',score:1},SV:{name:'Score V2',score:1},
-  FR:{name:'Freeze Frame',score:1},
+  FR:{name:'Freeze Frame',score:1},BU:{name:'Bubbles',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -252,7 +252,8 @@ export function applyMods(difficulty,mods=[]){
     accuracyChallenge:set.has('AC'),mirror:set.has('MR'),
     random:set.has('RD'),holdOff:set.has('HO'),muted:set.has('MU'),
     barrelRoll:set.has('BR'),strictTracking:set.has('ST'),
-    swap:set.has('SW'),scoreV2:set.has('SV'),freezeFrame:set.has('FR')};
+    swap:set.has('SW'),scoreV2:set.has('SV'),freezeFrame:set.has('FR'),
+    bubbles:set.has('BU')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -331,6 +332,23 @@ export function freezeFrameAppearTimes(objects=[],preempt=0){
     out.push(comboStart-preempt);
   });
   return out;
+}
+// Bubbles (BU, 1.00x, Standard only here, unranked in lazer): every
+// judged object leaves one bubble at its own position, combo colour
+// when hit and black when missed, so a play reads back as a trail of
+// coloured and black bubbles. The bubble rises and wobbles while it
+// fades over 1200 ms; timing, score and judgements are untouched.
+// A spinner bubbles from the playfield centre. In the other three
+// modes only the 1.00x multiplier applies.
+export const BUBBLE_LIFE_MS=1200;
+export function bubbleSpawn(x,y,color,hit){
+  return{x,y,color:hit?(color||'#ff66aa'):'#000000',hit:!!hit};
+}
+export function bubbleAt(bubble,ageMs){
+  const f=clamp(ageMs/BUBBLE_LIFE_MS,0,1);
+  return{x:bubble.x+Math.sin(f*Math.PI*3)*10,y:bubble.y-90*f,
+    r:10+16*f,alpha:.75*(1-f),color:bubble.color,hit:bubble.hit,
+    alive:ageMs<BUBBLE_LIFE_MS};
 }
 // Spun Out: spinners spin themselves at a fixed 287 RPM (the wiki rate,
 // slower than the 477 RPM manual cap), no cursor input read. Full spins
@@ -862,7 +880,11 @@ function award(st,value,time,opts={}){
   }
   refreshScoreV2(st);
   st.judge=value?String(value):'MISS';st.judgeAt=time;
-  st.bursts.push({label:st.judge,at:time});
+  const bo=opts.object;
+  st.bursts.push({label:st.judge,at:time,
+    x:bo?(bo.kind==='spinner'?256:bo.x):256,
+    y:bo?(bo.kind==='spinner'?192:bo.y):192,
+    color:bo?.color,hit:value>0});
   checkFail(st);
 }
 export function checkFail(st){
@@ -925,7 +947,7 @@ export function rhythmTap(st,time,x,y,auto=false){
   if(time<o.time-w.meh||time>o.time+w.meh)return'';
   if(Math.hypot(x-o.x,y-o.y)>r)return'';
   const j=judgeCircle(time-o.time,d.od);
-  if(o.kind==='circle'){o.state='done';award(st,j.great,time);return j.label}
+  if(o.kind==='circle'){o.state='done';award(st,j.great,time,{object:o});return j.label}
   o.state='sliding';o.headHit=j.great>0;st.held=true;
   o.following=sliderFollowing(o,time,x,y,true,d.cs);
   if(o.headHit){o.partsHit++;comboUp(st);
@@ -993,7 +1015,7 @@ export function rhythmUpdate(st,time){
       &&time>=o.time)
       rhythmTap(st,o.time,o.x,o.y,true);
     if(o.state==='pending'&&o.kind==='circle'&&time>o.time+w.meh){
-      o.state='done';award(st,0,time);
+      o.state='done';award(st,0,time,{object:o});
     }
     if(o.state==='pending'&&o.kind==='slider'&&time>o.time+w.meh){
       // head missed: a break, not a MISS, ticks and tail can still salvage
@@ -1042,7 +1064,7 @@ export function rhythmUpdate(st,time){
           st.hp=clamp(st.hp+2,0,100)}
         o.state='done';
         award(st,sliderJudge(o.partsHit,o.partsTotal),time,
-          {combo:false,suddenDeath:false});
+          {combo:false,suddenDeath:false,object:o});
       }
     }
     if(o.kind==='spinner'&&o.state==='pending'&&d.spunOut)
@@ -1056,7 +1078,7 @@ export function rhythmUpdate(st,time){
       while(t<end){t=Math.min(end,t+10);const c=autopilotCursor(st,t);
         addScore(st,updateSpinnerRotation(o,t,c.x,c.y,true))}}
     if(o.kind==='spinner'&&o.state==='pending'&&time>=o.endTime){
-      o.state='done';award(st,spinnerJudge(o.spins,o.requiredSpins),time);
+      o.state='done';award(st,spinnerJudge(o.spins,o.requiredSpins),time,{object:o});
     }
   }
   st.bursts=st.bursts.filter(b=>time-b.at<700);
