@@ -107,7 +107,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 <p class="small">Main menu music starts after your first tap. Imported beatmap previews play in song select from the map preview point, and gameplay plays the imported audio in sync.</p>
 </section>
 <section id="select" class="grid hidden"><div class="card"><p class="small">Paw Rhythm by Antler &amp; Paw Labs. A separate rhythm game, original assets, mechanics studied from ppy/osu FOSS MIT. Snake 3D is a <a href="https://antlerpaw.github.io/snake-3d/">separate game that links here</a>.</p><h1 id="title"></h1><p id="meta"></p><p id="stats"></p>
-<div class="modes" id="modes"></div><div class="mods" id="mods"></div>
+<div class="modes" id="modes"></div><div class="mods" id="mods"></div><div id="daAdjust" class="small"></div>
 <p><button id="selectMenuBtn">Main menu</button> <button id="previewBtn">Preview music</button> <button id="selectBrowseBtn">Browse beatmaps</button></p><p><button id="play" class="primary">PLAY</button> <button id="editorBtn">Editor</button> <button id="settingsBtn">Settings</button> <button id="statsBtn">Stats</button></p>
 <h2>Local scores</h2><ol class="scores" id="scores"></ol></div>
 <div class="card"><h2>Song select</h2><div id="songs"></div><p id="status" class="small"></p><div id="passCosmetics" class="small"></div>
@@ -186,6 +186,13 @@ let selected=2,practiceRun=false;
 const wantSong=new URLSearchParams(location.search).get('song');
 if(wantSong){const wi=maps.findIndex(e=>e.passSong?.id===wantSong);if(wi>=0)selected=wi}
 let mods=new Set(),activeMods=[],skin=null,audio=null,state=null,map=maps[selected].map;
+// Difficulty Adjust values: saved sliders, or ?da=ar,od,cs,hp deep link.
+let daAdjust={ar:9,od:8,cs:4,hp:5};
+try{const saved=JSON.parse(localStorage.getItem('paw-rhythm-da')||'null');
+ if(saved)for(const k of['ar','od','cs','hp'])if(Number.isFinite(saved[k]))daAdjust[k]=Math.min(10,Math.max(0,saved[k]))}catch(e){}
+{const da=new URLSearchParams(location.search).get('da');
+ if(da){const v=da.split(',').map(Number);
+  ['ar','od','cs','hp'].forEach((k,i)=>{if(Number.isFinite(v[i]))daAdjust[k]=Math.min(10,Math.max(0,v[i]))})}}
 let mode='standard',startAt=0,pausedAt=0,pauseTotal=0,lastFrame=0;
 let cursor={x:256,y:192},target={...cursor},held=false,heldKey=null,bindTarget=null,editObjects=[];
 // custom mode state
@@ -290,6 +297,18 @@ function renderSelect(){
  const d=map.difficulty;$('stats').textContent=`AR ${d.ar} OD ${d.od} CS ${d.cs} HP ${d.hp} · native ${GAME_MODES[map.mode||0].label} · playing ${mode}`;
  $('modes').innerHTML='';GAME_MODES.forEach(m=>{const b=document.createElement('button');b.textContent=m.label;b.className=mode===m.id?'sel':'';b.onclick=()=>{mode=m.id;renderSelect()};$('modes').appendChild(b)});
  $('mods').innerHTML='';RHYTHM_MODS.forEach(m=>{const b=document.createElement('button');b.textContent=m.id+' '+m.label;b.className=mods.has(m.id)?'sel':'';b.onclick=()=>{mods=toggleMod(mods,m.id);renderSelect()};$('mods').appendChild(b)});
+ $('daAdjust').innerHTML='';
+ if(mods.has('DA')){const box=document.createElement('div');
+  box.textContent='Difficulty Adjust: ';
+  for(const k of['ar','od','cs','hp']){const lab=document.createElement('label');
+   lab.textContent=' '+k.toUpperCase()+' ';
+   const val=document.createElement('span');val.textContent=daAdjust[k].toFixed(1);
+   const r=document.createElement('input');r.type='range';r.min=0;r.max=10;r.step=.1;
+   r.value=daAdjust[k];r.setAttribute('aria-label','Difficulty Adjust '+k.toUpperCase());
+   r.oninput=()=>{daAdjust[k]=+r.value;val.textContent=daAdjust[k].toFixed(1);
+    localStorage.setItem('paw-rhythm-da',JSON.stringify(daAdjust))};
+   lab.append(r,val);box.appendChild(lab)}
+  $('daAdjust').appendChild(box)}
  const scores=JSON.parse(localStorage.getItem(PORT_SCORES_KEY)||'{}')[scoreKey(map,[...mods],mode)]||[];
  $('scores').innerHTML=scores.map(s=>`<li>${formatScore(s.score)} · ${s.accuracy.toFixed(2)}% · ${s.grade} · ${s.maxCombo}x</li>`).join('')||'<li>No local score yet</li>'}
 function adaptiveNow(){
@@ -315,8 +334,8 @@ function start(){
  practiceRun=!!map.practice;
  // Practice never fails a new player out and never saves a score.
  const effectiveMods=practiceRun?[...new Set([...mods,'NF'])]:[...mods];
- state=createRhythmState(map,{mods:effectiveMods,skinColors:skin?.comboColors?.length?skin.comboColors:passComboColors(readPawverseSave(localStorage),SKIN.comboColors)});
- const diff=applyMods(map.difficulty,effectiveMods);
+ state=createRhythmState(map,{mods:effectiveMods,difficultyAdjust:daAdjust,skinColors:skin?.comboColors?.length?skin.comboColors:passComboColors(readPawverseSave(localStorage),SKIN.comboColors)});
+ const diff=applyMods(map.difficulty,effectiveMods,daAdjust);
  custom={score:0,combo:0,maxCombo:0,hp:100,judge:'',diff,failed:false,lives:diff.mods.includes('EZ')?2:0,
   counts:{n300:0,n100:0,n50:0,nMiss:0,dropletMiss:0,perfect:0,great:0,good:0,ok:0,meh:0,miss:0},
   catcherX:256,catcherTarget:256,hyper:1,hyperTargetX:null,keys:new Set(),pressedAt:{},taikoSpecialHits:0};maniaInput.clear();activePointers.clear();held=false;heldKey=null;
@@ -671,11 +690,15 @@ function draw(){
  if((mode==='standard'?state.difficulty:custom.diff).windUp
   ||(mode==='standard'?state.difficulty:custom.diff).windDown
   ||(mode==='standard'?state.difficulty:custom.diff).adaptiveSpeed
-  ||(mode==='standard'&&state.difficulty.bloom)){
+  ||(mode==='standard'&&state.difficulty.bloom)
+  ||(mode==='standard'?state.difficulty:custom.diff).difficultyAdjust){
   const diff2=mode==='standard'?state.difficulty:custom.diff;
   const t2=now();x.save();x.textAlign='center';
   x.font='800 13px system-ui';x.fillStyle='rgba(255,255,255,.9)';
-  x.fillText(diff2.bloom
+  x.fillText(diff2.difficultyAdjust
+   ?'DA AR'+diff2.ar.toFixed(1)+' OD'+diff2.od.toFixed(1)
+    +' CS'+diff2.cs.toFixed(1)+' HP'+diff2.hp.toFixed(1)
+   :diff2.bloom
    ?'BLOOM '+bloomScale(state.combo).toFixed(2)+'x'
    :diff2.adaptiveSpeed
    ?'ADAPTIVE '+adaptiveNow().rate.toFixed(2)+'x'

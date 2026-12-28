@@ -15,6 +15,17 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Difficulty Adjust mod. DA used to be missing, so a
+  map always played at its own difficulty values unless HR or EZ
+  scaled them. DA now sits beside BM in song select at 1.00x:
+  picking it shows AR, OD, CS and HP sliders (0 to 10, step 0.1,
+  saved on the device), the play uses exactly those values, shown
+  live as DA AR9.0 OD8.0 CS4.0 HP5.0, and DT or HT still scale
+  time on top. DA excludes HR and EZ. Deep links can preselect
+  it, for example ?mods=DA&da=9,8,4,5&play=1. PL: DA 1.00x,
+  suwaki AR OD CS HP 0-10 w song select, wyklucza HR EZ.
+  Tests 139/139.
+
 - 2026-12-28: Bloom mod. BM used to be missing, so the cursor never
   grew. BM now sits beside AS in song select at 1.00x: the cursor
   blooms with combo, 1.00x at 0 combo rising linearly to 3.00x at

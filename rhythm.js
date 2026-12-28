@@ -210,11 +210,12 @@ export const MODS={
   WD:{name:'Wind Down',score:1},
   AS:{name:'Adaptive Speed',score:1},
   BM:{name:'Bloom',score:1},
+  DA:{name:'Difficulty Adjust',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
 // through the preempt and hit-window formulas.
-export function applyMods(difficulty,mods=[]){
+export function applyMods(difficulty,mods=[],adjust=null){
   const set=new Set(mods);
   // Nightcore is the pitch shifted Double Time variant, not a second
   // speed mod stacked on it: NC wins over DT and HT, so speed and the
@@ -336,9 +337,21 @@ export function applyMods(difficulty,mods=[]){
   // it, the opposite obfuscation to Flashlight shrinking the lit
   // area around it; the wiki lists the two incompatible. BM wins.
   if(set.has('BM'))set.delete('FL')
+  // Difficulty Adjust replaces the map difficulty values with the
+  // player's own AR, OD, CS and HP, so it cannot stack with HR or
+  // EZ, which scale those same values. DA wins if passed together.
+  // Only finite adjust values apply, each clamped to 0-10; a missing
+  // or broken value keeps the map value, never NaN difficulty.
+  if(set.has('DA')){set.delete('HR');set.delete('EZ')}
   const keyMods=['4K','5K','6K','7K'].filter(k=>set.has(k));
   keyMods.slice(0,-1).forEach(k=>set.delete(k));
   let{hp,cs,od,ar}=difficulty;
+  if(set.has('DA')&&adjust){
+    if(Number.isFinite(adjust.hp))hp=clamp(adjust.hp,0,10);
+    if(Number.isFinite(adjust.cs))cs=clamp(adjust.cs,0,10);
+    if(Number.isFinite(adjust.od))od=clamp(adjust.od,0,10);
+    if(Number.isFinite(adjust.ar))ar=clamp(adjust.ar,0,10);
+  }
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
   if(set.has('EZ')){cs/=2;ar/=2;od/=2;hp/=2}
@@ -368,7 +381,8 @@ export function applyMods(difficulty,mods=[]){
     noRelease:set.has('NR'),cover:set.has('CO'),noSpin:set.has('NS'),
     maniaKeys:keyMods.length?+keyMods[keyMods.length-1][0]:0,
     approachDifferent:set.has('AD'),windUp:set.has('WU'),windDown:set.has('WD'),
-    adaptiveSpeed:set.has('AS'),bloom:set.has('BM')};
+    adaptiveSpeed:set.has('AS'),bloom:set.has('BM'),
+    difficultyAdjust:set.has('DA')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -1136,7 +1150,7 @@ export function synesthesiaColor(time,timing=[]){
   return '#555555';
 }
 export function createRhythmState(map,options={}){
-  const difficulty=applyMods(map.difficulty,options.mods||[]);
+  const difficulty=applyMods(map.difficulty,options.mods||[],options.difficultyAdjust||null);
   const objects=map.objects.map(o=>{
     const c={...o,state:'pending',partsHit:0,tickIdx:0,spins:0,fullSpins:0,
       partialAngle:0,spinRpm:0,lastAngle:null,lastSpinTime:null,

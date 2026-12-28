@@ -1736,3 +1736,23 @@ test('bloom cursor grows with combo to 3x, excludes flashlight',()=>{
   const skin=fs.readFileSync(new URL('../skin.js',import.meta.url),'utf8');
   assert.ok(skin.includes('pressed=false,scale=1'),'drawCursor takes scale');
 });
+
+test('difficulty adjust overrides ar od cs hp, excludes hr ez',()=>{
+  const base={hp:5,cs:4,od:5,ar:5};
+  const da=applyMods(base,['DA','HR','EZ'],{ar:9.5,od:8,cs:3,hp:2});
+  assert.equal(da.difficultyAdjust,true);
+  assert.deepEqual([da.ar,da.od,da.cs,da.hp],[9.5,8,3,2]);
+  assert.deepEqual(da.mods,['DA'],'DA wins over HR and EZ');
+  assert.equal(da.scoreMultiplier,1);
+  const clamp=applyMods(base,['DA'],{ar:99,od:-1,cs:NaN});
+  assert.deepEqual([clamp.ar,clamp.od,clamp.cs,clamp.hp],[10,0,4,5],
+    'clamped 0-10, broken or missing keeps map value');
+  assert.equal(applyMods(base,[],{ar:9}).ar,5,'no DA, no override');
+  assert.equal(applyMods(base,[]).difficultyAdjust,false);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes("difficultyAdjust:daAdjust"),'play uses sliders');
+  assert.ok(html.includes("'DA AR'"),'live readout in play');
+  assert.ok(html.includes("r.type='range'"),'sliders in song select');
+  const ui=fs.readFileSync(new URL('../ui.js',import.meta.url),'utf8');
+  assert.ok(ui.includes("{id:'DA',label:'Difficulty Adjust'}"));
+});
