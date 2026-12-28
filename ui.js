@@ -31,7 +31,7 @@ export const RHYTHM_MODS=[
   {id:'BL',label:'Blinds'},
   {id:'SI',label:'Spin In'},
   {id:'AL',label:'Alternate'},{id:'SG',label:'Single Tap'},
-  {id:'IN',label:'Invert'},
+  {id:'IN',label:'Invert'},{id:'NR',label:'No Release'},
 ];
 export function formatScore(score){
   return String(Math.max(0,Math.floor(score||0))).padStart(8,'0');

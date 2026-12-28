@@ -1523,3 +1523,20 @@ test('invert mod: 1.00x mania flag, excludes HO, index wires holds',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('diff.holdOff,diff.invert'));
 });
+
+test('no release mod: 0.90x mania flag, excludes HO and IN, index wires it',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const nr=applyMods(base,['NR']);
+  assert.equal(nr.noRelease,true);assert.equal(MODS.NR.name,'No Release');
+  assert.equal(nr.scoreMultiplier,.9,'NR is 0.90x');
+  assert.equal(applyMods(base,[]).noRelease,false);
+  const both=applyMods(base,['NR','HO','IN']);
+  assert.equal(both.noRelease,true);
+  assert.equal(both.holdOff,false,'NR wins over HO');
+  assert.equal(both.invert,false,'NR wins over IN');
+  assert.equal(both.scoreMultiplier,.9);
+  const stack=applyMods(base,['NR','RD','MR','DT','FI']);
+  assert.deepEqual(stack.mods,['NR','RD','MR','DT','FI']);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('diff.invert,diff.noRelease'));
+});

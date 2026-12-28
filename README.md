@@ -15,6 +15,18 @@ uploaded.
 
 ## News
 
+- 2026-12-28: No Release mod. NR used to be missing, so mania
+  holds always judged the tail release too. NR now sits beside IN
+  in song select at 0.90x: in Mania a hold keeps its body on
+  screen but only the head press is judged, releasing early,
+  mid-body or past the tail is free, holding through the tail is
+  safe, a never-pressed hold misses at the head OK edge and a
+  late press gets no tail salvage. NR excludes HO and IN; in the
+  other three modes only the 0.90x multiplier applies. Deep links
+  can preselect it, for example ?mode=mania&mods=NR&play=1. PL:
+  NR mania 0.90x, hold oceniany tylko za glowe, puszczenie
+  dowolne, trzymanie przez ogon bezpieczne, wyklucza HO i IN.
+  Tests 129/129.
 - 2026-12-28: Invert mod. IN used to be missing, so mania notes
   stayed taps unless the chart authored holds. IN now sits beside
   SG in song select at 1.00x: in Mania every note becomes a hold

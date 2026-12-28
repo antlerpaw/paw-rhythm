@@ -309,6 +309,17 @@ export function maniaNotePress(note,time,od,converted=false){
     note.done=true;
     return{action:'judge',judgement:judgeMania(e,od,converted)};
   }
+  if(note.noRelease){
+    // No Release: only the head is judged. A press inside the head
+    // window records its error; an early MISS-window press or a late
+    // press past the OK edge misses the head for good, there is no
+    // tail salvage because the tail is never judged.
+    if(e<-w.miss)return{action:'none'};
+    note.holding=true;
+    if(e>w.ok||e<-w.meh){note.headMissed=true;note.broke=true}
+    else note.headError=e;
+    return{action:'hold'};
+  }
   if(time>note.endTime+w.ok)return{action:'none'};
   const headOpen=note.headError===null&&!note.headMissed&&!note.broke;
   if(headOpen&&e<-w.miss)return{action:'none'};
@@ -325,6 +336,13 @@ export function maniaNoteRelease(note,time,od,converted=false){
   if(!note||note.done||!note.holding)return{action:'none'};
   note.holding=false;
   if(!note.hold)return{action:'none'};
+  if(note.noRelease){
+    // Release timing is free under No Release: letting go at the
+    // head, mid-body or past the tail all judge the head alone.
+    note.done=true;
+    return{action:'judge',judgement:note.headError===null
+      ?{...MANIA_MISS}:judgeMania(note.headError,od,converted)};
+  }
   const w=maniaWindows(od,converted),tailError=time-note.endTime;
   if(tailError<-w.meh){note.broke=true;return{action:'break'}}
   note.done=true;
@@ -337,6 +355,17 @@ export function maniaNoteUpdate(note,time,od,converted=false){
   if(!note.hold){
     if(time>note.time+w.ok){note.done=true;
       return{action:'judge',judgement:{...MANIA_MISS}}}
+    return{action:'none'};
+  }
+  if(note.noRelease){
+    // Never pressed: misses at the head OK edge like a tap. Pressed
+    // and still holding past the tail OK edge: the head judges
+    // itself, holding through is not a miss under No Release.
+    if(note.headError===null&&!note.holding&&time>note.time+w.ok){
+      note.done=true;return{action:'judge',judgement:{...MANIA_MISS}}}
+    if(time>note.endTime+w.ok){note.done=true;note.holding=false;
+      return{action:'judge',judgement:note.headError===null
+        ?{...MANIA_MISS}:judgeMania(note.headError,od,converted)}}
     return{action:'none'};
   }
   if(time>note.endTime+w.ok){
@@ -391,7 +420,10 @@ export function randomPermutation(keys,seed=0){
 // beat. A note with no room (next head within half a beat) stays a
 // tap. Existing holds are retimed to the same gap rule. Column,
 // head timing and count are untouched; incompatible with HO.
-export function maniaNotes(map,override=0,mirror=false,randomSeed=null,holdOff=false,invert=false){
+// No Release (mania only, 0.90x): hold notes keep their body on
+// screen but only the head press is judged, release timing is free
+// and holding through the tail is safe. Incompatible with HO and IN.
+export function maniaNotes(map,override=0,mirror=false,randomSeed=null,holdOff=false,invert=false,noRelease=false){
   const keys=maniaKeyCount(map,override);
   const perm=randomSeed===null||randomSeed===undefined?null
     :randomPermutation(keys,randomSeed);
@@ -404,7 +436,8 @@ export function maniaNotes(map,override=0,mirror=false,randomSeed=null,holdOff=f
     if(perm)column=perm[column];
     notes.push({time:o.time,endTime:hold?o.endTime:o.time,
       column,hold,keys,color:o.color,
-      done:false,holding:false,headError:null,headMissed:false,broke:false});
+      done:false,holding:false,headError:null,headMissed:false,broke:false,
+      noRelease:!!noRelease&&hold});
   }
   notes.sort((a,b)=>a.time-b.time||a.column-b.column);
   if(invert&&!holdOff){

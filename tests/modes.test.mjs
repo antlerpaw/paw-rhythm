@@ -549,3 +549,34 @@ test('invert mod turns mania notes into gap holds',()=>{
   assert.equal(b.length,maniaNotes(builtinMap()).length);
   assert.ok(b.filter(n=>n.hold).length>maniaNotes(builtinMap()).filter(n=>n.hold).length);
 });
+
+test('no release mod judges mania holds by head only',()=>{
+  const map={mode:3,difficulty:{cs:4},timing:[{time:0,beatLength:500,uninherited:true}],objects:[
+    {kind:'hold',x:64,time:1000,endTime:3000},
+    {kind:'circle',x:192,time:1000,endTime:1000}]};
+  const nr=maniaNotes(map,0,false,null,false,false,true);
+  const hold=nr.find(n=>n.hold),tap=nr.find(n=>!n.hold);
+  assert.equal(hold.noRelease,true);assert.equal(tap.noRelease,false);
+  // early release right after a perfect head: still PERFECT, no break
+  assert.equal(maniaNotePress(hold,1000,8).action,'hold');
+  const r=maniaNoteRelease(hold,1100,8);
+  assert.equal(r.action,'judge');assert.equal(r.judgement.label,'PERFECT');
+  // holding through the tail past the OK edge judges the head, no miss
+  const h2=maniaNotes(map,0,false,null,false,false,true).find(n=>n.hold);
+  maniaNotePress(h2,1010,8);
+  assert.equal(maniaNoteUpdate(h2,3000,8).action,'none');
+  const late=maniaNoteUpdate(h2,3000+maniaWindows(8).ok+1,8);
+  assert.equal(late.action,'judge');assert.equal(late.judgement.value,320);
+  // never pressed misses at the head OK edge, not the tail
+  const h3=maniaNotes(map,0,false,null,false,false,true).find(n=>n.hold);
+  assert.equal(maniaNoteUpdate(h3,1000+maniaWindows(8).ok,8).action,'none');
+  assert.equal(maniaNoteUpdate(h3,1000+maniaWindows(8).ok+1,8).judgement.label,'MISS');
+  // late press past head OK has no tail salvage
+  const h4=maniaNotes(map,0,false,null,false,false,true).find(n=>n.hold);
+  maniaNotePress(h4,1500,8);
+  assert.equal(maniaNoteRelease(h4,3000,8).judgement.label,'MISS');
+  // without NR the same early release still breaks
+  const plain=maniaNotes(map).find(n=>n.hold);
+  maniaNotePress(plain,1000,8);
+  assert.equal(maniaNoteRelease(plain,1100,8).action,'break');
+});
