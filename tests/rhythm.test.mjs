@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -358,7 +358,7 @@ test('silver grades: HD turns SS and S into SSH and SH, nothing else',()=>{
   // finish() applies it once for all four modes and the stats screen
   // paints it silver, stored grade included
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-  assert.match(html,/grade=silverGrade\(grade,\[\.\.\.mods\]\)/);
+  assert.ok(html.includes("grade=silverGrade(grade,[...mods].filter(m=>m!=='FI'||mode==='mania'))"));
   assert.match(html,/\.stats-grade\.silver,#grade\.silver\{color:#e8edf2/);
   assert.match(html,/classList\.toggle\('silver',isSilverGrade\(grade\)\)/);
 });
@@ -694,4 +694,39 @@ test('autoplay: 0.00x, game aims clicks holds and spins, perfect demo',()=>{
   // index draws the autoplay cursor and zeroes custom mode score
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('custom.diff.autopilot||custom.diff.autoplay'));
+});
+
+test('fade in: 1.00x mania mod, notes invisible up top, opaque at line',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const fi=applyMods(base,['FI']);
+  assert.equal(fi.fadeIn,true);assert.equal(MODS.FI.name,'Fade In');
+  assert.equal(fi.scoreMultiplier,1,'FI is 1.00x like in osu mania');
+  assert.equal(applyMods(base,['FI','DT']).scoreMultiplier,1.12);
+  assert.equal(applyMods(base,[]).fadeIn,false);
+  // FI is the inverse of HD, so they never stack; FI wins in applyMods
+  const both=applyMods(base,['HD','FI']);
+  assert.deepEqual(both.mods,['FI']);assert.equal(both.hidden,false);
+  // alpha curve on the mania lane: invisible for the top 35 percent
+  // of the fall, half faded midway through the fade band, opaque at
+  // the judgement line and past it
+  const line=330;
+  assert.equal(fadeInAlpha(0,line),0);
+  assert.equal(fadeInAlpha(line*.35,line),0);
+  assert.ok(Math.abs(fadeInAlpha(line*.675,line)-.5)<1e-9);
+  assert.equal(fadeInAlpha(line,line),1);
+  assert.equal(fadeInAlpha(line+40,line),1,'missed note stays visible');
+  assert.ok(fadeInAlpha(line*.5,line)<fadeInAlpha(line*.8,line),
+    'alpha only grows on the way down');
+  assert.equal(fadeInAlpha(10,0),1,'degenerate line never hides notes');
+  // silver S/SS with FI, the mania rule that was waiting for this mod
+  assert.equal(silverGrade('SS',['FI']),'SSH');
+  assert.equal(silverGrade('S',['FI']),'SH');
+  assert.equal(silverGrade('A',['FI']),'A');
+  // index draws mania notes with the fade, slices hold bodies so the
+  // tail stays faded, and only silvers FI grades in mania
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('custom.diff.fadeIn'));
+  assert.ok(html.includes('x.globalAlpha=fadeInAlpha(y,lineY)'));
+  assert.ok(html.includes('x.globalAlpha=fadeInAlpha(sy+4,lineY)'));
+  assert.ok(html.includes("m!=='FI'||mode==='mania'"));
 });

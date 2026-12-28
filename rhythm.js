@@ -121,9 +121,8 @@ export function gradeFor(counts){
 // Silver grades: an S or SS earned with Hidden (or Flashlight, or Fade
 // In in mania) is the same grade marked silver, stored as SH / SSH the
 // way the osu! API names them. Only S and SS have a silver variant, so
-// an A with HD stays a plain A and a fail stays F. Paw Rhythm ships HD
-// and FL today; FI is recognised here so the rule is already right if
-// that mod lands.
+// an A with HD stays a plain A and a fail stays F. FI is mania only, so
+// the caller drops it from the mod list outside mania before asking.
 export function silverGrade(grade,mods=[]){
   const set=new Set(mods);
   if((grade==='SS'||grade==='S')&&(set.has('HD')||set.has('FL')||set.has('FI')))
@@ -151,7 +150,7 @@ export const MODS={
   SD:{name:'Sudden Death',score:1},
   PF:{name:'Perfect',score:1},SO:{name:'Spun Out',score:.9},
   RX:{name:'Relax',score:0},AP:{name:'Autopilot',score:0},
-  AT:{name:'Autoplay',score:0},
+  AT:{name:'Autoplay',score:0},FI:{name:'Fade In',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -177,6 +176,10 @@ export function applyMods(difficulty,mods=[]){
   // holds sliders and spins, so it cannot stack with RX, AP or SO.
   // AT wins if a caller passes them together anyway.
   if(set.has('AT')){set.delete('RX');set.delete('AP');set.delete('SO')}
+  // Fade In is the mania inverse of Hidden: notes start invisible and
+  // fade in on the way to the judgement line instead of fading out.
+  // The two cannot stack; FI wins if a caller passes both anyway.
+  if(set.has('FI'))set.delete('HD')
   let{hp,cs,od,ar}=difficulty;
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
@@ -193,7 +196,7 @@ export function applyMods(difficulty,mods=[]){
     nightcore:set.has('NC'),pitchShift:set.has('NC'),
     suddenDeath:set.has('SD'),perfect:set.has('PF'),
     flashlight:set.has('FL'),spunOut:set.has('SO'),relax:set.has('RX'),
-    autopilot:set.has('AP'),autoplay:set.has('AT')};
+    autopilot:set.has('AP'),autoplay:set.has('AT'),fadeIn:set.has('FI')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -203,6 +206,15 @@ export function applyMods(difficulty,mods=[]){
 export function flashlightRadius(combo=0,inBreak=false){
   if(inBreak)return 340;
   return combo>=200?95:combo>=100?130:175;
+}
+// Fade In (mania only, 1.00x): a note is fully invisible for the top
+// 35 percent of its fall toward the judgement line, then fades in
+// linearly and is fully opaque at the line, so reading time is cut
+// without hiding the receptor or the moment of the hit itself. Past
+// the line a missed note stays opaque while it falls away.
+export function fadeInAlpha(y,lineY){
+  if(!(lineY>0))return 1;
+  return clamp((y-lineY*.35)/(lineY*.65),0,1);
 }
 // Spun Out: spinners spin themselves at a fixed 287 RPM (the wiki rate,
 // slower than the 477 RPM manual cap), no cursor input read. Full spins

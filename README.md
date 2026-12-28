@@ -15,6 +15,22 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Fade In mod. FI used to be missing, so the mania
+  inverse of Hidden could not be picked even though the silver
+  grade rule already knew it. FI now sits beside AT in song select
+  at 1.00x score, the osu mania multiplier: in Mania a note is
+  fully invisible for the top 35 percent of its fall, then fades
+  in linearly and is opaque at the judgement line, hold bodies
+  fade along their length so the tail stays hidden while the head
+  is at the line, and a missed note stays visible falling away.
+  FI and HD replace each other in the mod toggle and FI wins in
+  `applyMods`, FI stacks with FL and speed mods, an S or SS with
+  FI in Mania is silver SH or SSH, and in the other three modes
+  only the 1.00x multiplier applies with no silver grade.
+  PL: FI to mania odwrotnosc HD 1.00x, nuty niewidzialne u gory,
+  fade in do linii, hold fade wzdluz, wyklucza HD, silver SH/SSH
+  tylko w manii. Tests 96/96.
+
 - 2026-12-28: Autoplay mod. AT used to be missing, so a map could
   not demo itself the osu way even with RX and AP both shipped. AT
   now sits beside AP in song select at 0.00x score, unranked: in
@@ -438,7 +454,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT HR DT NC HD FL SD PF SO RX AP AT, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT HR DT NC HD FL SD PF SO RX AP AT FI, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 

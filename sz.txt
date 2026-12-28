@@ -24,7 +24,7 @@ c:PR LK ./
 c:PR LK sz.txt
 c!SZ LK https://antlerpaw.github.io/pawsnap-hub/cipher.html
 c+PR Grade=S/T:PropStrict,C:Acc98/94/90/85,M:Acc95/90/80/70,D=1;CatchAcc=Caught/Total,BananaExcl
-c+PR Grade=HD:SS>SSH,S>SH Silver; A+HD=A,F=F;LifeBuckets=SSH,SHOwn;FI=RuleOnly,Mod=0
+c+PR Grade=HD:SS>SSH,S>SH Silver; A+HD=A,F=F;LifeBuckets=SSH,SHOwn;FI=ManiaSilver
 c+PR MusicPass K=Song3,Trail,Banner,Wrap,Style,Emote,Skin;Eq>ComboCol+Cursor;XP>Pass;Lock=Visible
 c+PR Mod=NC;Spd1.5;Score1.12;PitchUp;DT/HT excl;Stack=0
 c+PR Mod=SD;Score1.00;Miss/TickMiss>Fail;TailMiss/SmallDrop/Banana=0;EZLivesAbsorb;NF excl SD
@@ -34,3 +34,4 @@ c+PR Mod=SO;Score0.90;SpinnerAuto287RPM;Cursor=0;FullSpin100;AfterClear1100;Stan
 c+PR Mod=RX;Score0.00;AutoClick@Aim;EarlyHover=0;LateArrivalJudge;SliderHold=0;SpinnerHeldSPMx2;ManualTap=0;Score=0
 c+PR Mod=AP;Score0.00;CursorAuto;Arrive<Window;SliderBallFollow;Spinner477RPM;Aim=0;ClickTiming=Player;HoldThrough=0;RX/SO excl;Score=0
 c+PR Mod=AT;Score0.00;AutoAim+Click@Time+SliderHold+Spinner477RPM;Input=0;PerfectDemo;RX/AP/SO excl;Score=0
+c+PR Mod=FI;Score1.00;ManiaOnly;Alpha0@Top35%;FadeIn>LineAlpha1;HoldFadeAlong;MissVisible;HD excl;SilverSH/SSH@Mania

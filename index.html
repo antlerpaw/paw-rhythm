@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -332,7 +332,7 @@ function finish(){
  else{const c=custom.counts;acc=maniaAccuracy(c);
   grade=custom.failed?'F':maniaGrade(c);score=custom.score;maxCombo=custom.maxCombo;
   text=`Mania score ${formatScore(score)} accuracy ${acc.toFixed(2)}% max combo ${maxCombo}x PERFECT ${c.perfect} GREAT ${c.great} GOOD ${c.good} OK ${c.ok} MEH ${c.meh} MISS ${c.miss}`}
- grade=silverGrade(grade,[...mods]);
+ grade=silverGrade(grade,[...mods].filter(m=>m!=='FI'||mode==='mania'));
  pawAudio.stopBuiltin();audio?.pause();hit(grade==='F'?'miss':'finish');$('grade').textContent=grade;$('grade').classList.toggle('silver',isSilverGrade(grade));$('resultText').textContent=(practiceRun?'Practice complete, score not saved. ':'')+text;if(!practiceRun)saveScore(score,acc,grade,maxCombo);if(!practiceRun){const mx=grantMusicXp(localStorage,grade,acc);if(mx)$('resultText').textContent+=' +'+mx+' Music Pass XP in Pawverse.'}renderStats(grade,acc,score,maxCombo);const em=equippedEmote(readPawverseSave(localStorage));if(em)$('statsTitle').textContent+=' · 💃 '+em;show('statsScreen')}
 function renderStats(grade,acc,score,maxCombo){
  const counts=mode==='standard'?state.counts:custom.counts;
@@ -469,10 +469,20 @@ function draw(){
   x.fillStyle='#fff';x.fillRect(left,lineY,laneW*keys,3);
   for(const n of notes){if(n.done)continue;
    const y=lineY-(n.time-t)/fallMs*lineY;if(y<-80||y>420)continue;
+   // Fade In: alpha follows the note down the lane, invisible up top,
+   // opaque at the line. A hold body is sliced so its far tail stays
+   // faded even when the head is already at the line.
+   const fi=custom.diff.fadeIn;
    x.fillStyle=n.broke?'#6b6b7a':n.color||'#ff66aa';
-   if(n.hold){const y2=lineY-(n.endTime-t)/fallMs*lineY;x.fillRect(left+n.column*laneW+4,y2,laneW-10,Math.max(14,y-y2));
-    x.fillStyle='#fff';x.fillRect(left+n.column*laneW+4,y2,laneW-10,4)}
-   else x.fillRect(left+n.column*laneW+4,y-12,laneW-10,16)}
+   if(n.hold){const y2=lineY-(n.endTime-t)/fallMs*lineY;
+    if(fi){for(let sy=y2;sy<y;sy+=8){x.save();
+      x.globalAlpha=fadeInAlpha(sy+4,lineY);
+      x.fillRect(left+n.column*laneW+4,sy,laneW-10,Math.min(8,y-sy));x.restore()}}
+    else x.fillRect(left+n.column*laneW+4,y2,laneW-10,Math.max(14,y-y2));
+    x.save();if(fi)x.globalAlpha=fadeInAlpha(y2,lineY);
+    x.fillStyle='#fff';x.fillRect(left+n.column*laneW+4,y2,laneW-10,4);x.restore()}
+   else{x.save();if(fi)x.globalAlpha=fadeInAlpha(y,lineY);
+    x.fillRect(left+n.column*laneW+4,y-12,laneW-10,16);x.restore()}}
   x.fillStyle='#fff';x.font='bold 14px system-ui';
   maniaKeys(keys).forEach((k,i)=>x.fillText(k.replace('Key',''),left+i*laneW+laneW/2-8,368))}
  else{
