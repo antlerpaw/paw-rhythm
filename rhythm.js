@@ -205,6 +205,7 @@ export const MODS={
   CO:{name:'Cover',score:1},NS:{name:'No Spin',score:.9},
   '4K':{name:'4 Keys',score:1},'5K':{name:'5 Keys',score:1},
   '6K':{name:'6 Keys',score:1},'7K':{name:'7 Keys',score:1},
+  AD:{name:'Approach Different',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -306,6 +307,11 @@ export function applyMods(difficulty,mods=[]){
   // Mania key mods force the column count for this play, overriding
   // the settings selector; only one count can apply, highest wins
   // if a caller passes several anyway.
+  // Approach Different only changes how the approach circle shrinks,
+  // so it cannot stack with the mods that remove or replace that
+  // circle: HD, TC, GR, DF and SI. AD wins if passed together.
+  if(set.has('AD')){set.delete('HD');set.delete('TC');set.delete('GR');
+    set.delete('DF');set.delete('SI')}
   const keyMods=['4K','5K','6K','7K'].filter(k=>set.has(k));
   keyMods.slice(0,-1).forEach(k=>set.delete(k));
   let{hp,cs,od,ar}=difficulty;
@@ -336,7 +342,8 @@ export function applyMods(difficulty,mods=[]){
     blinds:set.has('BL'),spinIn:set.has('SI'),
     alternate:set.has('AL'),singleTap:set.has('SG'),invert:set.has('IN'),
     noRelease:set.has('NR'),cover:set.has('CO'),noSpin:set.has('NS'),
-    maniaKeys:keyMods.length?+keyMods[keyMods.length-1][0]:0};
+    maniaKeys:keyMods.length?+keyMods[keyMods.length-1][0]:0,
+    approachDifferent:set.has('AD')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -1576,4 +1583,18 @@ export function spinInState(time,hitTime,preempt){
   const frac=Number.isFinite(raw)?clamp(raw,0,1):0;
   return {scale:1-(1-SPIN_IN_START_SCALE)*frac,
     angle:-2*Math.PI*frac,frac};
+}
+
+// Approach Different (AD, 1.00x, Standard only): the approach circle
+// still starts at 3x the hit circle one preempt before the hit and
+// lands exactly on it at hit time, but it shrinks on a squared curve
+// instead of linearly: fast at first, then easing in slowly, so the
+// timing read near the hit is finer and early reading is harder.
+// Judged radius, positions and judgements are nomod; excludes the
+// mods that remove or replace the approach circle (HD TC GR DF SI),
+// see applyMods. In the other three modes only the 1.00x applies.
+export function approachDifferentScale(time,hitTime,preempt){
+  const raw=(hitTime-time)/Math.max(1,preempt);
+  const frac=Number.isFinite(raw)?clamp(raw,0,1):0;
+  return 1+2*frac*frac;
 }

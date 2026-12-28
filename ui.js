@@ -35,6 +35,7 @@ export const RHYTHM_MODS=[
   {id:'CO',label:'Cover'},{id:'NS',label:'No Spin'},
   {id:'4K',label:'4 Keys'},{id:'5K',label:'5 Keys'},
   {id:'6K',label:'6 Keys'},{id:'7K',label:'7 Keys'},
+  {id:'AD',label:'Approach Different'},
 ];
 // Active mods as a short HUD label in song-select order, so a play
 // screenshot proves which mods ran (NS, DT HD, ...). Unknown ids and
@@ -121,6 +122,8 @@ export function toggleMod(mods,mod){
     if(mod==='CO'){next.delete('FI');next.delete('HD');next.delete('FL')}
     if(mod==='NS')next.delete('SO');
     if(mod==='SO')next.delete('NS');
+    if(mod==='AD'){next.delete('HD');next.delete('TC');next.delete('GR');next.delete('DF');next.delete('SI')}
+    if(['HD','TC','GR','DF','SI'].includes(mod))next.delete('AD');
     if(['4K','5K','6K','7K'].includes(mod))
       ['4K','5K','6K','7K'].forEach(k=>{if(k!==mod)next.delete(k)});
     next.add(mod);

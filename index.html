@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,spinInState,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,spinInState,approachDifferentScale,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -569,7 +569,7 @@ function draw(){
     if(siS){x.save();x.translate(o.curve.points[0].x+wo.x,o.curve.points[0].y+wo.y);x.rotate(siS.angle);x.translate(-(o.curve.points[0].x+wo.x),-(o.curve.points[0].y+wo.y))}
     drawHitCircle(x,o.curve.points[0].x+wo.x,o.curve.points[0].y+wo.y,r*(siS?siS.scale:gr),col,o.number,traceableCircleAlpha(state.difficulty.traceable,fade*dep.alpha));
     if(siS)x.restore();
-    if(!state.difficulty.spinIn&&!state.difficulty.grow&&!state.difficulty.deflate&&t<o.time&&t>=o.time-pre)drawApproach(x,o.curve.points[0].x+wo.x,o.curve.points[0].y+wo.y,r,col,ap.scale,fade);
+    if(!state.difficulty.spinIn&&!state.difficulty.grow&&!state.difficulty.deflate&&t<o.time&&t>=o.time-pre)drawApproach(x,o.curve.points[0].x+wo.x,o.curve.points[0].y+wo.y,r,col,state.difficulty.approachDifferent?approachDifferentScale(t,o.time,pre):ap.scale,fade);
     if(t>=o.time&&t<=o.endTime){const b=sliderBallAt(o,t);
      // follow circle: green while tracking, grey when released or outside
      x.save();x.beginPath();x.arc(b.x+wo.x,b.y+wo.y,r*2.4,0,7);x.lineWidth=2.5;
@@ -589,7 +589,7 @@ function draw(){
     if(si){x.save();x.translate(o.x+wo.x,o.y+wo.y);x.rotate(si.angle);x.translate(-(o.x+wo.x),-(o.y+wo.y))}
     drawHitCircle(x,o.x+wo.x,o.y+wo.y,r*(si?si.scale:gr),col,o.number,traceableCircleAlpha(state.difficulty.traceable,fade*dep.alpha));
     if(si)x.restore();
-    if(!state.difficulty.spinIn&&!state.difficulty.grow&&!state.difficulty.deflate&&t<o.time&&t>=o.time-pre)drawApproach(x,o.x+wo.x,o.y+wo.y,r,col,ap.scale,fade)}}
+    if(!state.difficulty.spinIn&&!state.difficulty.grow&&!state.difficulty.deflate&&t<o.time&&t>=o.time-pre)drawApproach(x,o.x+wo.x,o.y+wo.y,r,col,state.difficulty.approachDifferent?approachDifferentScale(t,o.time,pre):ap.scale,fade)}}
   if(rollAngle)x.restore();
   // hit bursts -> particles + judgement pop + miss shake
   if(state.bursts.length>lastBurstCount){

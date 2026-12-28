@@ -15,6 +15,17 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Approach Different mod. AD used to be missing, so
+  approach circles always shrank linearly from 3x to 1x. AD now
+  sits beside 7K in song select at 1.00x: the circle still starts
+  at 3x one preempt before the hit and lands exactly on the hit
+  circle, but shrinks on a squared curve (1.5x halfway instead of
+  2x), fast early and easing in near the hit. AD excludes HD, TC,
+  GR, DF and SI; in the other three modes only the 1.00x applies.
+  Deep links can preselect it, for example ?mods=AD&play=1. PL: AD
+  1.00x, kolo podejscia kurczy sie kwadratowo 3x do 1x, wyklucza
+  HD TC GR DF SI. Tests 134/134.
+
 - 2026-12-28: Mania key mods. Column count used to come only
   from the settings selector, so a play could not carry its key
   count as a mod. 4K, 5K, 6K and 7K now sit beside NS in song
