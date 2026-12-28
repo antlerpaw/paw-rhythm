@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1657,4 +1657,35 @@ test('wind up ramps 1.00x to 1.50x, excludes fixed speed mods',()=>{
     'imported audio follows the ramp');
   assert.ok(html.includes('pawAudio.setRate(rate)'),
     'builtin melody follows the ramp');
+});
+
+test('wind down ramps 1.00x to 0.50x, excludes fixed speed mods and WU',()=>{
+  assert.equal(WIND_DOWN_END_RATE,.5);
+  assert.equal(windDownRate(0,20000),1);
+  assert.equal(windDownRate(10000,20000),.75);
+  assert.equal(windDownRate(20000,20000),.5);
+  assert.equal(windDownRate(99999,20000),.5,'holds end rate');
+  assert.equal(windDownRate(-500,20000),1,'lead-in untouched');
+  assert.equal(windDownRate(NaN,20000),1);
+  assert.equal(windDownRate(5000,0),1);
+  assert.equal(windDownSongTime(-900,20000),-900,'countdown 1.00x');
+  assert.equal(windDownSongTime(0,20000),0);
+  const endReal=2*20000*Math.log(2);
+  assert.ok(Math.abs(windDownSongTime(endReal,20000)-20000)<1e-6,
+    'song ends at 2D ln 2 real ms, about 139 percent');
+  const mid=windDownSongTime(5000,20000);
+  const deriv=(windDownSongTime(5001,20000)-windDownSongTime(4999,20000))/2;
+  assert.ok(Math.abs(deriv-windDownRate(mid,20000))<.001);
+  const base={hp:5,cs:4,od:5,ar:5};
+  const wd=applyMods(base,['WD','DT','NC','HT','DC','HD']);
+  assert.equal(wd.windDown,true);
+  assert.deepEqual(wd.mods,['WD','HD'],'WD wins over DT NC HT DC');
+  assert.equal(wd.speed,1,'no fixed speed under WD');
+  assert.equal(applyMods(base,['WD']).scoreMultiplier,1);
+  assert.equal(applyMods(base,[]).windDown,false);
+  assert.deepEqual(applyMods(base,['WU','WD']).mods,['WD'],'WD wins over WU');
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('windDownSongTime(real,map.durationMs)'),
+    'performance clock warps in play');
+  assert.ok(html.includes("'WIND DOWN '"),'live readout in play');
 });

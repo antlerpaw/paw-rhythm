@@ -15,6 +15,17 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Wind Down mod. WD used to be missing, so only Wind Up
+  could change playback rate during a play. WD now sits beside WU in
+  song select at 1.00x: rate ramps linearly from 1.00x at the start
+  to 0.50x at the end of the map (0.75x halfway), shown live as
+  WIND DOWN 0.75x, imported audio and the builtin melody follow the
+  ramp, and the performance clock warps by the exact integral so
+  judgements read the same song time. WD excludes DT, NC, HT, DC
+  and WU. Deep links can preselect it, for example ?mods=WD&play=1.
+  PL: WD 1.00x, tempo maleje liniowo 1.00x do 0.50x przez mape,
+  wyklucza DT NC HT DC WU. Tests 136/136.
+
 - 2026-12-28: Wind Up mod. WU used to be missing, so playback rate
   was fixed for the whole play. WU now sits beside AD in song select
   at 1.00x: rate ramps linearly from 1.00x at the start to 1.50x at

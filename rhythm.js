@@ -207,6 +207,7 @@ export const MODS={
   '6K':{name:'6 Keys',score:1},'7K':{name:'7 Keys',score:1},
   AD:{name:'Approach Different',score:1},
   WU:{name:'Wind Up',score:1},
+  WD:{name:'Wind Down',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -318,6 +319,10 @@ export function applyMods(difficulty,mods=[]){
   // speed mods DT, NC, HT and DC. WU wins if passed together.
   if(set.has('WU')){set.delete('DT');set.delete('NC');
     set.delete('HT');set.delete('DC')}
+  // Wind Down is the mirror ramp, 1.00x down to 0.50x, so it also
+  // cannot stack with DT, NC, HT, DC or WU. WD wins if passed together.
+  if(set.has('WD')){set.delete('DT');set.delete('NC');
+    set.delete('HT');set.delete('DC');set.delete('WU')}
   const keyMods=['4K','5K','6K','7K'].filter(k=>set.has(k));
   keyMods.slice(0,-1).forEach(k=>set.delete(k));
   let{hp,cs,od,ar}=difficulty;
@@ -349,7 +354,7 @@ export function applyMods(difficulty,mods=[]){
     alternate:set.has('AL'),singleTap:set.has('SG'),invert:set.has('IN'),
     noRelease:set.has('NR'),cover:set.has('CO'),noSpin:set.has('NS'),
     maniaKeys:keyMods.length?+keyMods[keyMods.length-1][0]:0,
-    approachDifferent:set.has('AD'),windUp:set.has('WU')};
+    approachDifferent:set.has('AD'),windUp:set.has('WU'),windDown:set.has('WD')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -1621,4 +1626,20 @@ export function windUpRate(time,durationMs){
 export function windUpSongTime(realMs,durationMs){
   if(!Number.isFinite(realMs)||!(durationMs>0)||realMs<=0)return realMs;
   return 2*durationMs*(Math.exp(realMs/(2*durationMs))-1);
+}
+
+// Wind Down (WD, 1.00x, all modes): mirror of Wind Up. Rate ramps
+// linearly with song progress from 1.00x at time 0 to 0.50x at the
+// map duration, then holds 0.50x. Excludes DT NC HT DC and WU, see
+// applyMods. Clock warp is the exact integral of the rate curve,
+// song = 2D(1-exp(-real/2D)), so the map takes 2D ln 2 real ms.
+// Lead-in (negative real time) stays 1.00x.
+export const WIND_DOWN_END_RATE=.5;
+export function windDownRate(time,durationMs){
+  if(!Number.isFinite(time)||!(durationMs>0))return 1;
+  return 1-(1-WIND_DOWN_END_RATE)*clamp(time/durationMs,0,1);
+}
+export function windDownSongTime(realMs,durationMs){
+  if(!Number.isFinite(realMs)||!(durationMs>0)||realMs<=0)return realMs;
+  return 2*durationMs*(1-Math.exp(-realMs/(2*durationMs)));
 }

@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,spinInState,approachDifferentScale,windUpRate,windUpSongTime,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -294,7 +294,8 @@ function renderSelect(){
  $('scores').innerHTML=scores.map(s=>`<li>${formatScore(s.score)} · ${s.accuracy.toFixed(2)}% · ${s.grade} · ${s.maxCombo}x</li>`).join('')||'<li>No local score yet</li>'}
 function now(){const real=performance.now()-startAt-pauseTotal;
  const song=audio&&!audio.paused&&audio.currentTime>0?audio.currentTime*1000
-  :state?.difficulty.windUp?windUpSongTime(real,map.durationMs):real;
+  :state?.difficulty.windUp?windUpSongTime(real,map.durationMs)
+  :state?.difficulty.windDown?windDownSongTime(real,map.durationMs):real;
  return song+settings.offsetMs}
 function start(){
  if(maps[selected]?.locked){$('status').innerHTML='🔒 Locked: claim it in the <a href="../pawverse/modes/lobby.html?tab=pass&pass=music">Pawverse Music Pass</a> first.';return}
@@ -655,10 +656,13 @@ function draw(){
   x.fillStyle='rgba(255,255,255,.85)';x.font='800 11px system-ui';
   x.fillText(state.difficulty.alternate?'ALTERNATE':'SINGLE TAP',256,384-40);
   x.restore()}
- if((mode==='standard'?state.difficulty:custom.diff).windUp){
+ if((mode==='standard'?state.difficulty:custom.diff).windUp
+  ||(mode==='standard'?state.difficulty:custom.diff).windDown){
+  const wd=(mode==='standard'?state.difficulty:custom.diff).windDown;
   const t2=now();x.save();x.textAlign='center';
   x.font='800 13px system-ui';x.fillStyle='rgba(255,255,255,.9)';
-  x.fillText('WIND UP '+windUpRate(t2,map.durationMs).toFixed(2)+'x',256,22);
+  x.fillText((wd?'WIND DOWN ':'WIND UP ')
+   +(wd?windDownRate(t2,map.durationMs):windUpRate(t2,map.durationMs)).toFixed(2)+'x',256,22);
   x.restore()}
  // particles, judgement, countdown overlays for every mode
  const nowMs=performance.now();
@@ -703,7 +707,8 @@ function loop(){
  if($('game').classList.contains('hidden')||pausedAt)return;
  const frameNow=performance.now(),dt=Math.min(50,frameNow-lastFrame);lastFrame=frameNow;
  const t=now();
- if(state?.difficulty.windUp){const rate=windUpRate(t,map.durationMs);
+ if(state?.difficulty.windUp||state?.difficulty.windDown){
+  const rate=state.difficulty.windDown?windDownRate(t,map.durationMs):windUpRate(t,map.durationMs);
   if(audio&&!audio.paused)audio.playbackRate=rate;
   pawAudio.setRate(rate)}
  if(mode==='standard'){cursor=state.difficulty.barrelRoll
