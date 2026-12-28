@@ -7,7 +7,8 @@ import {catchObjects,catchWidth,catcherScale,catchJudge,catchAccuracy,catchGrade
   hyperDashModifier,maniaWindows,judgeMania,judgeManiaHold,maniaNotes,
   maniaKeyCount,maniaColumn,maniaAccuracy,maniaKeys,GAME_MODES,
   createManiaInputTracker,taikoNotes,taikoNoteScore,taikoSpecialHit,taikoNoteHit,taikoNoteUpdate,
-  maniaNotePress,maniaNoteRelease,maniaNoteUpdate,accuracyProgress,mirrorColumn,randomPermutation} from '../modes.js';
+  maniaNotePress,maniaNoteRelease,maniaNoteUpdate,accuracyProgress,mirrorColumn,randomPermutation,scoreV2MaxCombo} from '../modes.js';
+import {createScoreV2,scoreV2AddCombo,scoreV2Score} from '../rhythm.js';
 
 test('four game modes catalog',()=>{
   assert.deepEqual(GAME_MODES.map(m=>m.id),['standard','taiko','catch','mania']);
@@ -490,4 +491,32 @@ test('hold off mod turns mania holds into head taps',()=>{
   const b=maniaNotes(builtinMap(),0,false,null,true);
   assert.equal(b.length,maniaNotes(builtinMap()).length);
   assert.ok(b.every(n=>!n.hold));
+});
+
+test('score v2 denominators per custom mode, specials excluded',()=>{
+  const map={objects:[
+    {kind:'circle',time:1000,hitSound:0},
+    {kind:'circle',time:1500,hitSound:2},
+    {kind:'slider',time:3000,endTime:4000,hitSound:0,ticks:[],repeats:[]},
+    {kind:'spinner',time:6000,endTime:8000,hitSound:0}]};
+  // taiko: 2 notes raise combo, drumroll and swell do not
+  assert.equal(scoreV2MaxCombo('taiko',taikoNotes(map)),2);
+  // catch: fruit and large droplets raise combo, small and banana not
+  assert.equal(scoreV2MaxCombo('catch',[
+    {kind:'fruit'},{kind:'droplet',large:true},
+    {kind:'droplet',large:false},{kind:'banana'}]),2);
+  // mania: every note judges once, holds included
+  assert.equal(scoreV2MaxCombo('mania',[{hold:false},{hold:true}]),2);
+  assert.equal(scoreV2MaxCombo('standard',[]),0);
+  // full combo SS through the custom earned weights hits the cap:
+  // taiko 2 GREAT of 2 judgeable, combo 1 then 2
+  const t=createScoreV2(2,2);
+  scoreV2AddCombo(t,1);scoreV2AddCombo(t,2);
+  assert.equal(scoreV2Score(t,
+    accuracyProgress('taiko',{n300:2,n100:0,nMiss:0}).earned),1000000);
+  // taiko OK earns half accuracy weight: 1 GREAT 1 OK = 225,000 acc
+  const t2=createScoreV2(2,2);
+  scoreV2AddCombo(t2,1);scoreV2AddCombo(t2,2);
+  assert.equal(scoreV2Score(t2,
+    accuracyProgress('taiko',{n300:1,n100:1,nMiss:0}).earned),925000);
 });

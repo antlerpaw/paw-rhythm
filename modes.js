@@ -482,6 +482,19 @@ export function accuracyProgress(mode,counts={}){
     judged:(c.perfect||0)+(c.great||0)+(c.good||0)+(c.ok||0)+(c.meh||0)+(c.miss||0)};
   return{earned:0,judged:0};
 }
+// Score V2 combo denominator for the custom modes: exactly the
+// objects that can raise combo. Taiko drumroll/swell and catch small
+// droplets and bananas never raise combo, so they never enter it;
+// catch fruit and large droplets and every mania note (holds judge
+// once) do. Pair with accuracyProgress earned over the judgeable
+// count for the accuracy portion.
+export function scoreV2MaxCombo(mode,notes=[]){
+  if(mode==='taiko')return notes.filter(n=>n.kind==='note').length;
+  if(mode==='catch')return notes.filter(n=>n.kind==='fruit'||
+    (n.kind==='droplet'&&n.large)).length;
+  if(mode==='mania')return notes.length;
+  return 0;
+}
 export const GAME_MODES=[
   {id:'standard',label:'Standard',nativeMode:0},
   {id:'taiko',label:'Taiko',nativeMode:1},

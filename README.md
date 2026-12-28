@@ -15,6 +15,23 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Score V2 mod. SV used to be missing, so every play
+  scored ScoreV1 with no cap. SV now sits beside SW in song select
+  at 1.00x in all four modes: the lazer standardised score, capped
+  at 1,000,000 before other mod multipliers, split 700,000 combo
+  portion and 300,000 accuracy portion. Each combo increment earns
+  its combo over the triangular max-combo sum, so a full combo
+  earns exactly 700,000, late combo is worth more than early combo
+  and a break forfeits the high-combo tail; the accuracy portion is
+  300,000 times earned accuracy weight over judgeable objects and
+  ends at 300,000 times accuracy. Flat ScoreV1 points (slider
+  ticks, spinner spins, taiko drumroll and swell, catch bananas)
+  pay nothing under SV, which keeps the cap honest. Other mods
+  multiply the capped total, so DT+SV SS is 1,120,000 and RX, AP
+  or AT with SV stays 0. PL: SV wszystkie tryby 1.00x, cap
+  1,000,000, 700k combo i 300k accuracy, flat punkty nie placa,
+  inne mody mnoza cap. Tests 111/111.
+
 - 2026-12-28: Swap mod. SW used to be missing, so a taiko chart
   could not flip its colours the lazer way. SW now sits beside ST
   in song select at 1.00x score: in Taiko every don becomes a kat
@@ -565,7 +582,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW SV, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 
@@ -616,7 +633,7 @@ Then open http://localhost:8000/ . Deep links: `?mode=catch&play=1`,
 
 ## Honest gaps
 
-See `docs/mechanics.md`. In short: no online scores, pp, ScoreV2,
+See `docs/mechanics.md`. In short: no online scores, pp,
 storyboard, skin images or hitsound samples, editor is basics only, taiko
 large taiko notes pay double on one hit instead of needing both keys, catch banana x placement and mania convert
 column generation are simplified, HP passive drain is approximated.

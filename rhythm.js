@@ -139,6 +139,41 @@ export function difficultyMultiplier({hp,cs,od,objectCount,drainSeconds}){
 export function scoreV1Hit(hitValue,comboBefore,diffMult,modMult=1){
   return Math.round(hitValue*(1+(Math.max(0,comboBefore-1)*diffMult*modMult)/25));
 }
+// Score V2 (SV, 1.00x, all modes): the lazer standardised score.
+// The total caps at 1,000,000 before other mod multipliers: 700,000
+// combo portion plus 300,000 accuracy portion. Each combo increment
+// earns comboAfter / (maxCombo*(maxCombo+1)/2) of the combo portion,
+// so a full combo earns exactly 700,000, later combo is worth more
+// than early combo, and a break forfeits the high-combo tail. The
+// accuracy portion is 300,000 * earned / totalJudgeable, where earned
+// is accuracy weight in object units (300 = 1, 100 = 1/3, taiko OK =
+// 1/2, catch caught = 1, mania PERFECT/GREAT = 1, see
+// accuracyProgress), so it ends at 300,000 * accuracy and never goes
+// down mid-play. Flat ScoreV1 points (slider ticks, spinner spins,
+// taiko drumroll/swell, catch bananas) pay nothing under SV, which
+// is what keeps the cap honest. Other mods still multiply the capped
+// total, so DT+SV SS is 1,120,000 and RX/AP/AT+SV stays 0.
+export const SCORE_V2_MAX=1000000,SCORE_V2_COMBO=700000,
+  SCORE_V2_ACCURACY=300000;
+export function createScoreV2(maxCombo,totalJudgeable){
+  return{maxCombo:Math.max(0,Math.floor(maxCombo)||0),
+    totalJudgeable:Math.max(0,Math.floor(totalJudgeable)||0),
+    comboPortion:0};
+}
+export function scoreV2AddCombo(tracker,comboAfter){
+  if(!tracker||tracker.maxCombo<1)return 0;
+  const gain=SCORE_V2_COMBO*Math.max(0,comboAfter)/
+    (tracker.maxCombo*(tracker.maxCombo+1)/2);
+  tracker.comboPortion=Math.min(SCORE_V2_COMBO,tracker.comboPortion+gain);
+  return gain;
+}
+export function scoreV2Score(tracker,earned,modMult=1){
+  if(!tracker)return 0;
+  const acc=tracker.totalJudgeable>0
+    ?SCORE_V2_ACCURACY*clamp((earned||0)/tracker.totalJudgeable,0,1):0;
+  return Math.round(Math.min(SCORE_V2_MAX,tracker.comboPortion+acc)*
+    Math.max(0,modMult));
+}
 
 // ---- mods ---------------------------------------------------------------
 export const MODS={
@@ -157,7 +192,7 @@ export const MODS={
   MR:{name:'Mirror',score:1},RD:{name:'Random',score:1},
   HO:{name:'Hold Off',score:.9},MU:{name:'Muted',score:1},
   BR:{name:'Barrel Roll',score:1},ST:{name:'Strict Tracking',score:1},
-  SW:{name:'Swap',score:1},
+  SW:{name:'Swap',score:1},SV:{name:'Score V2',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -216,7 +251,7 @@ export function applyMods(difficulty,mods=[]){
     accuracyChallenge:set.has('AC'),mirror:set.has('MR'),
     random:set.has('RD'),holdOff:set.has('HO'),muted:set.has('MU'),
     barrelRoll:set.has('BR'),strictTracking:set.has('ST'),
-    swap:set.has('SW')};
+    swap:set.has('SW'),scoreV2:set.has('SV')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -740,7 +775,12 @@ export function createRhythmState(map,options={}){
   if(options.skinColors&&options.skinColors.length)
     for(const o of objects)
       o.color=options.skinColors[o.comboIndex%options.skinColors.length];
-  return{map,objects,difficulty,mods:difficulty.mods,
+  // SV denominators: every combo increment the chart can give
+  // (slider head, ticks, repeats, tail each count, like combo itself)
+  // and every judgeable object for the accuracy portion.
+  const scoreV2=difficulty.scoreV2?createScoreV2(
+    objects.reduce((s,o)=>s+o.partsTotal,0),objects.length):null;
+  return{map,objects,difficulty,mods:difficulty.mods,scoreV2,
     speed:difficulty.speed,scoreMultiplier:difficulty.scoreMultiplier,
     combo:0,maxCombo:0,score:0,counts:{n300:0,n100:0,n50:0,nMiss:0},
     hp:100,failed:false,lives:difficulty.mods.includes('EZ')?2:0,judge:'',judgeAt:-9999,bursts:[],cursor:{x:256,y:192},
@@ -754,12 +794,22 @@ export function createRhythmState(map,options={}){
 // still play out, but no score of any kind is earned, flat tick and
 // spin points too.
 function addScore(st,points){
+  // Under SV flat points pay nothing; comboUp/award recompute instead.
+  if(st.scoreV2)return;
   if(!st.difficulty.relax&&!st.difficulty.autopilot&&!st.difficulty.autoplay)st.score+=points}
+function refreshScoreV2(st){
+  if(!st.scoreV2)return;
+  const c=st.counts;
+  st.score=scoreV2Score(st.scoreV2,
+    (c.n300*300+c.n100*100+c.n50*50)/300,st.scoreMultiplier);
+}
 function award(st,value,time,opts={}){
   if(value===300)st.counts.n300++;else if(value===100)st.counts.n100++;
   else if(value===50)st.counts.n50++;else st.counts.nMiss++;
   if(value>0){
-    if(!st.difficulty.relax&&!st.difficulty.autopilot&&!st.difficulty.autoplay)
+    if(st.scoreV2){
+      if(opts.combo!==false)scoreV2AddCombo(st.scoreV2,st.combo+1);
+    }else if(!st.difficulty.relax&&!st.difficulty.autopilot&&!st.difficulty.autoplay)
       st.score+=scoreV1Hit(value,st.combo,st.diffMult,st.scoreMultiplier);
     // a slider final judgement adds no combo of its own: head, ticks,
     // repeats and tail already gave theirs, a missed tail gives none
@@ -785,6 +835,7 @@ function award(st,value,time,opts={}){
     if(accuracyChallenge(earned,c.n300+c.n100+c.n50+c.nMiss,
       st.objects.length).failed)st.hp=0;
   }
+  refreshScoreV2(st);
   st.judge=value?String(value):'MISS';st.judgeAt=time;
   st.bursts.push({label:st.judge,at:time});
   checkFail(st);
@@ -794,7 +845,8 @@ export function checkFail(st){
   if(st.lives>0){st.lives--;st.hp=80;st.judge='LIFE';return}
   st.failed=true;
 }
-function comboUp(st){st.combo++;st.maxCombo=Math.max(st.maxCombo,st.combo)}
+function comboUp(st){st.combo++;st.maxCombo=Math.max(st.maxCombo,st.combo);
+  if(st.scoreV2){scoreV2AddCombo(st.scoreV2,st.combo);refreshScoreV2(st)}}
 // Missing a slider tick or repeat is a combo break, and under Sudden
 // Death or Perfect it fails the play; missing the tail only fails
 // Perfect, through the under-300 slider final judgement in award.

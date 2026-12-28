@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -951,4 +951,52 @@ test('strict tracking mod: drop loses the rest, perfect and head miss play nomod
    follow(st,slider,slider.endTime-100,slider.endTime+25);
    assert.equal(slider.tailHit,true);assert.equal(slider.partsHit,1);
    assert.equal(st.combo,1)}
+});
+
+test('score v2 mod caps at 1,000,000 split 700k combo 300k accuracy',()=>{
+  const base={hp:5,cs:5,od:5,ar:5,sliderMultiplier:1.4,sliderTickRate:1};
+  const sv=applyMods(base,['SV']);
+  assert.equal(sv.scoreV2,true);assert.equal(MODS.SV.name,'Score V2');
+  assert.equal(sv.scoreMultiplier,1,'SV is 1.00x');
+  assert.equal(applyMods(base,[]).scoreV2,false);
+  // full combo SS on 10 judgeable, max combo 10: exactly the cap
+  const fc=createScoreV2(10,10);
+  for(let c=1;c<=10;c++)scoreV2AddCombo(fc,c);
+  assert.equal(scoreV2Score(fc,10),SCORE_V2_MAX);
+  assert.equal(scoreV2Score(fc,10),1000000);
+  // other mods multiply the capped total, unranked mods zero it
+  assert.equal(scoreV2Score(fc,10,applyMods(base,['SV','DT']).scoreMultiplier),1120000);
+  assert.equal(scoreV2Score(fc,10,applyMods(base,['SV','RX']).scoreMultiplier),0);
+  // accuracy portion alone: half the weight earns 150,000 of 300,000
+  assert.equal(scoreV2Score(createScoreV2(10,10),5),150000);
+  // a break forfeits the high-combo tail: 1,2,3,miss,1,2,3,4,5,6,7
+  // earns less combo portion than the same 10 hits unbroken, and
+  // later combo is worth more than early combo
+  const broken=createScoreV2(10,10);
+  for(const c of [1,2,3,1,2,3,4,5,6,7])scoreV2AddCombo(broken,c);
+  assert.ok(broken.comboPortion<700000);
+  assert.ok(scoreV2Score(broken,9)<scoreV2Score(fc,10));
+  const early=createScoreV2(10,10),late=createScoreV2(10,10);
+  assert.ok(scoreV2AddCombo(late,10)>scoreV2AddCombo(early,1));
+  // never over cap even if combo increments overrun the denominator
+  const over=createScoreV2(2,2);
+  for(let c=1;c<=9;c++)scoreV2AddCombo(over,c);
+  assert.equal(scoreV2Score(over,99),1000000);
+});
+test('score v2 wired into standard play, flat points pay nothing',()=>{
+  const st=createRhythmState(builtinMap(),{mods:['SV']});
+  assert.ok(st.scoreV2.maxCombo>st.objects.length,
+    'slider parts count toward max combo');
+  assert.equal(st.scoreV2.totalJudgeable,st.objects.length);
+  const first=st.objects[0];
+  assert.equal(rhythmTap(st,first.time,first.x,first.y),'300');
+  const m=st.scoreV2.maxCombo;
+  const want=Math.round(700000/(m*(m+1)/2)+300000/st.objects.length);
+  assert.equal(st.score,want);
+  assert.ok(st.score>0&&st.score<1000000);
+  // nomod same tap pays ScoreV1 instead, a different number
+  const plain=createRhythmState(builtinMap());
+  rhythmTap(plain,first.time,first.x,first.y);
+  assert.notEqual(plain.score,st.score);
+  assert.equal(plain.scoreV2,null);
 });

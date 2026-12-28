@@ -160,14 +160,14 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
 import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
 import {searchBeatmapsWithSource,fetchWithTimeout,BROWSE_DOWNLOAD_TIMEOUT_MS,formatPlays,modeLabel} from './browse.js';
 import {MUSIC_PASS_SONGS,passSongMap,unlockedPassSongs,readPawverseSave,grantMusicXp,musicCosmetics,passComboColors,equippedEmote} from './pass-songs.js';
-import {GAME_MODES,catchObjects,catchWidth,catchJudge,catchAccuracy,catchGrade,CATCH_WALK_SPEED,CATCH_DASH_SPEED,maniaNotes,maniaKeys,maniaAccuracy,maniaGrade,maniaWindows,maniaNotePress,maniaNoteRelease,maniaNoteUpdate,createManiaInputTracker,taikoNotes,taikoNoteScore,taikoAccuracy,taikoGrade,taikoSpecialHit,taikoNoteHit,taikoNoteUpdate,accuracyProgress} from './modes.js';
+import {GAME_MODES,catchObjects,catchWidth,catchJudge,catchAccuracy,catchGrade,CATCH_WALK_SPEED,CATCH_DASH_SPEED,maniaNotes,maniaKeys,maniaAccuracy,maniaGrade,maniaWindows,maniaNotePress,maniaNoteRelease,maniaNoteUpdate,createManiaInputTracker,taikoNotes,taikoNoteScore,taikoAccuracy,taikoGrade,taikoSpecialHit,taikoNoteHit,taikoNoteUpdate,accuracyProgress,scoreV2MaxCombo} from './modes.js';
 const $=id=>document.getElementById(id);
 let settings=normalizePortSettings(JSON.parse(localStorage.getItem(PORT_SETTINGS_KEY)||'{}'));
 settings.maniaKeys=settings.maniaKeys||0;settings.maniaSpeed=settings.maniaSpeed||20;
@@ -313,6 +313,9 @@ function start(){
  custom.judgeable=mode==='taiko'?notes.filter(n=>n.kind==='note').length
   :mode==='catch'?notes.filter(n=>n.kind!=='banana').length
   :mode==='mania'?notes.length:state.objects.length;
+ // SV tracker for the custom modes; Standard carries its own in state.
+ custom.scoreV2=diff.scoreV2?createScoreV2(
+  scoreV2MaxCombo(mode,notes),custom.judgeable):null;
  notes.forEach(n=>{n.done=false;n.headError=null;n.holding=false;n.headMissed=false;n.broke=false});
  cursor={x:256,y:192};target={...cursor};particles=[];trail=[];lastBurstCount=0;lastCombo=0;countdownEnd=performance.now()+900;pauseTotal=0;pausedAt=0;lastFrame=performance.now();
  startAt=performance.now()+state.leadIn/state.speed;
@@ -362,7 +365,7 @@ function openLifetimeStats(){
  $('statsTitle').textContent='Lifetime stats on this device';show('statsScreen')}
 function customAward(value,comboDelta,countsKey){lastJudgeAt=performance.now();
  if(countsKey)custom.counts[countsKey]++;
- custom.score+=(custom.diff.relax||custom.diff.autopilot||custom.diff.autoplay)?0:value;
+ if(!custom.scoreV2)custom.score+=(custom.diff.relax||custom.diff.autopilot||custom.diff.autoplay)?0:value; // SV: flat points pay nothing
  if(comboDelta>0){custom.combo++;custom.maxCombo=Math.max(custom.maxCombo,custom.combo);custom.hp=Math.min(100,custom.hp+2)}
  else if(comboDelta<0){custom.combo=0;
   // Sudden Death: a combo-breaking miss (taiko/mania MISS, catch fruit
@@ -382,6 +385,10 @@ function customAward(value,comboDelta,countsKey){lastJudgeAt=performance.now();
  if(custom.diff.accuracyChallenge&&countsKey){
   const p=accuracyProgress(mode,custom.counts);
   if(accuracyChallenge(p.earned,p.judged,custom.judgeable).failed)custom.hp=0}
+ if(custom.scoreV2){ // SV recompute: combo portion plus accuracy portion
+  if(comboDelta>0)scoreV2AddCombo(custom.scoreV2,custom.combo);
+  custom.score=scoreV2Score(custom.scoreV2,
+   accuracyProgress(mode,custom.counts).earned,custom.diff.scoreMultiplier)}
  if(custom.hp<=0&&!custom.diff.noFail){
   if(custom.lives>0){custom.lives--;custom.hp=80;custom.judge='LIFE'}
   else custom.failed=true}}
@@ -657,7 +664,7 @@ function hitTaiko(kat){const t=now();
   else if(n.kind!=='note'&&t>n.endTime)n.done=true}
  const special=notes.find(n=>!n.done&&n.kind!=='note'&&t>=n.time&&t<=n.endTime);
  if(special){const r=taikoSpecialHit(special,kat,t);hit(kat?'kat':'don');
-  if(r&&r.alternating){custom.score+=(custom.diff.relax||custom.diff.autopilot||custom.diff.autoplay)?0:r.score;custom.taikoSpecialHits++;
+  if(r&&r.alternating){if(!custom.scoreV2)custom.score+=(custom.diff.relax||custom.diff.autopilot||custom.diff.autoplay)?0:r.score;custom.taikoSpecialHits++; // SV: drumroll/swell flat points pay nothing
    custom.judge=r.completed?'SWELL CLEAR':special.kind==='swell'?'SWELL '+r.hits+'/'+special.required:'ROLL '+r.hits;
    lastJudgeAt=performance.now()}
   return}
