@@ -15,6 +15,17 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Synesthesia in every mode. SY used to colour only
+  Standard objects by beat snap; in Mania, Taiko and Catch it
+  changed nothing but the 1.00x multiplier. Notes, beats and
+  fruit now take the same snap colours (1/1 white, 1/2 red,
+  1/4 blue, and so on), shown live as SYNESTHESIA. Taiko keeps a
+  don/kat core dot so the key stays readable, catch bananas stay
+  yellow and hyperfruit still flashes red. Timing and judgements
+  are untouched. Deep links can preselect it, for example
+  ?mode=mania&mods=SY&play=1. PL: SY 1.00x, kolory snap takze w
+  mania taiko catch, don/kat kropka zostaje. Tests 142/142.
+
 - 2026-12-28: Fade In in every mode. FI used to fade notes only in
   Mania; in Standard, Taiko and Catch it changed nothing but the
   1.00x multiplier. Objects, beats and fruit now stay invisible

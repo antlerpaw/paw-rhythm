@@ -339,10 +339,10 @@ function start(){
  custom={score:0,combo:0,maxCombo:0,hp:100,judge:'',diff,failed:false,lives:diff.mods.includes('EZ')?2:0,
   counts:{n300:0,n100:0,n50:0,nMiss:0,dropletMiss:0,perfect:0,great:0,good:0,ok:0,meh:0,miss:0},
   catcherX:256,catcherTarget:256,hyper:1,hyperTargetX:null,keys:new Set(),pressedAt:{},taikoSpecialHits:0};maniaInput.clear();activePointers.clear();held=false;heldKey=null;
- if(mode==='taiko')notes=taikoNotes(map,diff.swap); // SW don/kat flip
- if(mode==='catch')notes=catchObjects(map);
+ if(mode==='taiko')notes=taikoNotes(map,diff.swap,diff.synesthesia); // SW flip, SY snap colours
+ if(mode==='catch')notes=catchObjects(map,diff.synesthesia);
  if(mode==='mania')notes=maniaNotes(map,diff.maniaKeys||settings.maniaKeys,diff.mirror,
-  diff.random?Math.floor(Math.random()*2147483647):null,diff.holdOff,diff.invert,diff.noRelease); // MR flip, RD shuffle, HO taps, IN holds, NR head-only
+  diff.random?Math.floor(Math.random()*2147483647):null,diff.holdOff,diff.invert,diff.noRelease,diff.synesthesia); // MR flip, RD shuffle, HO taps, IN holds, NR head-only, SY snap colours
  // Accuracy Challenge denominator: judgeable objects only, taiko
  // drumrolls and swells and catch bananas never enter accuracy.
  custom.judgeable=mode==='taiko'?notes.filter(n=>n.kind==='note').length
@@ -496,7 +496,7 @@ function draw(){
    x.globalAlpha=custom.diff.fadeIn?fadeInWindowAlpha(n.time-t,1286)
    :custom.diff.hidden?hiddenAlpha(n.time-t,1286):1;
    if(n.kind==='drumroll'){const ex=90+(n.endTime-t)*.35;if(ex<40||px>540)continue;
-    x.fillStyle='#ffd23f';x.beginPath();x.roundRect(Math.max(px,48),177,Math.max(0,ex-Math.max(px,48)),36,18);x.fill();
+    x.fillStyle=n.color||'#ffd23f';x.beginPath();x.roundRect(Math.max(px,48),177,Math.max(0,ex-Math.max(px,48)),36,18);x.fill();
     x.fillStyle='#7a4d00';for(const tick of n.ticks){const tx=90+(tick-t)*.35;
      if(tx>48&&tx<540){x.beginPath();x.arc(tx,195,5,0,7);x.fill()}}
     x.fillStyle='#fff';x.font='900 13px system-ui';x.textAlign='center';
@@ -504,13 +504,14 @@ function draw(){
    else if(n.kind==='swell'){const active=t>=n.time&&t<=n.endTime;
     const cx=active?90:px;if(cx<20||cx>560)continue;
     const r=active?52+4*Math.sin(t/70):44;
-    x.fillStyle='#ff8a3d';x.beginPath();x.arc(cx,195,r,0,7);x.fill();
+    x.fillStyle=n.color||'#ff8a3d';x.beginPath();x.arc(cx,195,r,0,7);x.fill();
     x.strokeStyle='#fff';x.lineWidth=4;x.beginPath();x.arc(cx,195,r-3,0,7);x.stroke();
     x.fillStyle='#fff';x.font='950 17px system-ui';x.textAlign='center';
     x.fillText(active?n.hits+'/'+n.required:'SWELL',cx,201)}
    else{if(px<40||px>540)continue;const r=n.large?40:28;
-    x.fillStyle=n.kat?'#55bbff':'#ff5544';x.beginPath();x.arc(px,195,r,0,7);x.fill();
-    x.strokeStyle='#fff';x.lineWidth=n.large?5:3;x.beginPath();x.arc(px,195,r-2,0,7);x.stroke()}}
+    x.fillStyle=n.color||(n.kat?'#55bbff':'#ff5544');x.beginPath();x.arc(px,195,r,0,7);x.fill();
+    x.strokeStyle='#fff';x.lineWidth=n.large?5:3;x.beginPath();x.arc(px,195,r-2,0,7);x.stroke();
+    if(n.color){x.fillStyle=n.kat?'#55bbff':'#ff5544';x.beginPath();x.arc(px,195,9,0,7);x.fill()}}}
   x.globalAlpha=1}
  else if(mode==='catch'){
   const pre=preemptMs(custom.diff.ar),plateY=340,w=catchWidth(custom.diff.cs);
@@ -712,6 +713,7 @@ function draw(){
   ||(mode==='standard'?state.difficulty:custom.diff).difficultyAdjust
   ||(mode!=='standard'&&custom.diff.hidden)
   ||(mode==='standard'?state.difficulty:custom.diff).fadeIn
+  ||(mode==='standard'?state.difficulty:custom.diff).synesthesia
   ||flDiff.blinds||flDiff.flashlight){
   const diff2=mode==='standard'?state.difficulty:custom.diff;
   const t2=now();x.save();x.textAlign='center';
@@ -729,7 +731,7 @@ function draw(){
    ?(diff2.windDown?'WIND DOWN ':'WIND UP ')
     +(diff2.windDown?windDownRate(t2,map.durationMs)
       :windUpRate(t2,map.durationMs)).toFixed(2)+'x'
-   :blText?blText:flText,256,22);
+   :blText?blText:flText?flText:'SYNESTHESIA',256,22);
   x.restore()}
  // particles, judgement, countdown overlays for every mode
  const nowMs=performance.now();

@@ -1,7 +1,7 @@
 // Catch and mania mechanics for Paw Rhythm.
 // Numbers studied from the osu! wiki and ppy/osu FOSS (MIT licence).
 // Original code and assets only. No branding, beatmaps, skins or music copied.
-import {clamp,sliderBallAt,taikoWindows,judgeTaiko,timingAt} from './rhythm.js';
+import {clamp,sliderBallAt,taikoWindows,judgeTaiko,timingAt,synesthesiaColor} from './rhythm.js';
 
 // ---- taiko ---------------------------------------------------------------
 // Native taiko objects in the .osu format: a circle is don, kat when the
@@ -16,7 +16,13 @@ import {clamp,sliderBallAt,taikoWindows,judgeTaiko,timingAt} from './rhythm.js';
 // and drumroll/swell alternation are untouched; specials have no
 // fixed colour to swap. In the other three modes only the 1.00x
 // multiplier applies.
-export function taikoNotes(map,swap=false){
+// Synesthesia (every mode, 1.00x): notes, fruit and mania keys take
+// the beat-snap colour Standard already used (1/1 white, 1/2 red,
+// 1/4 blue, ...), instead of don/kat, combo or lane colours. Taiko
+// keeps a don/kat core dot so the key to hit stays readable, catch
+// bananas stay yellow and hyperfruit still flashes red over it.
+// Timing and judgements are untouched.
+export function taikoNotes(map,swap=false,synesthesia=false){
   const out=[];
   for(const o of map.objects||[]){
     const bits=o.hitSound||0;
@@ -24,14 +30,17 @@ export function taikoNotes(map,swap=false){
       const ticks=[o.time,...(o.ticks||[]).map(t=>t.time),
         ...(o.repeats||[])].filter(t=>t<o.endTime).sort((a,b)=>a-b);
       out.push({kind:'drumroll',time:o.time,endTime:o.endTime,
-        large:!!(bits&4),ticks,hits:0,lastKat:null,done:false});
+        large:!!(bits&4),ticks,hits:0,lastKat:null,done:false,
+        color:synesthesia?synesthesiaColor(o.time,map.timing):null});
     }else if(o.kind==='spinner'){
       out.push({kind:'swell',time:o.time,endTime:o.endTime,
         required:Math.max(3,Math.ceil((o.endTime-o.time)/250)),
-        hits:0,lastKat:null,done:false,completed:false});
+        hits:0,lastKat:null,done:false,completed:false,
+        color:synesthesia?synesthesiaColor(o.time,map.timing):null});
     }else{
       out.push({kind:'note',time:o.time,endTime:o.time,
-        kat:!!(bits&10)!==!!swap,large:!!(bits&4),done:false});
+        kat:!!(bits&10)!==!!swap,large:!!(bits&4),done:false,
+        color:synesthesia?synesthesiaColor(o.time,map.timing):null});
     }
   }
   return out.sort((a,b)=>a.time-b.time);
@@ -155,7 +164,7 @@ export function dropletTimesBetween(start,end){
 // become juice streams (fruit, large droplets at ticks and repeats, small
 // droplets along the path, fruit at the end), spinners become banana
 // showers. Native catch maps use the same object types in the file.
-export function catchObjects(map){
+export function catchObjects(map,synesthesia=false){
   const out=[];
   for(const o of map.objects||[]){
     if(o.kind==='circle'||o.kind==='hold'){
@@ -190,6 +199,8 @@ export function catchObjects(map){
     }
   }
   out.sort((a,b)=>a.time-b.time);
+  if(synesthesia)for(const o of out)if(o.kind!=='banana')
+    o.color=synesthesiaColor(o.time,map.timing);
   // Mark hyperfruit: a fruit or a drop (large droplet) whose next
   // fruit or drop is unreachable at dash speed from its position.
   // Drops can carry hyperdash too, not only fruit.
@@ -423,7 +434,7 @@ export function randomPermutation(keys,seed=0){
 // No Release (mania only, 0.90x): hold notes keep their body on
 // screen but only the head press is judged, release timing is free
 // and holding through the tail is safe. Incompatible with HO and IN.
-export function maniaNotes(map,override=0,mirror=false,randomSeed=null,holdOff=false,invert=false,noRelease=false){
+export function maniaNotes(map,override=0,mirror=false,randomSeed=null,holdOff=false,invert=false,noRelease=false,synesthesia=false){
   const keys=maniaKeyCount(map,override);
   const perm=randomSeed===null||randomSeed===undefined?null
     :randomPermutation(keys,randomSeed);
@@ -435,7 +446,7 @@ export function maniaNotes(map,override=0,mirror=false,randomSeed=null,holdOff=f
     if(mirror)column=mirrorColumn(column,keys);
     if(perm)column=perm[column];
     notes.push({time:o.time,endTime:hold?o.endTime:o.time,
-      column,hold,keys,color:o.color,
+      column,hold,keys,color:synesthesia?synesthesiaColor(o.time,map.timing):o.color,
       done:false,holding:false,headError:null,headMissed:false,broke:false,
       noRelease:!!noRelease&&hold});
   }

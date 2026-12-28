@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {builtinMap,parseOsu,applyMods,MODS} from '../rhythm.js';
+import {builtinMap,parseOsu,applyMods,MODS,synesthesiaColor} from '../rhythm.js';
 import {catchObjects,catchWidth,catcherScale,catchJudge,catchAccuracy,catchGrade,
   taikoAccuracy,taikoGrade,maniaGrade,
   bananaShowerTimes,dropletTimesBetween,
@@ -579,4 +579,23 @@ test('no release mod judges mania holds by head only',()=>{
   const plain=maniaNotes(map).find(n=>n.hold);
   maniaNotePress(plain,1000,8);
   assert.equal(maniaNoteRelease(plain,1100,8).action,'break');
+});
+
+test('synesthesia colours mania taiko catch by beat snap',()=>{
+  const map=builtinMap();
+  for(const n of taikoNotes(map,false,true))
+    assert.equal(n.color,synesthesiaColor(n.time,map.timing));
+  for(const n of taikoNotes(map))assert.equal(n.color,null);
+  // swap still flips don/kat under the snap colour
+  const a=taikoNotes(map,false,true),b=taikoNotes(map,true,true);
+  a.forEach((n,i)=>{if(n.kind==='note')assert.notEqual(n.kat,b[i].kat);
+    assert.equal(n.color,b[i].color)});
+  for(const o of catchObjects(map,true))
+    if(o.kind==='banana')assert.equal(o.color,'#ffd23f');
+    else assert.equal(o.color,synesthesiaColor(o.time,map.timing));
+  for(const n of maniaNotes(map,0,false,null,false,false,false,true))
+    assert.equal(n.color,synesthesiaColor(n.time,map.timing));
+  // timing and counts untouched
+  assert.deepEqual(maniaNotes(map,0,false,null,false,false,false,true)
+    .map(n=>[n.time,n.column]),maniaNotes(map).map(n=>[n.time,n.column]));
 });
