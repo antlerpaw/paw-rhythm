@@ -10,7 +10,13 @@ import {clamp,sliderBallAt,taikoWindows,judgeTaiko} from './rhythm.js';
 // (denden). Converted maps follow the same hitSound rule, so the builtin
 // maps author whistle and finish bits to give Taiko a real pattern
 // instead of the old every-third-note guess that ignored the file.
-export function taikoNotes(map){
+// Swap (taiko only, 1.00x): every don becomes a kat and every kat
+// becomes a don, large notes included, so the colour on screen and
+// the key that judges it flip together. Timing, count, large flag
+// and drumroll/swell alternation are untouched; specials have no
+// fixed colour to swap. In the other three modes only the 1.00x
+// multiplier applies.
+export function taikoNotes(map,swap=false){
   const out=[];
   for(const o of map.objects||[]){
     const bits=o.hitSound||0;
@@ -25,7 +31,7 @@ export function taikoNotes(map){
         hits:0,lastKat:null,done:false,completed:false});
     }else{
       out.push({kind:'note',time:o.time,endTime:o.time,
-        kat:!!(bits&10),large:!!(bits&4),done:false});
+        kat:!!(bits&10)!==!!swap,large:!!(bits&4),done:false});
     }
   }
   return out.sort((a,b)=>a.time-b.time);

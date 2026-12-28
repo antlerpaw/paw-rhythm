@@ -304,7 +304,7 @@ function start(){
  custom={score:0,combo:0,maxCombo:0,hp:100,judge:'',diff,failed:false,lives:diff.mods.includes('EZ')?2:0,
   counts:{n300:0,n100:0,n50:0,nMiss:0,dropletMiss:0,perfect:0,great:0,good:0,ok:0,meh:0,miss:0},
   catcherX:256,catcherTarget:256,hyper:1,hyperTargetX:null,keys:new Set(),pressedAt:{},taikoSpecialHits:0};maniaInput.clear();activePointers.clear();held=false;
- if(mode==='taiko')notes=taikoNotes(map);
+ if(mode==='taiko')notes=taikoNotes(map,diff.swap); // SW don/kat flip
  if(mode==='catch')notes=catchObjects(map);
  if(mode==='mania')notes=maniaNotes(map,settings.maniaKeys,diff.mirror,
   diff.random?Math.floor(Math.random()*2147483647):null,diff.holdOff); // MR flip, RD shuffle, HO taps

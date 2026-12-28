@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {builtinMap,parseOsu} from '../rhythm.js';
+import {builtinMap,parseOsu,applyMods,MODS} from '../rhythm.js';
 import {catchObjects,catchWidth,catcherScale,catchJudge,catchAccuracy,catchGrade,
   taikoAccuracy,taikoGrade,maniaGrade,
   bananaShowerTimes,dropletTimesBetween,
@@ -268,6 +268,47 @@ test('taiko convert uses authored builtin bits, not position guessing',()=>{
   assert.ok(notes.some(n=>n.kind==='swell'));
   assert.ok(notes.filter(n=>n.kind==='note').some(n=>n.kat));
   assert.ok(notes.filter(n=>n.kind==='note').some(n=>!n.kat));
+});
+test('swap mod flips taiko don and kat, large and specials untouched',()=>{
+  const base={hp:5,cs:5,od:5,ar:5,sliderMultiplier:1.4,sliderTickRate:1};
+  const sw=applyMods(base,['SW']);
+  assert.equal(sw.swap,true);assert.equal(MODS.SW.name,'Swap');
+  assert.equal(sw.scoreMultiplier,1,'SW is 1.00x');
+  assert.equal(applyMods(base,[]).swap,false);
+  const stack=applyMods(base,['SW','DT','HD']);
+  assert.deepEqual(stack.mods,['SW','DT','HD']);
+  assert.ok(Math.abs(stack.scoreMultiplier-1.12*1.06)<1e-9);
+  const map={objects:[
+    {kind:'circle',time:1000,hitSound:0},
+    {kind:'circle',time:1500,hitSound:2},
+    {kind:'circle',time:2000,hitSound:4},
+    {kind:'circle',time:2500,hitSound:12},
+    {kind:'slider',time:3000,endTime:4000,hitSound:0,ticks:[],repeats:[]},
+    {kind:'spinner',time:6000,endTime:8000,hitSound:0}]};
+  const plain=taikoNotes(map),swapped=taikoNotes(map,true);
+  assert.deepEqual(swapped.slice(0,4).map(n=>[n.kat,n.large]),
+    [[true,false],[false,false],[true,true],[false,true]]);
+  // timing, count, kinds and large flags identical, only colour flips
+  assert.deepEqual(swapped.map(n=>[n.kind,n.time,n.endTime]),
+    plain.map(n=>[n.kind,n.time,n.endTime]));
+  assert.deepEqual(swapped.map(n=>n.large),plain.map(n=>n.large));
+  // the flipped colour is the judged colour: old don key now misses,
+  // kat key hits, and a large flipped kat still pays double
+  const don=taikoNotes(map,true)[0];
+  assert.equal(taikoNoteHit(don,false,1000,5).label,'MISS');
+  const don2=taikoNotes(map,true)[0];
+  assert.equal(taikoNoteHit(don2,true,1000,5).label,'GREAT');
+  assert.equal(taikoNoteScore(300,0,swapped[2].large),600);
+  // drumroll and swell keep plain alternation under SW
+  const roll=swapped.find(n=>n.kind==='drumroll');
+  assert.equal(taikoSpecialHit(roll,true,3100).score,300);
+  assert.equal(taikoSpecialHit(roll,true,3200).score,0);
+  assert.equal(taikoSpecialHit(roll,false,3300).score,300);
+  // builtin convert: every note colour is the flip of plain
+  const b=taikoNotes(builtinMap()),bs=taikoNotes(builtinMap(),true);
+  assert.equal(bs.length,b.length);
+  for(let i=0;i<b.length;i++)
+    if(b[i].kind==='note')assert.equal(bs[i].kat,!b[i].kat);
 });
 test('taiko large pays double, specials need alternating hits',()=>{
   assert.equal(taikoNoteScore(300,0,false),300);

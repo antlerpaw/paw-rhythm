@@ -157,6 +157,7 @@ export const MODS={
   MR:{name:'Mirror',score:1},RD:{name:'Random',score:1},
   HO:{name:'Hold Off',score:.9},MU:{name:'Muted',score:1},
   BR:{name:'Barrel Roll',score:1},ST:{name:'Strict Tracking',score:1},
+  SW:{name:'Swap',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -214,7 +215,8 @@ export function applyMods(difficulty,mods=[]){
     autopilot:set.has('AP'),autoplay:set.has('AT'),fadeIn:set.has('FI'),
     accuracyChallenge:set.has('AC'),mirror:set.has('MR'),
     random:set.has('RD'),holdOff:set.has('HO'),muted:set.has('MU'),
-    barrelRoll:set.has('BR'),strictTracking:set.has('ST')};
+    barrelRoll:set.has('BR'),strictTracking:set.has('ST'),
+    swap:set.has('SW')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,

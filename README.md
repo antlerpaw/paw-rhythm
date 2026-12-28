@@ -15,6 +15,18 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Swap mod. SW used to be missing, so a taiko chart
+  could not flip its colours the lazer way. SW now sits beside ST
+  in song select at 1.00x score: in Taiko every don becomes a kat
+  and every kat becomes a don, large notes included, so the colour
+  on screen and the key that judges it flip together, while timing,
+  note count, large flags and drumroll and swell alternation stay
+  untouched. SW stacks with speed and visual mods and has no
+  conflicts here; in the other three modes only the 1.00x
+  multiplier applies. PL: SW taiko 1.00x, don i kat zamienione
+  razem z large, czas, liczba i alternacja drumroll/swell bez
+  zmian. Tests 108/108.
+
 - 2026-12-28: Strict Tracking mod. ST used to be missing, so a
   slider dropped mid-body could always be salvaged by re-entering
   the follow circle before the next tick. ST now sits beside BR in
@@ -553,7 +565,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 
