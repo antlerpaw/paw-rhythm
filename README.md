@@ -15,6 +15,14 @@ uploaded.
 
 ## News
 
+- 2026-12-28: HUD mods label. Active mods used to be invisible
+  during play, so a screenshot could not prove NS or any other mod
+  ran. The HUD mode label now appends the active mod ids in
+  song-select order (for example Standard - DT NS), and the portrait
+  letterbox band shows combo, mode and mods together; nomod stays
+  clean with no label. PL: aktywne mody widoczne w HUD i na dolnym
+  pasku telefonu, nomod bez etykiety. Tests 132/132.
+
 - 2026-12-28: No Spin mod. NS used to be missing, so spinners
   always needed circling or Spun Out. NS now sits beside CO in
   song select at 0.90x: spinners auto-complete for a 300 at their

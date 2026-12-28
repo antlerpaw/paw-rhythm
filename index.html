@@ -161,7 +161,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </main>
 <script type="module">
 import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,spinInState,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
-import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
+import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
 import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
@@ -185,7 +185,7 @@ let selected=2,practiceRun=false;
 // claimed song in select (locked songs still show the claim hint).
 const wantSong=new URLSearchParams(location.search).get('song');
 if(wantSong){const wi=maps.findIndex(e=>e.passSong?.id===wantSong);if(wi>=0)selected=wi}
-let mods=new Set(),skin=null,audio=null,state=null,map=maps[selected].map;
+let mods=new Set(),activeMods=[],skin=null,audio=null,state=null,map=maps[selected].map;
 let mode='standard',startAt=0,pausedAt=0,pauseTotal=0,lastFrame=0;
 let cursor={x:256,y:192},target={...cursor},held=false,heldKey=null,bindTarget=null,editObjects=[];
 // custom mode state
@@ -322,7 +322,7 @@ function start(){
  clearTimeout(previewTimer);
  if(settings.musicOn&&audio&&maps[selected]?.source==='imported'){pawAudio.stopBuiltin();audio.volume=settings.volume;audio.playbackRate=state.speed;audio.preservesPitch=!diff.pitchShift;if('webkitPreservesPitch' in audio)audio.webkitPreservesPitch=!diff.pitchShift;audio.currentTime=0;audio.play().catch(()=>{})}
  else if(settings.musicOn&&audioStarted){audio?.pause();pawAudio.setVolumes(settings.volume,settings.volume);pawAudio.startBuiltin(map.version,state.speed,diff.pitchShift)}
- $('modeLabel').textContent=(practiceRun?'Practice · ':'')+GAME_MODES.find(m=>m.id===mode).label;$('help').textContent=HELP[mode];$('pauseBtn').textContent='Pause';
+ activeMods=diff.mods;$('modeLabel').textContent=(practiceRun?'Practice · ':'')+GAME_MODES.find(m=>m.id===mode).label+(hudModsLabel(activeMods)?' · '+hudModsLabel(activeMods):'');$('help').textContent=HELP[mode];$('pauseBtn').textContent='Pause';
  $('hud').classList.toggle('hidden',!!diff.cinema); // CN: film, no HUD
  show('game');requestAnimationFrame(loop)}
 function saveScore(score,acc,grade,maxCombo){
@@ -437,7 +437,7 @@ function draw(){
     band.width*.92,Math.min(30*devicePixelRatio,band.height*.18),
     band.height*.72,band.x+band.width/2,band.y+band.height/2)}
   else if(band.side==='bottom'&&!(mode==='standard'?state?.difficulty?.cinema:custom?.diff?.cinema)){
-   drawBandText(comboNow+'x  '+mode,band.width*.92,
+   drawBandText(comboNow+'x  '+mode+(hudModsLabel(activeMods)?'  '+hudModsLabel(activeMods):''),band.width*.92,
     Math.min(34*devicePixelRatio,band.height*.2),band.height*.72,
     band.x+band.width/2,band.y+band.height/2)}
   else{

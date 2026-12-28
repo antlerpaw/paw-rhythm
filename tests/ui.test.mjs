@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {RHYTHM_MODS,formatScore,formatLength,difficultyStars,songEntry,
-  filterSongs,resultRows,toggleMod} from '../ui.js';
+  filterSongs,resultRows,toggleMod,hudModsLabel} from '../ui.js';
 import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmUpdate,rhythmMove,sliderBallAt} from '../rhythm.js';
 import {builtinMelody} from '../audio.js';
 
@@ -473,4 +473,11 @@ test('How to play and menu lead into practice, score not saved',()=>{
   // Landscape phones: actions stick to the card bottom so Practice
   // is reachable without scrolling the card first.
   assert.match(html,/\.tut-actions\{margin-top:8px;position:sticky;bottom:-14px/);
+});
+
+test('HUD mods label is canonical, deduped and empty for nomod',()=>{
+  assert.equal(hudModsLabel([]),'');
+  assert.equal(hudModsLabel(['NS']),'NS');
+  assert.equal(hudModsLabel(['DT','HD','DT','XX']),'DT HD');
+  assert.equal(hudModsLabel(new Set(['CO','NR'])),'NR CO');
 });

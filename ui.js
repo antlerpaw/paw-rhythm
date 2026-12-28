@@ -34,6 +34,13 @@ export const RHYTHM_MODS=[
   {id:'IN',label:'Invert'},{id:'NR',label:'No Release'},
   {id:'CO',label:'Cover'},{id:'NS',label:'No Spin'},
 ];
+// Active mods as a short HUD label in song-select order, so a play
+// screenshot proves which mods ran (NS, DT HD, ...). Unknown ids and
+// duplicates drop out; no mods means an empty label, never "NM" noise.
+export function hudModsLabel(mods=[]){
+  const set=new Set(mods);
+  return RHYTHM_MODS.filter(m=>set.has(m.id)).map(m=>m.id).join(' ');
+}
 export function formatScore(score){
   return String(Math.max(0,Math.floor(score||0))).padStart(8,'0');
 }
