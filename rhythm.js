@@ -155,7 +155,7 @@ export const MODS={
   AT:{name:'Autoplay',score:0},FI:{name:'Fade In',score:1},
   AC:{name:'Accuracy Challenge',score:1},
   MR:{name:'Mirror',score:1},RD:{name:'Random',score:1},
-  HO:{name:'Hold Off',score:.9},
+  HO:{name:'Hold Off',score:.9},MU:{name:'Muted',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -212,7 +212,7 @@ export function applyMods(difficulty,mods=[]){
     flashlight:set.has('FL'),spunOut:set.has('SO'),relax:set.has('RX'),
     autopilot:set.has('AP'),autoplay:set.has('AT'),fadeIn:set.has('FI'),
     accuracyChallenge:set.has('AC'),mirror:set.has('MR'),
-    random:set.has('RD'),holdOff:set.has('HO')};
+    random:set.has('RD'),holdOff:set.has('HO'),muted:set.has('MU')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -231,6 +231,14 @@ export function flashlightRadius(combo=0,inBreak=false){
 export function fadeInAlpha(y,lineY){
   if(!(lineY>0))return 1;
   return clamp((y-lineY*.35)/(lineY*.65),0,1);
+}
+// Muted (1.00x, all modes): music volume fades linearly as combo
+// grows and is silent at 100x, hitsounds stay at full volume so the
+// player keeps the rhythm from their own hits. A combo break (0x)
+// restores full music at once; negative or non-finite combo is 0x.
+export function mutedMusicFactor(combo=0){
+  const c=Number.isFinite(combo)?Math.max(0,combo):0;
+  return clamp(1-c/100,0,1);
 }
 // Accuracy Challenge (1.00x): fail as soon as the target accuracy
 // is unreachable even if every remaining object is judged max, the

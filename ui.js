@@ -14,6 +14,7 @@ export const RHYTHM_MODS=[
   {id:'AT',label:'Autoplay'},{id:'FI',label:'Fade In'},
   {id:'AC',label:'Accuracy Challenge'},{id:'MR',label:'Mirror'},
   {id:'RD',label:'Random'},{id:'HO',label:'Hold Off'},
+  {id:'MU',label:'Muted'},
 ];
 export function formatScore(score){
   return String(Math.max(0,Math.floor(score||0))).padStart(8,'0');

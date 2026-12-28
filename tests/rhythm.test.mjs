@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,accuracyChallenge,ACCURACY_CHALLENGE_MIN,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,accuracyChallenge,ACCURACY_CHALLENGE_MIN,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -834,4 +834,25 @@ test('hold off mod: 0.90x mania flag, stacks, index wires the taps',()=>{
   assert.equal(stack.holdOff,true);assert.equal(stack.random,true);
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('diff.holdOff'));
+});
+
+test('muted mod: 1.00x, music fades to silent at 100x, break restores',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const mu=applyMods(base,['MU']);
+  assert.equal(mu.muted,true);assert.equal(MODS.MU.name,'Muted');
+  assert.equal(mu.scoreMultiplier,1,'MU is 1.00x');
+  assert.equal(applyMods(base,[]).muted,false);
+  assert.equal(mutedMusicFactor(0),1);
+  assert.equal(mutedMusicFactor(50),.5);
+  assert.equal(mutedMusicFactor(100),0);
+  assert.equal(mutedMusicFactor(250),0,'past 100x stays silent');
+  assert.equal(mutedMusicFactor(-5),1);
+  assert.equal(mutedMusicFactor(NaN),1);
+  const stack=applyMods(base,['MU','DT','HD']);
+  assert.deepEqual(stack.mods,['MU','DT','HD']);
+  assert.ok(Math.abs(stack.scoreMultiplier-1.12*1.06)<1e-9);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('mutedMusicFactor(combo)'));
+  assert.ok(html.includes('pawAudio.setVolumes(v,settings.volume)'),
+    'hitsound volume untouched');
 });

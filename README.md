@@ -15,6 +15,16 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Muted mod. MU used to be missing, so a play could not
+  fade the music out the lazer way. MU now sits beside HO in song
+  select in all four modes at 1.00x score: music volume fades
+  linearly as combo grows and is silent at 100x, hitsounds stay at
+  full volume so rhythm comes from your own hits, and a combo break
+  restores full music at once. Imported audio and the builtin synth
+  both fade, finish restores the setting. PL: MU 1.00x, muzyka
+  cichnie z combo, cisza przy 100x, hitsoundy pelne, break przywraca.
+  Tests 105/105.
+
 - 2026-12-28: Hold Off mod. HO used to be missing, so a mania chart
   full of long notes could not be played taps only the lazer way.
   HO now sits beside RD in song select at 0.90x score: in Mania
