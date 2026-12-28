@@ -1,7 +1,7 @@
 // Catch and mania mechanics for Paw Rhythm.
 // Numbers studied from the osu! wiki and ppy/osu FOSS (MIT licence).
 // Original code and assets only. No branding, beatmaps, skins or music copied.
-import {clamp,sliderBallAt,taikoWindows,judgeTaiko} from './rhythm.js';
+import {clamp,sliderBallAt,taikoWindows,judgeTaiko,timingAt} from './rhythm.js';
 
 // ---- taiko ---------------------------------------------------------------
 // Native taiko objects in the .osu format: a circle is don, kat when the
@@ -384,7 +384,14 @@ export function randomPermutation(keys,seed=0){
 // there is no body to hold and no tail release to time, so the press
 // judges it at once and an unhit note misses at the head OK edge,
 // not at the old tail. Stacks with MR, RD, FI and speed mods.
-export function maniaNotes(map,override=0,mirror=false,randomSeed=null,holdOff=false){
+// Invert (mania only, 1.00x): hold the keys to the beat. Every note
+// becomes a hold filling the gap to the next note in its column,
+// ending half a beat before that next head so the release and the
+// next press stay separate; the last note in a column holds one
+// beat. A note with no room (next head within half a beat) stays a
+// tap. Existing holds are retimed to the same gap rule. Column,
+// head timing and count are untouched; incompatible with HO.
+export function maniaNotes(map,override=0,mirror=false,randomSeed=null,holdOff=false,invert=false){
   const keys=maniaKeyCount(map,override);
   const perm=randomSeed===null||randomSeed===undefined?null
     :randomPermutation(keys,randomSeed);
@@ -399,7 +406,21 @@ export function maniaNotes(map,override=0,mirror=false,randomSeed=null,holdOff=f
       column,hold,keys,color:o.color,
       done:false,holding:false,headError:null,headMissed:false,broke:false});
   }
-  return notes.sort((a,b)=>a.time-b.time||a.column-b.column);
+  notes.sort((a,b)=>a.time-b.time||a.column-b.column);
+  if(invert&&!holdOff){
+    const byColumn=new Map();
+    for(const n of notes){
+      if(!byColumn.has(n.column))byColumn.set(n.column,[]);
+      byColumn.get(n.column).push(n);
+    }
+    for(const col of byColumn.values())for(let i=0;i<col.length;i++){
+      const n=col[i],beat=timingAt(map,n.time).beatLength||500;
+      const end=i+1<col.length?col[i+1].time-beat/2:n.time+beat;
+      if(end>n.time){n.hold=true;n.endTime=end}
+      else{n.hold=false;n.endTime=n.time}
+    }
+  }
+  return notes;
 }
 export function maniaAccuracy(counts){
   const total=(counts.perfect||0)+(counts.great||0)+(counts.good||0)

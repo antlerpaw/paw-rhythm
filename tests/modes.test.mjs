@@ -520,3 +520,32 @@ test('score v2 denominators per custom mode, specials excluded',()=>{
   assert.equal(scoreV2Score(t2,
     accuracyProgress('taiko',{n300:1,n100:1,nMiss:0}).earned),925000);
 });
+
+test('invert mod turns mania notes into gap holds',()=>{
+  const map={mode:3,difficulty:{cs:4},timing:[{time:0,beatLength:500,uninherited:true}],objects:[
+    {kind:'circle',x:64,time:1000,endTime:1000},
+    {kind:'circle',x:64,time:2000,endTime:2000},
+    {kind:'circle',x:64,time:2200,endTime:2200},
+    {kind:'hold',x:192,time:1500,endTime:1600},
+    {kind:'spinner',x:256,time:5000,endTime:6000}]};
+  const inv=maniaNotes(map,0,false,null,false,true);
+  assert.equal(inv.length,4,'count kept, spinner skipped');
+  const col0=inv.filter(n=>n.column===0);
+  assert.deepEqual(col0.map(n=>[n.time,n.endTime,n.hold]),
+    [[1000,1750,true],[2000,2000,false],[2200,2700,true]],
+    'gap minus half beat, dense stays tap, last holds one beat');
+  const other=inv.find(n=>n.column===1);
+  assert.deepEqual([other.time,other.endTime,other.hold],[1500,2000,true],
+    'existing hold retimed to one beat as last in column');
+  // hold lifecycle judges the inverted tap at its new tail
+  const n=col0[0];
+  assert.equal(maniaNotePress(n,1000,8).action,'hold');
+  const r=maniaNoteRelease(n,1750,8);
+  assert.equal(r.action,'judge');assert.equal(r.judgement.label,'PERFECT');
+  // HO wins over IN inside maniaNotes, MR composes
+  assert.ok(maniaNotes(map,0,false,null,true,true).every(n=>!n.hold));
+  assert.ok(maniaNotes(map,0,true,null,false,true).some(n=>n.hold));
+  const b=maniaNotes(builtinMap(),0,false,null,false,true);
+  assert.equal(b.length,maniaNotes(builtinMap()).length);
+  assert.ok(b.filter(n=>n.hold).length>maniaNotes(builtinMap()).filter(n=>n.hold).length);
+});

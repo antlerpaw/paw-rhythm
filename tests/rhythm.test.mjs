@@ -1508,3 +1508,18 @@ test('alternate and single tap police the judged key channel, 1.00x',()=>{
   assert.ok(html.includes("heldKey=e.code===settings.key1?'k1':'k2'"));
   assert.ok(html.includes('state.difficulty.alternate||state.difficulty.singleTap'));
 });
+
+test('invert mod: 1.00x mania flag, excludes HO, index wires holds',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const inv=applyMods(base,['IN']);
+  assert.equal(inv.invert,true);assert.equal(MODS.IN.name,'Invert');
+  assert.equal(inv.scoreMultiplier,1,'IN is 1.00x');
+  assert.equal(applyMods(base,[]).invert,false);
+  const both=applyMods(base,['IN','HO']);
+  assert.equal(both.invert,true);assert.equal(both.holdOff,false,'IN wins over HO');
+  assert.equal(both.scoreMultiplier,1);
+  const stack=applyMods(base,['IN','RD','MR','DT','FI']);
+  assert.deepEqual(stack.mods,['IN','RD','MR','DT','FI']);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('diff.holdOff,diff.invert'));
+});

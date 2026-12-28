@@ -201,6 +201,7 @@ export const MODS={
   CN:{name:'Cinema',score:0},SY:{name:'Synesthesia',score:1},
   BL:{name:'Blinds',score:1.12},SI:{name:'Spin In',score:1},
   AL:{name:'Alternate',score:1},SG:{name:'Single Tap',score:1},
+  IN:{name:'Invert',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -285,6 +286,9 @@ export function applyMods(difficulty,mods=[]){
   if(set.has('AT')||set.has('CN')){set.delete('AL');set.delete('SG')}
   if(set.has('AL')){set.delete('SG');set.delete('RX')}
   if(set.has('SG'))set.delete('RX');
+  // Invert turns mania notes into gap-filling holds; Hold Off does
+  // the opposite, so the two cannot stack. IN wins anyway.
+  if(set.has('IN'))set.delete('HO');
   let{hp,cs,od,ar}=difficulty;
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
@@ -311,7 +315,7 @@ export function applyMods(difficulty,mods=[]){
     traceable:set.has('TC'),wiggle:set.has('WG'),depth:set.has('DP'),
     repel:set.has('RP'),magnetised:set.has('MG'),synesthesia:set.has('SY'),
     blinds:set.has('BL'),spinIn:set.has('SI'),
-    alternate:set.has('AL'),singleTap:set.has('SG')};
+    alternate:set.has('AL'),singleTap:set.has('SG'),invert:set.has('IN')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,

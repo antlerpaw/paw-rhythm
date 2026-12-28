@@ -15,6 +15,20 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Invert mod. IN used to be missing, so mania notes
+  stayed taps unless the chart authored holds. IN now sits beside
+  SG in song select at 1.00x: in Mania every note becomes a hold
+  filling the gap to the next note in its column, ending half a
+  beat before that next head, the last note in a column holds one
+  beat, a note with no room stays a tap, and existing holds are
+  retimed to the same gap rule. Column, head timing and count are
+  untouched; IN excludes HO; in the other three modes only the
+  1.00x multiplier applies. Deep links can preselect it, for
+  example ?mode=mania&mods=IN&play=1. PL: IN mania 1.00x, nuty
+  staja sie holdami wypelniajacymi przerwe do nastepnej nuty
+  kolumny minus pol beatu, ostatnia trzyma jeden beat, gesta
+  zostaje tapem, wyklucza HO. Tests 127/127.
+
 - 2026-12-28: Alternate and Single Tap mods. AL and SG used to be
   missing, so any key could judge any tap. Both now sit beside SI in
   song select at 1.00x. In Standard every judged tap records its
