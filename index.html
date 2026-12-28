@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -189,7 +189,7 @@ let mods=new Set(),activeMods=[],skin=null,audio=null,state=null,map=maps[select
 let mode='standard',startAt=0,pausedAt=0,pauseTotal=0,lastFrame=0;
 let cursor={x:256,y:192},target={...cursor},held=false,heldKey=null,bindTarget=null,editObjects=[];
 // custom mode state
-let bubbles=[],notes=[],custom=null,maniaInput=createManiaInputTracker(),activePointers=new Set(),particles=[],trail=[],lastJudgeAt=-9999,lastCombo=0,shakeUntil=0,countdownEnd=0,lastBurstCount=0;
+let bubbles=[],notes=[],custom=null,adaptive=createAdaptiveSpeed(),maniaInput=createManiaInputTracker(),activePointers=new Set(),particles=[],trail=[],lastJudgeAt=-9999,lastCombo=0,shakeUntil=0,countdownEnd=0,lastBurstCount=0;
 try{JSON.parse(localStorage.getItem('paw-rhythm-imported')||'[]').forEach((m,i)=>{
  // Per entry: one corrupt stored map must not drop the rest, and a
  // stored map with no objects must not reappear as playable.
@@ -292,10 +292,22 @@ function renderSelect(){
  $('mods').innerHTML='';RHYTHM_MODS.forEach(m=>{const b=document.createElement('button');b.textContent=m.id+' '+m.label;b.className=mods.has(m.id)?'sel':'';b.onclick=()=>{mods=toggleMod(mods,m.id);renderSelect()};$('mods').appendChild(b)});
  const scores=JSON.parse(localStorage.getItem(PORT_SCORES_KEY)||'{}')[scoreKey(map,[...mods],mode)]||[];
  $('scores').innerHTML=scores.map(s=>`<li>${formatScore(s.score)} · ${s.accuracy.toFixed(2)}% · ${s.grade} · ${s.maxCombo}x</li>`).join('')||'<li>No local score yet</li>'}
+function adaptiveNow(){
+ const counts=mode==='standard'?state?.counts:custom?.counts;
+ if(!counts)return{acc:100,judged:0,rate:1};
+ const acc=mode==='standard'?accuracy(counts):mode==='catch'?catchAccuracy(counts)
+  :mode==='mania'?maniaAccuracy(counts):taikoAccuracy(counts);
+ const judged=mode==='standard'
+  ?counts.n300+counts.n100+counts.n50+counts.nMiss
+  :accuracyProgress(mode,counts).judged;
+ return{acc,judged,rate:adaptiveSpeedRate(acc,judged)}}
 function now(){const real=performance.now()-startAt-pauseTotal;
  const song=audio&&!audio.paused&&audio.currentTime>0?audio.currentTime*1000
   :state?.difficulty.windUp?windUpSongTime(real,map.durationMs)
-  :state?.difficulty.windDown?windDownSongTime(real,map.durationMs):real;
+  :state?.difficulty.windDown?windDownSongTime(real,map.durationMs)
+  :state?.difficulty.adaptiveSpeed
+   ?adaptiveSpeedUpdate(adaptive,real,adaptiveNow().acc,adaptiveNow().judged)
+   :real;
  return song+settings.offsetMs}
 function start(){
  if(maps[selected]?.locked){$('status').innerHTML='🔒 Locked: claim it in the <a href="../pawverse/modes/lobby.html?tab=pass&pass=music">Pawverse Music Pass</a> first.';return}
@@ -321,7 +333,7 @@ function start(){
  custom.scoreV2=diff.scoreV2?createScoreV2(
   scoreV2MaxCombo(mode,notes),custom.judgeable):null;
  notes.forEach(n=>{n.done=false;n.headError=null;n.holding=false;n.headMissed=false;n.broke=false});
- cursor={x:256,y:192};target={...cursor};particles=[];bubbles=[];trail=[];lastBurstCount=0;lastCombo=0;countdownEnd=performance.now()+900;pauseTotal=0;pausedAt=0;lastFrame=performance.now();
+ cursor={x:256,y:192};target={...cursor};particles=[];bubbles=[];trail=[];lastBurstCount=0;lastCombo=0;countdownEnd=performance.now()+900;adaptive=createAdaptiveSpeed();pauseTotal=0;pausedAt=0;lastFrame=performance.now();
  startAt=performance.now()+state.leadIn/state.speed;
  clearTimeout(previewTimer);
  if(settings.musicOn&&audio&&maps[selected]?.source==='imported'){pawAudio.stopBuiltin();audio.volume=settings.volume;audio.playbackRate=state.speed;audio.preservesPitch=!diff.pitchShift;if('webkitPreservesPitch' in audio)audio.webkitPreservesPitch=!diff.pitchShift;audio.currentTime=0;audio.play().catch(()=>{})}
@@ -657,12 +669,16 @@ function draw(){
   x.fillText(state.difficulty.alternate?'ALTERNATE':'SINGLE TAP',256,384-40);
   x.restore()}
  if((mode==='standard'?state.difficulty:custom.diff).windUp
-  ||(mode==='standard'?state.difficulty:custom.diff).windDown){
-  const wd=(mode==='standard'?state.difficulty:custom.diff).windDown;
+  ||(mode==='standard'?state.difficulty:custom.diff).windDown
+  ||(mode==='standard'?state.difficulty:custom.diff).adaptiveSpeed){
+  const diff2=mode==='standard'?state.difficulty:custom.diff;
   const t2=now();x.save();x.textAlign='center';
   x.font='800 13px system-ui';x.fillStyle='rgba(255,255,255,.9)';
-  x.fillText((wd?'WIND DOWN ':'WIND UP ')
-   +(wd?windDownRate(t2,map.durationMs):windUpRate(t2,map.durationMs)).toFixed(2)+'x',256,22);
+  x.fillText(diff2.adaptiveSpeed
+   ?'ADAPTIVE '+adaptiveNow().rate.toFixed(2)+'x'
+   :(diff2.windDown?'WIND DOWN ':'WIND UP ')
+    +(diff2.windDown?windDownRate(t2,map.durationMs)
+      :windUpRate(t2,map.durationMs)).toFixed(2)+'x',256,22);
   x.restore()}
  // particles, judgement, countdown overlays for every mode
  const nowMs=performance.now();
@@ -707,8 +723,10 @@ function loop(){
  if($('game').classList.contains('hidden')||pausedAt)return;
  const frameNow=performance.now(),dt=Math.min(50,frameNow-lastFrame);lastFrame=frameNow;
  const t=now();
- if(state?.difficulty.windUp||state?.difficulty.windDown){
-  const rate=state.difficulty.windDown?windDownRate(t,map.durationMs):windUpRate(t,map.durationMs);
+ if(state?.difficulty.windUp||state?.difficulty.windDown
+  ||state?.difficulty.adaptiveSpeed){
+  const rate=state.difficulty.adaptiveSpeed?adaptiveNow().rate
+   :state.difficulty.windDown?windDownRate(t,map.durationMs):windUpRate(t,map.durationMs);
   if(audio&&!audio.paused)audio.playbackRate=rate;
   pawAudio.setRate(rate)}
  if(mode==='standard'){cursor=state.difficulty.barrelRoll

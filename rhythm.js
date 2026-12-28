@@ -208,6 +208,7 @@ export const MODS={
   AD:{name:'Approach Different',score:1},
   WU:{name:'Wind Up',score:1},
   WD:{name:'Wind Down',score:1},
+  AS:{name:'Adaptive Speed',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -323,6 +324,13 @@ export function applyMods(difficulty,mods=[]){
   // cannot stack with DT, NC, HT, DC or WU. WD wins if passed together.
   if(set.has('WD')){set.delete('DT');set.delete('NC');
     set.delete('HT');set.delete('DC');set.delete('WU')}
+  // Adaptive Speed lets the rate follow accuracy, so it cannot
+  // stack with any fixed or ramped speed mod, nor with the mods
+  // that play for you (AT, CN), whose accuracy is not the player's.
+  // AS wins if passed together.
+  if(set.has('AS')){set.delete('DT');set.delete('NC');
+    set.delete('HT');set.delete('DC');set.delete('WU');
+    set.delete('WD');set.delete('AT');set.delete('CN')}
   const keyMods=['4K','5K','6K','7K'].filter(k=>set.has(k));
   keyMods.slice(0,-1).forEach(k=>set.delete(k));
   let{hp,cs,od,ar}=difficulty;
@@ -354,7 +362,8 @@ export function applyMods(difficulty,mods=[]){
     alternate:set.has('AL'),singleTap:set.has('SG'),invert:set.has('IN'),
     noRelease:set.has('NR'),cover:set.has('CO'),noSpin:set.has('NS'),
     maniaKeys:keyMods.length?+keyMods[keyMods.length-1][0]:0,
-    approachDifferent:set.has('AD'),windUp:set.has('WU'),windDown:set.has('WD')};
+    approachDifferent:set.has('AD'),windUp:set.has('WU'),windDown:set.has('WD'),
+    adaptiveSpeed:set.has('AS')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -1642,4 +1651,33 @@ export function windDownRate(time,durationMs){
 export function windDownSongTime(realMs,durationMs){
   if(!Number.isFinite(realMs)||!(durationMs>0)||realMs<=0)return realMs;
   return 2*durationMs*(1-Math.exp(-realMs/(2*durationMs)));
+}
+
+// Adaptive Speed (AS, 1.00x, all modes): playback rate follows the
+// player's accuracy instead of the map clock. Before the first
+// judgement the rate is 1.00x; after that it is 0.50x at 0 percent
+// accuracy, 1.00x at 50 percent and 1.50x at 100 percent, linear in
+// between, so a clean play speeds up and a struggling play slows
+// down. Excludes DT NC HT DC WU WD AT CN, see applyMods. The clock
+// has no closed form because accuracy changes mid-play, so a tracker
+// integrates real elapsed time at the current rate; lead-in stays
+// 1.00x and a backwards real clock never rewinds song time.
+export const ADAPTIVE_MIN_RATE=.5,ADAPTIVE_MAX_RATE=1.5;
+export function adaptiveSpeedRate(accPercent,judged){
+  if(!(judged>0)||!Number.isFinite(accPercent))return 1;
+  return clamp(ADAPTIVE_MIN_RATE+
+    (ADAPTIVE_MAX_RATE-ADAPTIVE_MIN_RATE)*clamp(accPercent,0,100)/100,
+    ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE);
+}
+export function createAdaptiveSpeed(){
+  return{songMs:0,lastRealMs:0,rate:1};
+}
+export function adaptiveSpeedUpdate(tracker,realMs,accPercent,judged){
+  if(!tracker||!Number.isFinite(realMs))return realMs;
+  if(realMs<=0){tracker.songMs=0;tracker.lastRealMs=0;tracker.rate=1;
+    return realMs}
+  tracker.rate=adaptiveSpeedRate(accPercent,judged);
+  tracker.songMs+=Math.max(0,realMs-tracker.lastRealMs)*tracker.rate;
+  tracker.lastRealMs=Math.max(tracker.lastRealMs,realMs);
+  return tracker.songMs;
 }

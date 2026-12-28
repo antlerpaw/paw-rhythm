@@ -38,6 +38,7 @@ export const RHYTHM_MODS=[
   {id:'AD',label:'Approach Different'},
   {id:'WU',label:'Wind Up'},
   {id:'WD',label:'Wind Down'},
+  {id:'AS',label:'Adaptive Speed'},
 ];
 // Active mods as a short HUD label in song-select order, so a play
 // screenshot proves which mods ran (NS, DT HD, ...). Unknown ids and
@@ -128,7 +129,9 @@ export function toggleMod(mods,mod){
     if(['HD','TC','GR','DF','SI'].includes(mod))next.delete('AD');
     if(mod==='WU'){next.delete('DT');next.delete('NC');next.delete('HT');next.delete('DC');next.delete('WD')}
     if(mod==='WD'){next.delete('DT');next.delete('NC');next.delete('HT');next.delete('DC');next.delete('WU')}
-    if(['DT','NC','HT','DC'].includes(mod)){next.delete('WU');next.delete('WD')}
+    if(['DT','NC','HT','DC'].includes(mod)){next.delete('WU');next.delete('WD');next.delete('AS')}
+    if(mod==='AS'){next.delete('DT');next.delete('NC');next.delete('HT');next.delete('DC');next.delete('WU');next.delete('WD');next.delete('AT');next.delete('CN')}
+    if(['WU','WD','AT','CN'].includes(mod))next.delete('AS');
     if(['4K','5K','6K','7K'].includes(mod))
       ['4K','5K','6K','7K'].forEach(k=>{if(k!==mod)next.delete(k)});
     next.add(mod);

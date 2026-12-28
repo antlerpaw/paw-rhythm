@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1688,4 +1688,33 @@ test('wind down ramps 1.00x to 0.50x, excludes fixed speed mods and WU',()=>{
   assert.ok(html.includes('windDownSongTime(real,map.durationMs)'),
     'performance clock warps in play');
   assert.ok(html.includes("'WIND DOWN '"),'live readout in play');
+});
+
+test('adaptive speed rate follows accuracy, clock integrates it',()=>{
+  assert.equal(ADAPTIVE_MIN_RATE,.5);assert.equal(ADAPTIVE_MAX_RATE,1.5);
+  assert.equal(adaptiveSpeedRate(100,0),1,'before first judgement');
+  assert.equal(adaptiveSpeedRate(0,5),.5);
+  assert.equal(adaptiveSpeedRate(50,5),1);
+  assert.equal(adaptiveSpeedRate(100,5),1.5);
+  assert.equal(adaptiveSpeedRate(75,5),1.25);
+  assert.equal(adaptiveSpeedRate(999,5),1.5,'clamped');
+  assert.equal(adaptiveSpeedRate(NaN,5),1);
+  const tr=createAdaptiveSpeed();
+  assert.equal(adaptiveSpeedUpdate(tr,-900,100,0),-900,'countdown 1.00x');
+  assert.equal(adaptiveSpeedUpdate(tr,1000,100,0),1000,'no judgements yet');
+  assert.equal(adaptiveSpeedUpdate(tr,2000,100,10),2500,'1.50x at 100%');
+  assert.equal(tr.rate,1.5);
+  assert.equal(adaptiveSpeedUpdate(tr,3000,0,20),3000,'0.50x at 0%');
+  assert.equal(adaptiveSpeedUpdate(tr,2500,0,20),3000,'never rewinds');
+  const base={hp:5,cs:4,od:5,ar:5};
+  const as=applyMods(base,['AS','DT','NC','HT','DC','WU','WD','AT','CN','HD']);
+  assert.equal(as.adaptiveSpeed,true);
+  assert.deepEqual(as.mods,['AS','HD'],'AS wins over speed and autoplay mods');
+  assert.equal(as.speed,1);assert.equal(as.autoplay,false);
+  assert.equal(applyMods(base,['AS']).scoreMultiplier,1);
+  assert.equal(applyMods(base,[]).adaptiveSpeed,false);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('adaptiveSpeedUpdate(adaptive,real'),
+    'performance clock integrates adaptive rate');
+  assert.ok(html.includes("'ADAPTIVE '"),'live readout in play');
 });

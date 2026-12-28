@@ -15,6 +15,18 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Adaptive Speed mod. AS used to be missing, so rate
+  never reacted to how the play was going. AS now sits beside WD
+  in song select at 1.00x: rate follows accuracy, 1.00x before the
+  first judgement, then 0.50x at 0 percent, 1.00x at 50 percent
+  and 1.50x at 100 percent, shown live as ADAPTIVE 1.25x, imported
+  audio and the builtin melody follow, and the performance clock
+  integrates the current rate so judgements read the same song
+  time. AS excludes DT, NC, HT, DC, WU, WD, AT and CN. Deep links
+  can preselect it, for example ?mods=AS&play=1. PL: AS 1.00x,
+  tempo podaza za celnoscia 0.50x-1.50x, wyklucza DT NC HT DC WU
+  WD AT CN. Tests 137/137.
+
 - 2026-12-28: Wind Down mod. WD used to be missing, so only Wind Up
   could change playback rate during a play. WD now sits beside WU in
   song select at 1.00x: rate ramps linearly from 1.00x at the start
