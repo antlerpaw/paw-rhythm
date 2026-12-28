@@ -105,8 +105,9 @@ export function toggleMod(mods,mod){
     if(mod==='AL'){next.delete('SG');next.delete('RX');next.delete('AT');next.delete('CN')}
     if(mod==='SG'){next.delete('AL');next.delete('RX');next.delete('AT');next.delete('CN')}
     if(mod==='RX'||mod==='AT'||mod==='CN'){next.delete('AL');next.delete('SG')}
-    if(mod==='IN')next.delete('HO');
-    if(mod==='HO')next.delete('IN');
+    if(mod==='IN'){next.delete('HO');next.delete('NR')}
+    if(mod==='HO'){next.delete('IN');next.delete('NR')}
+    if(mod==='NR'){next.delete('HO');next.delete('IN')}
     next.add(mod);
   }
   return next;

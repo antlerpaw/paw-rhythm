@@ -27,6 +27,9 @@ test('builtin difficulties and song select filtering',()=>{
 test('mods toggle with osu conflicts',()=>{
   assert.deepEqual([...toggleMod(new Set(['HT']),'DT')],['DT']);
   assert.deepEqual([...toggleMod(new Set(['EZ']),'HR')],['HR']);
+  assert.deepEqual([...toggleMod(new Set(['HO','IN']),'NR')],['NR']);
+  assert.deepEqual([...toggleMod(new Set(['NR']),'HO')],['HO']);
+  assert.deepEqual([...toggleMod(new Set(['NR']),'IN')],['IN']);
   assert.deepEqual([...toggleMod(new Set(['HD']),'HD')],[]);
   // Nightcore is the pitch shifted DT variant: it replaces DT and HT,
   // and picking DT or HT drops it back off.
