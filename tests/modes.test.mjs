@@ -628,3 +628,19 @@ test('rotten fruits catchJudge inverts fruit and droplets, not bananas',()=>{
   // a full dodge run reads as a perfect catch accuracy
   assert.equal(catchAccuracy({n300:3,n100:1,n50:1,nMiss:0,dropletMiss:0}),100);
 });
+
+test('simplified rhythm taiko notes resnap and collapse duplicates',()=>{
+  const map={timing:[{time:0,beatLength:600,uninherited:true}],objects:[
+    {kind:'circle',time:0,hitSound:0},
+    {kind:'circle',time:100,hitSound:2},
+    {kind:'circle',time:150,hitSound:4},
+    {kind:'circle',time:200,hitSound:0},
+    {kind:'circle',time:500,hitSound:0},
+  ]};
+  assert.deepEqual(taikoNotes(map).map(n=>n.time),[0,100,150,200,500]);
+  const sr=taikoNotes(map,false,false,true);
+  // 100 (1/6) moves to 150 and collapses into the large note there,
+  // 200 (1/3) stays, 500 (5/6) moves to 450
+  assert.deepEqual(sr.map(n=>n.time),[0,150,200,450]);
+  assert.equal(sr[1].large,true,'large flag survives collapse');
+});

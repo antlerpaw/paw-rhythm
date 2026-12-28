@@ -1,7 +1,7 @@
 // Catch and mania mechanics for Paw Rhythm.
 // Numbers studied from the osu! wiki and ppy/osu FOSS (MIT licence).
 // Original code and assets only. No branding, beatmaps, skins or music copied.
-import {clamp,sliderBallAt,taikoWindows,judgeTaiko,timingAt,synesthesiaColor} from './rhythm.js';
+import {clamp,sliderBallAt,taikoWindows,judgeTaiko,timingAt,synesthesiaColor,simplifiedRhythmTime} from './rhythm.js';
 
 // ---- taiko ---------------------------------------------------------------
 // Native taiko objects in the .osu format: a circle is don, kat when the
@@ -22,7 +22,13 @@ import {clamp,sliderBallAt,taikoWindows,judgeTaiko,timingAt,synesthesiaColor} fr
 // keeps a don/kat core dot so the key to hit stays readable, catch
 // bananas stay yellow and hyperfruit still flashes red over it.
 // Timing and judgements are untouched.
-export function taikoNotes(map,swap=false,synesthesia=false){
+// Simplified Rhythm (taiko only, 0.60x): notes on a pure 1/6 snap
+// move to the nearest 1/4 snap (see simplifiedRhythmTime), so a
+// 1/6 pattern reads as 1/4. If the move lands on a note already
+// there the two collapse into one, keeping the large flag, since
+// taiko cannot judge two notes at the same moment. Drumrolls and
+// swells keep their times.
+export function taikoNotes(map,swap=false,synesthesia=false,simplified=false){
   const out=[];
   for(const o of map.objects||[]){
     const bits=o.hitSound||0;
@@ -38,12 +44,23 @@ export function taikoNotes(map,swap=false,synesthesia=false){
         hits:0,lastKat:null,done:false,completed:false,
         color:synesthesia?synesthesiaColor(o.time,map.timing):null});
     }else{
-      out.push({kind:'note',time:o.time,endTime:o.time,
+      const time=simplified?simplifiedRhythmTime(o.time,map.timing):o.time;
+      out.push({kind:'note',time,endTime:time,
         kat:!!(bits&10)!==!!swap,large:!!(bits&4),done:false,
         color:synesthesia?synesthesiaColor(o.time,map.timing):null});
     }
   }
-  return out.sort((a,b)=>a.time-b.time);
+  out.sort((a,b)=>a.time-b.time);
+  if(!simplified)return out;
+  const deduped=[];
+  for(const n of out){
+    const prev=deduped[deduped.length-1];
+    if(n.kind==='note'&&prev&&prev.kind==='note'&&prev.time===n.time){
+      prev.large=prev.large||n.large;continue;
+    }
+    deduped.push(n);
+  }
+  return deduped;
 }
 // Large notes pay double on a single correct hit. Hitting both don or
 // both kat keys at once, the way the original rewards large notes, is

@@ -15,6 +15,21 @@ uploaded.
 
 ## News
 
+- 2026-12-29: Simplified Rhythm mod. SR used to be missing, so
+  Taiko 1/6 patterns always judged on their tricky snap. SR now
+  sits beside MF in song select at 0.60x with a live SIMPLIFIED
+  RHYTHM readout: taiko notes on a pure 1/6 or 5/6 snap move to
+  the nearest 1/4 snap, the lazer default conversion, while 1/3
+  and 2/3 notes stay because that conversion is opt-in and off.
+  A moved note landing on an existing note collapses into it,
+  keeping the large flag. Drumrolls and swells keep their times,
+  and in the other three modes only the 0.60x multiplier and the
+  readout apply. SR has no incompatible mods. Deep links can
+  preselect it, for example ?mode=taiko&mods=SR,NF&play=1.
+  PL: SR 0.60x, taiko 1/6 i 5/6 na najblizsze 1/4, 1/3 bez zmian,
+  readout SIMPLIFIED RHYTHM, brak wykluczen.
+  Tests 154/154.
+
 - 2026-12-28: Moving Fast mod. MF used to be missing, so the Catch
   catcher always walked by default and dashed only while Shift was
   held. MF now sits beside FF in song select at 1.00x with a live

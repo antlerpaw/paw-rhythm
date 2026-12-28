@@ -217,6 +217,7 @@ export const MODS={
   TP:{name:'Target Practice',score:1},
   FF:{name:'Floating Fruits',score:1},
   MF:{name:'Moving Fast',score:1},
+  SR:{name:'Simplified Rhythm',score:.6},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -418,7 +419,7 @@ export function applyMods(difficulty,mods=[],adjust=null){
     difficultyAdjust:set.has('DA'),touchDevice:set.has('TD'),
     rottenFruits:set.has('RF'),classic:set.has('CL'),
     targetPractice:set.has('TP'),floatingFruits:set.has('FF'),
-    movingFast:set.has('MF')};
+    movingFast:set.has('MF'),simplifiedRhythm:set.has('SR')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -581,6 +582,32 @@ export function movingFastDash(dashHeld,movingFast){
 }
 export function movingFastReadout(dashing){
   return 'MOVING FAST '+(dashing?'DASH':'WALK');
+}
+// Simplified Rhythm (SR, 0.60x, taiko only, unranked in lazer):
+// tricky rhythms become simpler ones. Lazer defaults convert 1/6
+// patterns to 1/4 (1/3 to 1/2 and 1/8 to 1/4 are opt-in and off),
+// so a taiko note snapped to a pure 1/6 or 5/6 of its beat moves
+// to the nearest 1/4 snap (1/4 or 3/4). Notes on 1/3 and 2/3 stay,
+// because that conversion is off by default, and every other snap
+// is untouched. No incompatible mods. In the other three modes
+// only the 0.60x multiplier and the readout apply.
+export function simplifiedRhythmTime(time,timing=[]){
+  let tp=null;
+  for(const t of timing||[]){
+    if(t.uninherited&&t.beatLength>0&&t.time<=time)tp=t;
+    else if(t.time>time)break;
+  }
+  if(!tp)tp=(timing||[]).find(t=>t.uninherited&&t.beatLength>0);
+  const beat=tp?tp.beatLength:500,origin=tp?tp.time:0;
+  const phase=((time-origin)%beat+beat)%beat;
+  for(const k of[1,5]){
+    if(Math.abs(phase-beat*k/6)<=4)
+      return Math.round(time-phase+beat*(k===1?1:3)/4);
+  }
+  return time;
+}
+export function simplifiedRhythmReadout(){
+  return 'SIMPLIFIED RHYTHM';
 }
 // Fade In (every mode, 1.00x): a note is fully invisible for the top
 // 35 percent of its fall toward the judgement line, then fades in
