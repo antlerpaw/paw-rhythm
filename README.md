@@ -15,6 +15,22 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Deflate mod. DF used to be missing, so Grow had no
+  opposite. DF now sits beside GR in song select at 1.00x here:
+  in Standard objects appear at four times their circle size and
+  deflate linearly to full size exactly at their hit time, with
+  no approach circles, so size itself carries the timing. The
+  judged radius is the drawn radius, so an early tap far outside
+  the full-size circle still hits the still-large object, while a
+  tap at or after the hit time judges at full radius like nomod.
+  Sliders deflate up to their head time, then track nomod. DF
+  excludes GR, timing and judgements are untouched; in the other
+  three modes only the 1.00x multiplier applies. Deep links can
+  preselect it, for example ?mods=DF&play=1. PL: DF standard
+  1.00x, obiekty maleja od 4.00 do pelnego rozmiaru na czas
+  trafienia, bez approach, promien trafienia to promien
+  rysowany, wyklucza GR. Tests 115/115.
+
 - 2026-12-28: Grow mod. GR used to be missing, so objects always
   sat at full circle size behind an approach circle. GR now sits
   beside BU in song select at 1.00x here: in Standard objects
@@ -627,7 +643,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW SV FR BU GR, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW SV FR BU GR DF, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 

@@ -12,7 +12,7 @@ test('osu ui helpers format score, length, stars and results',()=>{
   assert.ok(difficultyStars(builtinMap('Hard'))>difficultyStars(builtinMap('Easy')));
   assert.deepEqual(resultRows({n300:25,n100:2,n50:1,nMiss:3}).map(r=>r.value),
     [25,2,1,3]);
-  assert.deepEqual(RHYTHM_MODS.map(m=>m.id),['EZ','NF','HT','DC','HR','DT','NC','HD','FL','SD','PF','SO','RX','AP','AT','FI','AC','MR','RD','HO','MU','BR','ST','SW','SV','FR','BU','GR']);
+  assert.deepEqual(RHYTHM_MODS.map(m=>m.id),['EZ','NF','HT','DC','HR','DT','NC','HD','FL','SD','PF','SO','RX','AP','AT','FI','AC','MR','RD','HO','MU','BR','ST','SW','SV','FR','BU','GR','DF']);
 });
 
 test('builtin difficulties and song select filtering',()=>{
@@ -123,6 +123,10 @@ test('mods toggle with osu conflicts',()=>{
   // Grow has no conflicts here: stacks, toggles off.
   assert.deepEqual([...toggleMod(new Set(['DT','HD']),'GR')],['DT','HD','GR']);
   assert.deepEqual([...toggleMod(new Set(['GR','DT']),'GR')],['DT']);
+  // Deflate excludes Grow and vice versa (wiki incompatible pair).
+  assert.deepEqual([...toggleMod(new Set(['GR','DT']),'DF')],['DT','DF']);
+  assert.deepEqual([...toggleMod(new Set(['DF','DT']),'GR')],['DT','GR']);
+  assert.deepEqual([...toggleMod(new Set(['DF','DT']),'DF')],['DT']);
 });
 
 test('index ships song select, four modes, HUD, pause and results',()=>{

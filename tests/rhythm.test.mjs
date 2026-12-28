@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1103,5 +1103,32 @@ test('grow: quarter size at appear, full at hit time, judged radius is drawn rad
   // index draws scaled objects and no approach circles under GR
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('growScale(t,o.time,pre)'));
-  assert.ok(html.includes('!state.difficulty.grow&&t<o.time'));
+  assert.ok(html.includes('!state.difficulty.grow&&!state.difficulty.deflate&&t<o.time'));
+});
+
+test('deflate: 4x at appear, full at hit time, judged radius is drawn radius, excludes grow, 1.00x',()=>{
+  const base={hp:5,cs:5,od:5,ar:5,sliderMultiplier:1.4,sliderTickRate:1};
+  const df=applyMods(base,['DF']);
+  assert.equal(df.deflate,true);assert.equal(MODS.DF.name,'Deflate');
+  assert.equal(df.scoreMultiplier,1,'DF is 1.00x here');
+  assert.equal(applyMods(base,[]).deflate,false);
+  assert.equal(applyMods(base,['GR','DF']).grow,false,'DF wins over GR');
+  assert.equal(deflateScale(0,1200,1200),DEFLATE_START_SCALE);
+  assert.equal(deflateScale(600,1200,1200),2.5);
+  assert.equal(deflateScale(1200,1200,1200),1);
+  assert.equal(deflateScale(1500,1200,1200),1);
+  assert.equal(deflateScale(0,1200,0),1);
+  // early far tap: outside full radius, inside drawn radius, hits;
+  // same offset at hit time is outside and does not judge
+  const st=createRhythmState(builtinMap(),{mods:['DF']});
+  const first=st.objects[0],r=circleRadius(st.difficulty.cs);
+  const early=first.time-hitWindows(st.difficulty.od).meh+1;
+  assert.notEqual(rhythmTap(st,early,first.x+r*1.5,first.y),'');
+  const st2=createRhythmState(builtinMap(),{mods:['DF']});
+  const f2=st2.objects[0];
+  assert.equal(rhythmTap(st2,f2.time,f2.x+r*1.5,f2.y),'');
+  assert.equal(f2.state,'pending');
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('deflateScale(t,o.time,pre)'));
+  assert.ok(html.includes('!state.difficulty.deflate&&t<o.time'));
 });

@@ -20,6 +20,7 @@ export const RHYTHM_MODS=[
   {id:'FR',label:'Freeze Frame'},
   {id:'BU',label:'Bubbles'},
   {id:'GR',label:'Grow'},
+  {id:'DF',label:'Deflate'},
 ];
 export function formatScore(score){
   return String(Math.max(0,Math.floor(score||0))).padStart(8,'0');
@@ -78,6 +79,8 @@ export function toggleMod(mods,mod){
     if(mod==='HD')next.delete('FI');
     if(mod==='HR')next.delete('EZ');
     if(mod==='EZ')next.delete('HR');
+    if(mod==='DF')next.delete('GR');
+    if(mod==='GR')next.delete('DF');
     next.add(mod);
   }
   return next;

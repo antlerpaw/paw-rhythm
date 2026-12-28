@@ -194,7 +194,7 @@ export const MODS={
   BR:{name:'Barrel Roll',score:1},ST:{name:'Strict Tracking',score:1},
   SW:{name:'Swap',score:1},SV:{name:'Score V2',score:1},
   FR:{name:'Freeze Frame',score:1},BU:{name:'Bubbles',score:1},
-  GR:{name:'Grow',score:1},
+  GR:{name:'Grow',score:1},DF:{name:'Deflate',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -232,6 +232,9 @@ export function applyMods(difficulty,mods=[]){
   // fade in on the way to the judgement line instead of fading out.
   // The two cannot stack; FI wins if a caller passes both anyway.
   if(set.has('FI'))set.delete('HD')
+  // Deflate is the opposite of Grow and the wiki lists them
+  // incompatible: DF wins if a caller passes both anyway.
+  if(set.has('DF'))set.delete('GR')
   let{hp,cs,od,ar}=difficulty;
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
@@ -254,7 +257,7 @@ export function applyMods(difficulty,mods=[]){
     random:set.has('RD'),holdOff:set.has('HO'),muted:set.has('MU'),
     barrelRoll:set.has('BR'),strictTracking:set.has('ST'),
     swap:set.has('SW'),scoreV2:set.has('SV'),freezeFrame:set.has('FR'),
-    bubbles:set.has('BU'),grow:set.has('GR')};
+    bubbles:set.has('BU'),grow:set.has('GR'),deflate:set.has('DF')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -365,6 +368,21 @@ export function growScale(time,objectTime,preempt){
   if(!(preempt>0))return 1;
   const f=clamp(1-(objectTime-time)/preempt,0,1);
   return GROW_START_SCALE+(1-GROW_START_SCALE)*f;
+}
+// Deflate (DF, 1.00x here, Standard only, unranked in lazer): the
+// opposite of Grow. Hit objects appear at four times their circle
+// size and deflate linearly to full size exactly at their hit time,
+// with no approach circles, so size itself carries the timing. The
+// judged radius is the drawn radius: an early tap far outside the
+// full-size circle still hits the still-large object, a tap at or
+// after the hit time judges at full radius like nomod. Sliders
+// deflate the same way up to their head time, then track nomod.
+// Timing and judgements are untouched; other modes only get 1.00x.
+export const DEFLATE_START_SCALE=4;
+export function deflateScale(time,objectTime,preempt){
+  if(!(preempt>0))return 1;
+  const f=clamp(1-(objectTime-time)/preempt,0,1);
+  return DEFLATE_START_SCALE+(1-DEFLATE_START_SCALE)*f;
 }
 // Spun Out: spinners spin themselves at a fixed 287 RPM (the wiki rate,
 // slower than the 477 RPM manual cap), no cursor input read. Full spins
@@ -961,7 +979,8 @@ export function rhythmTap(st,time,x,y,auto=false){
   if(o.kind==='spinner')
     return time>=o.time&&time<=o.endTime?'SPIN':'';
   if(time<o.time-w.meh||time>o.time+w.meh)return'';
-  const judgedR=d.grow?r*growScale(time,o.time,preemptMs(d.ar)):r;
+  const judgedR=d.grow?r*growScale(time,o.time,preemptMs(d.ar))
+    :d.deflate?r*deflateScale(time,o.time,preemptMs(d.ar)):r;
   if(Math.hypot(x-o.x,y-o.y)>judgedR)return'';
   const j=judgeCircle(time-o.time,d.od);
   if(o.kind==='circle'){o.state='done';award(st,j.great,time,{object:o});return j.label}
