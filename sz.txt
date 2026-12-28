@@ -32,3 +32,4 @@ c+PR Mod=PF;Score1.00;SSorQuit;NonMax>Fail;SliderHead/TailMiss>Fail;TaikoOK/Mani
 c+PR Mod=FL;Score1.12;Dark;LightCircle@Focus;R175>100Combo130>200Combo95;BreakCombo>Reset;Gap>Wide340;HD+FL=1;SilverSH/SSH
 c+PR Mod=SO;Score0.90;SpinnerAuto287RPM;Cursor=0;FullSpin100;AfterClear1100;StandardOnly
 c+PR Mod=RX;Score0.00;AutoClick@Aim;EarlyHover=0;LateArrivalJudge;SliderHold=0;SpinnerHeldSPMx2;ManualTap=0;Score=0
+c+PR Mod=AP;Score0.00;CursorAuto;Arrive<Window;SliderBallFollow;Spinner477RPM;Aim=0;ClickTiming=Player;HoldThrough=0;RX/SO excl;Score=0

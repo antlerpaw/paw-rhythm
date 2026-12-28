@@ -356,7 +356,7 @@ function openLifetimeStats(){
  $('statsTitle').textContent='Lifetime stats on this device';show('statsScreen')}
 function customAward(value,comboDelta,countsKey){lastJudgeAt=performance.now();
  if(countsKey)custom.counts[countsKey]++;
- custom.score+=value;
+ custom.score+=(custom.diff.relax||custom.diff.autopilot)?0:value;
  if(comboDelta>0){custom.combo++;custom.maxCombo=Math.max(custom.maxCombo,custom.combo);custom.hp=Math.min(100,custom.hp+2)}
  else if(comboDelta<0){custom.combo=0;
   // Sudden Death: a combo-breaking miss (taiko/mania MISS, catch fruit
@@ -581,7 +581,7 @@ function loop(){
  if($('game').classList.contains('hidden')||pausedAt)return;
  const frameNow=performance.now(),dt=Math.min(50,frameNow-lastFrame);lastFrame=frameNow;
  const t=now();
- if(mode==='standard'){cursor={...target};rhythmMove(state,t,cursor.x,cursor.y,held);rhythmUpdate(state,t);
+ if(mode==='standard'){cursor={...target};rhythmMove(state,t,cursor.x,cursor.y,held);rhythmUpdate(state,t);if(state.difficulty.autopilot)cursor={...state.cursor};
   if(state.finished||state.failed){draw();return finish()}}
  else if(mode==='taiko'){
   for(const n of notes){if(n.done)continue;
@@ -623,7 +623,7 @@ function hitTaiko(kat){const t=now();
   else if(n.kind!=='note'&&t>n.endTime)n.done=true}
  const special=notes.find(n=>!n.done&&n.kind!=='note'&&t>=n.time&&t<=n.endTime);
  if(special){const r=taikoSpecialHit(special,kat,t);hit(kat?'kat':'don');
-  if(r&&r.alternating){custom.score+=r.score;custom.taikoSpecialHits++;
+  if(r&&r.alternating){custom.score+=(custom.diff.relax||custom.diff.autopilot)?0:r.score;custom.taikoSpecialHits++;
    custom.judge=r.completed?'SWELL CLEAR':special.kind==='swell'?'SWELL '+r.hits+'/'+special.required:'ROLL '+r.hits;
    lastJudgeAt=performance.now()}
   return}

@@ -12,7 +12,7 @@ test('osu ui helpers format score, length, stars and results',()=>{
   assert.ok(difficultyStars(builtinMap('Hard'))>difficultyStars(builtinMap('Easy')));
   assert.deepEqual(resultRows({n300:25,n100:2,n50:1,nMiss:3}).map(r=>r.value),
     [25,2,1,3]);
-  assert.deepEqual(RHYTHM_MODS.map(m=>m.id),['EZ','NF','HT','HR','DT','NC','HD','FL','SD','PF','SO','RX']);
+  assert.deepEqual(RHYTHM_MODS.map(m=>m.id),['EZ','NF','HT','HR','DT','NC','HD','FL','SD','PF','SO','RX','AP']);
 });
 
 test('builtin difficulties and song select filtering',()=>{
@@ -50,9 +50,14 @@ test('mods toggle with osu conflicts',()=>{
   assert.deepEqual([...toggleMod(new Set(['HD']),'FL')],['HD','FL']);
   assert.deepEqual([...toggleMod(new Set(['FL']),'HD')],['FL','HD']);
   assert.deepEqual([...toggleMod(new Set(['HD','FL']),'FL')],['HD']);
-  // Spun Out stacks with everything, no conflict.
+  // Spun Out stacks with HD and DT (Autopilot is the exception).
   assert.deepEqual([...toggleMod(new Set(['HD','DT']),'SO')],['HD','DT','SO']);
   assert.deepEqual([...toggleMod(new Set(['SO']),'SO')],[]);
+  // Autopilot excludes Relax and Spun Out both ways round.
+  assert.deepEqual([...toggleMod(new Set(['RX','SO']),'AP')],['AP']);
+  assert.deepEqual([...toggleMod(new Set(['AP']),'RX')],['RX']);
+  assert.deepEqual([...toggleMod(new Set(['AP']),'SO')],['SO']);
+  assert.deepEqual([...toggleMod(new Set(['AP','HD']),'AP')],['HD']);
 });
 
 test('index ships song select, four modes, HUD, pause and results',()=>{

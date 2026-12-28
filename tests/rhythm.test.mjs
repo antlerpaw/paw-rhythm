@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,updateSpunOut,SPUN_OUT_RPM,MODS} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -583,4 +583,75 @@ test('relax: 0.00x, game clicks, aim still required, spinner SPM x2',()=>{
   assert.ok(spin.spins>10,'fast circling unheld: '+spin.spins);
   assert.ok(spin.spinRpm>477,'SPM doubled past cap: '+spin.spinRpm);
   assert.equal(st5.score,0);
+});
+
+test('autopilot: 0.00x, cursor flies itself, click timing still yours',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const ap=applyMods(base,['AP']);
+  assert.equal(ap.autopilot,true);assert.equal(MODS.AP.name,'Autopilot');
+  assert.equal(ap.scoreMultiplier,0,'AP is 0.00x unranked');
+  assert.equal(applyMods(base,['HD','AP']).scoreMultiplier,0);
+  assert.equal(applyMods(base,[]).autopilot,false);
+  // wiki incompatibilities: AP never stacks with RX or SO
+  const both=applyMods(base,['AP','RX','SO']);
+  assert.equal(both.relax,false);assert.equal(both.spunOut,false);
+  assert.deepEqual(both.mods,['AP']);
+  assert.equal(AUTOPILOT_SPINNER_RPM,477);
+  // cursor is on the first head before its window opens, aim ignored:
+  // a click at the corner at the right time still judges 300, score 0
+  const st=createRhythmState(practiceMap(),{mods:['AP','NF']});
+  const first=st.objects[0],w=hitWindows(st.difficulty.od);
+  const c=autopilotCursor(st,first.time-w.meh);
+  assert.ok(Math.hypot(c.x-first.x,c.y-first.y)<1e-9,'arrived by window open');
+  const mid=autopilotCursor(st,first.time-1000);
+  assert.ok(Math.hypot(mid.x-first.x,mid.y-first.y)>10,'still travelling early');
+  assert.equal(rhythmTap(st,first.time,0,0),'300');
+  assert.equal(st.combo,1);assert.equal(st.score,0);
+  // no click, no hit: holding through never auto clicks under AP
+  const st2=createRhythmState(practiceMap(),{mods:['AP','NF']});
+  for(let t=0;t<=st2.objects[0].time+300;t+=50){
+    rhythmMove(st2,t,0,0,true);rhythmUpdate(st2,t)}
+  assert.equal(st2.counts.nMiss,1);assert.equal(st2.counts.n300,0);
+  // early click outside the window does nothing, on-time click lands
+  const st3=createRhythmState(practiceMap(),{mods:['AP','NF']});
+  const o3=st3.objects[0];
+  assert.equal(rhythmTap(st3,o3.time-1000,256,192),'');
+  assert.equal(o3.state,'pending');
+  assert.equal(rhythmTap(st3,o3.time+hitWindows(st3.difficulty.od).meh-10,0,384),'50');
+  // slider: click the head, keep holding, cursor follows the ball
+  const st4=createRhythmState(practiceMap(),{mods:['AP','NF']});
+  const slider=st4.objects.find(o=>o.kind==='slider');
+  for(const o of st4.objects.filter(q=>q.time<slider.time)){
+    rhythmTap(st4,o.time,0,0);rhythmUpdate(st4,o.time)}
+  assert.equal(rhythmTap(st4,slider.time,512,384),'300');
+  assert.equal(slider.state,'sliding');
+  for(let t=slider.time;t<=slider.endTime;t+=50){
+    rhythmMove(st4,t,0,0,true);rhythmUpdate(st4,t)}
+  assert.equal(slider.state,'done');assert.equal(slider.tailHit,true);
+  assert.equal(st4.counts.nMiss,0);assert.equal(st4.score,0);
+  // released slider is not followed for you
+  const st5=createRhythmState(practiceMap(),{mods:['AP','NF']});
+  const slider5=st5.objects.find(o=>o.kind==='slider');
+  for(const o of st5.objects.filter(q=>q.time<slider5.time)){
+    rhythmTap(st5,o.time,0,0);rhythmUpdate(st5,o.time)}
+  rhythmTap(st5,slider5.time,0,0);
+  for(let t=slider5.time;t<=slider5.endTime;t+=50){
+    rhythmMove(st5,t,0,0,false);rhythmUpdate(st5,t)}
+  assert.equal(slider5.tailHit,false);
+  // spinner: cursor circles itself at 477 RPM, holding clears it
+  const st6=createRhythmState(practiceMap(),{mods:['AP','NF']});
+  const spin=st6.objects.find(o=>o.kind==='spinner');
+  for(const o of st6.objects.filter(q=>q.time<spin.time)){
+    if(o.kind==='slider'){rhythmTap(st6,o.time,0,0);
+      for(let t=o.time;t<=o.endTime;t+=50){rhythmMove(st6,t,0,0,true);rhythmUpdate(st6,t)}}
+    else{rhythmTap(st6,o.time,0,0);rhythmUpdate(st6,o.time)}}
+  for(let t=spin.time;t<=spin.endTime;t+=10){
+    rhythmMove(st6,t,0,0,true);rhythmUpdate(st6,t)}
+  assert.equal(spin.state,'done');
+  assert.ok(spin.spins>=spin.requiredSpins,'auto circle clears: '+spin.spins);
+  assert.equal(st6.score,0);
+  // index draws the autopilot cursor and zeroes custom mode score
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('state.difficulty.autopilot)cursor={...state.cursor}'));
+  assert.ok(html.includes('custom.diff.relax||custom.diff.autopilot'));
 });

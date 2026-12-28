@@ -15,6 +15,21 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Autopilot mod. AP used to be missing, so the
+  click-only rhythm training play could not be picked at all. AP
+  now sits beside RX in song select at 0.00x score, unranked like
+  in osu: in Standard the cursor flies itself, arriving on each
+  head before its hit window opens, following the slider ball and
+  circling the spinner at 477 RPM, while your aim input is ignored
+  and click timing is still yours. Holding through a circle never
+  clicks it, a released slider is not followed, and no click is
+  still a miss. AP excludes RX and SO in the mod toggle and in
+  `applyMods`, the wiki incompatibilities. Combo, counts and HP
+  play out but no score is earned, in the other three modes only
+  the 0.00x multiplier applies. PL: AP to auto-kursor 0.00x,
+  klikasz sam w rytm, trzymanie nie klika, slider trzeba trzymac,
+  spinner 477 RPM, wyklucza RX i SO, score 0. Tests 94/94.
+
 - 2026-12-28: Relax mod. RX used to be missing, so aim-only play
   could not be picked at all. RX now sits beside SO in song select
   at 0.00x score, unranked like in osu: in Standard the game clicks
