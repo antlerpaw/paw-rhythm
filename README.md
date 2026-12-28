@@ -19,15 +19,16 @@ uploaded.
   fled the cursor. RP now sits beside DP in song select at 1.00x
   here: in Standard every circle and slider is pushed directly
   away from the cursor within 180 osu!pixels, by
-  (1 - d/180) * 48 px, strongest up close and fading to nothing
+  (1 - d/180) * 24 px, strongest up close and fading to nothing
   at 180 px, moving as one rigid body by its head offset. The
   drawn position is the judged position for taps and slider
-  tracking, autopilot aims at the repelled centre, spinners stay
+  tracking, autopilot aims at the charted centre inside the
+  repelled circle so its click lands, spinners stay
   centred, and timing, radius and judgements are nomod. RP
   excludes AT; in the other three modes only the 1.00x multiplier
   applies. Deep links can preselect it, for example ?mods=RP&play=1.
   PL: RP standard 1.00x, kola i slidery uciekaja od kursora do
-  48px w promieniu 180px, pozycja rysowana to pozycja trafienia,
+  24px w promieniu 180px, pozycja rysowana to pozycja trafienia,
   spinner w centrum, wyklucza AT. Tests 119/119.
 
 - 2026-12-28: Depth mod. DP used to be missing, so objects always

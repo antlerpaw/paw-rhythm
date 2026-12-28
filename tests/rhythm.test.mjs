@@ -1270,39 +1270,41 @@ test('repel: objects flee the cursor, drawn position is judged, excludes autopla
   assert.deepEqual(repelOffset(o,{x:-200,y:192}),{x:0,y:0});
   assert.deepEqual(repelOffset({kind:'spinner',x:256,y:192},{x:256,y:192}),
     {x:0,y:0},'spinner stays centred');
-  // dead on the centre pushes the full 48 px, deterministically +x
+  // dead on the centre pushes the full 24 px, deterministically +x
   assert.deepEqual(repelOffset(o,{x:200,y:192}),{x:REPEL_MAX_PUSH,y:0});
   // halfway into the radius pushes half as hard, directly away
-  assert.deepEqual(repelOffset(o,{x:110,y:192}),{x:24,y:0});
-  assert.deepEqual(repelOffset(o,{x:200,y:282}),{x:0,y:-24});
+  assert.deepEqual(repelOffset(o,{x:110,y:192}),{x:12,y:0});
+  assert.deepEqual(repelOffset(o,{x:200,y:282}),{x:0,y:-12});
   const diag=repelOffset(o,{x:200-54,y:192-72}); // d=90, away is (0.6,0.8)
-  assert.ok(Math.abs(diag.x-14.4)<1e-9&&Math.abs(diag.y-19.2)<1e-9);
+  assert.ok(Math.abs(diag.x-7.2)<1e-9&&Math.abs(diag.y-9.6)<1e-9);
   assert.deepEqual(repelPos(o,{x:200,y:192},false),{x:200,y:192});
-  // judged centre is the repelled centre: tapping the charted centre
-  // pushes it 48 px away, past this radius, so nothing judges
+  // judged centre is the repelled centre, 24 px off at closest,
+  // inside the 36.48 px CS4 radius: a tap on the charted centre
+  // of the builtin map (CS4) hits
   const st=createRhythmState(builtinMap(),{mods:['RP']});
   const first=st.objects[0];
-  assert.equal(rhythmTap(st,first.time,first.x,first.y),'');
-  assert.equal(first.state,'pending');
-  // with a big enough circle (CS0, radius 54.4) that same tap on
-  // the charted centre lands inside the repelled circle: judged
-  // centre really is the drawn repelled centre, 48 px off
-  const big=builtinMap();big.difficulty={...big.difficulty,cs:0};
-  const stb=createRhythmState(big,{mods:['RP']});
-  const fb=stb.objects[0];
-  assert.equal(rhythmTap(stb,fb.time,fb.x,fb.y),'300');
-  // autopilot aims at the repelled centre (+x from charted) and
-  // follows the repelled ball the same way
+  assert.equal(rhythmTap(st,first.time,first.x,first.y),'300');
+  // but an edge tap still gets pushed out: 30 px off-centre on
+  // the far side pushes the judged centre 20 px the other way,
+  // 50 px from the tap, past the radius, so nothing judges
+  const stm=createRhythmState(builtinMap(),{mods:['RP']});
+  const fm=stm.objects[0];
+  assert.equal(rhythmTap(stm,fm.time,fm.x+30,fm.y),'');
+  assert.equal(fm.state,'pending');
+  // autopilot aims at the charted centre, inside the repelled
+  // circle, so its click lands, and follows the charted ball
   const st2=createRhythmState(builtinMap(),{mods:['AP','RP']});
   const f2=st2.objects[0],aim=autopilotCursor(st2,f2.time);
-  assert.deepEqual(aim,{x:f2.x+REPEL_MAX_PUSH,y:f2.y},
-    'AP aims at the repelled centre');
+  assert.deepEqual(aim,{x:f2.x,y:f2.y},
+    'AP aims at the charted centre');
+  assert.equal(rhythmTap(st2,f2.time,0,0),'300',
+    'AP+RP click lands');
   const slider=st2.objects.find(q=>q.kind==='slider');
   slider.state='sliding';
   const sc=autopilotCursor(st2,slider.time+500);
   const ball=sliderBallAt(slider,slider.time+500);
-  assert.deepEqual(sc,{x:ball.x+REPEL_MAX_PUSH,y:ball.y},
-    'AP follows the repelled ball');
+  assert.deepEqual(sc,{x:ball.x,y:ball.y},
+    'AP follows the charted ball');
   // index draws circles, sliders and follow points at the repel offset
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('repelOffset(o,cursor)'));

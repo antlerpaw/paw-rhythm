@@ -459,18 +459,22 @@ export function depthState(time,objectTime,preempt){
 // Repel (RP, 1.00x here, Standard only, unranked in lazer): hit
 // objects flee the cursor. Within 180 osu!pixels of the charted
 // centre an object is pushed directly away from the cursor by
-// (1 - d/180) * 48 px, so the push is strongest up close, 48 px
+// (1 - d/180) * 24 px, so the push is strongest up close, 24 px
 // with the cursor dead on the centre (deterministically +x there,
 // since away has no direction), and fades to nothing at 180 px.
+// The judged centre is therefore never closer than 24 px to the
+// cursor, inside the 36.48 px CS4 radius, so a tap on the charted
+// centre hits while an edge tap can be pushed out of the circle.
 // A circle or slider moves as one rigid body by its head offset.
 // The drawn position is the judged position: taps and slider
 // tracking read the same offset the drawing used, so the target
 // is the repelled centre, never the charted one. The autopilot
-// cursor aims at that repelled centre (+x, as drawn with the
-// cursor on the charted centre).
+// cursor aims at the charted centre: chasing the repelled centre
+// would push it further away, while the charted centre sits
+// inside the repelled circle, so its click lands.
 // Spinners stay centred; timing, radius and judgements are nomod.
 // Incompatible with AT; other modes only get the 1.00x multiplier.
-export const REPEL_RADIUS=180,REPEL_MAX_PUSH=48;
+export const REPEL_RADIUS=180,REPEL_MAX_PUSH=24;
 export function repelOffset(o,cursor){
   if(!o||o.kind==='spinner'||!cursor
     ||!Number.isFinite(o.x)||!Number.isFinite(o.y)
@@ -893,12 +897,11 @@ export function autopilotCursor(st,time){
   const sliding=st.objects.find(o=>o.state==='sliding');
   if(sliding){const b=sliderBallAt(sliding,Math.min(time,sliding.endTime));
     const d=st.difficulty;
-    if(!d.wiggle&&!d.repel)return b;
-    const w=d.wiggle?wiggleOffset(time,sliding):{x:0,y:0};
-    // Repel: aim at the repelled ball, +x as drawn with the cursor
-    // on the slider head, same deterministic centre as circles.
-    const r=d.repel?repelOffset(sliding,sliding):{x:0,y:0};
-    return{x:b.x+w.x+r.x,y:b.y+w.y+r.y}}
+    if(!d.wiggle)return{x:b.x,y:b.y};
+    const w=wiggleOffset(time,sliding);
+    // Repel: follow the charted ball, not the repelled one, same
+    // as circles below: chasing the push only pushes it further.
+    return{x:b.x+w.x,y:b.y+w.y}}
   const next=st.objects.find(o=>o.state==='pending');
   if(!next){
     const last=st.objects[st.objects.length-1];
@@ -912,11 +915,9 @@ export function autopilotCursor(st,time){
   }
   let target=next.kind==='spinner'?{x:256,y:192}
     :wigglePos(time,next,st.difficulty.wiggle);
-  // Repel: aim at the repelled centre, +x as drawn with the cursor
-  // on the charted centre, so AP chases where the object fled to.
-  if(next.kind!=='spinner'&&st.difficulty.repel){
-    const off=repelOffset(next,next);
-    target={x:target.x+off.x,y:target.y+off.y}}
+  // Repel: aim at the charted centre, inside the repelled circle
+  // (24 px push, 36.48 px CS4 radius), so the AP click lands;
+  // aiming at the repelled centre would push it out of reach.
   const arrive=next.kind==='spinner'?next.time
     :next.time-hitWindows(st.difficulty.od).meh;
   if(time>=arrive)return target;
