@@ -15,6 +15,19 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Cover mod. CO used to be missing, so the whole mania
+  lane was always readable from the top. CO now sits beside NR in
+  song select at 1.00x: in Mania an opaque cover hides the top
+  40 percent of the fall area above the judgement line (132 of the
+  330 osu!pixels to the line), so notes emerge from under its
+  bottom edge, while the judgement line, receptors and HUD stay
+  untouched and timing and judgements are nomod. CO excludes FI,
+  HD and FL; in the other three modes only the 1.00x multiplier
+  applies. Deep links can preselect it, for example
+  ?mode=mania&mods=CO&play=1. PL: CO mania 1.00x, nieprzezroczysta
+  oslona zakrywa gorna czesc torow (40 procent drogi do linii),
+  nuty wychodza spod jej dolnej krawedzi, wyklucza FI HD FL.
+  Tests 130/130.
 - 2026-12-28: No Release mod. NR used to be missing, so mania
   holds always judged the tail release too. NR now sits beside IN
   in song select at 0.90x: in Mania a hold keeps its body on

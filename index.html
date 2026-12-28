@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,spinInState,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,spinInState,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -506,6 +506,12 @@ function draw(){
     x.fillStyle='#fff';x.fillRect(left+n.column*laneW+4,y2,laneW-10,4);x.restore()}
    else{x.save();if(fi)x.globalAlpha=fadeInAlpha(y,lineY);
     x.fillRect(left+n.column*laneW+4,y-12,laneW-10,16);x.restore()}}
+  // Cover: opaque cover over the top 40 percent of the fall area,
+  // drawn after the notes so they emerge from under its bottom
+  // edge. Line, receptors and HUD are below it and untouched.
+  if(custom.diff.cover){const cr=coverRect(left,laneW*keys,lineY);
+   x.fillStyle='#0d0a1a';x.fillRect(cr.x,cr.y,cr.width,cr.height);
+   x.fillStyle='#ff66aa';x.fillRect(cr.x,cr.y+cr.height-3,cr.width,3)}
   x.fillStyle='#fff';x.font='bold 14px system-ui';
   maniaKeys(keys).forEach((k,i)=>x.fillText(k.replace('Key',''),left+i*laneW+laneW/2-8,368))}
  else{

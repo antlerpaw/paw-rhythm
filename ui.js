@@ -32,6 +32,7 @@ export const RHYTHM_MODS=[
   {id:'SI',label:'Spin In'},
   {id:'AL',label:'Alternate'},{id:'SG',label:'Single Tap'},
   {id:'IN',label:'Invert'},{id:'NR',label:'No Release'},
+  {id:'CO',label:'Cover'},
 ];
 export function formatScore(score){
   return String(Math.max(0,Math.floor(score||0))).padStart(8,'0');
@@ -86,8 +87,8 @@ export function toggleMod(mods,mod){
     if(mod==='RX'){next.delete('AP');next.delete('AT');next.delete('CN')}
     if(mod==='SO'){next.delete('AP');next.delete('AT');next.delete('CN')}
     if(mod==='AT'){next.delete('RX');next.delete('AP');next.delete('SO');next.delete('WG');next.delete('RP');next.delete('MG');next.delete('CN')}
-    if(mod==='FI')next.delete('HD');
-    if(mod==='HD'){next.delete('FI');next.delete('TC')}
+    if(mod==='FI'){next.delete('HD');next.delete('CO')}
+    if(mod==='HD'){next.delete('FI');next.delete('TC');next.delete('CO')}
     if(mod==='HR')next.delete('EZ');
     if(mod==='EZ')next.delete('HR');
     if(mod==='DF'){next.delete('GR');next.delete('TC');next.delete('DP')}
@@ -99,7 +100,7 @@ export function toggleMod(mods,mod){
     if(mod==='MG'){next.delete('AT');next.delete('RP');next.delete('CN')}
     if(mod==='CN'){next.delete('AT');next.delete('RX');next.delete('AP');next.delete('SO');next.delete('WG');next.delete('RP');next.delete('MG')}
     if(mod==='BL')next.delete('FL');
-    if(mod==='FL')next.delete('BL');
+    if(mod==='FL'){next.delete('BL');next.delete('CO')}
     if(mod==='SI'){next.delete('HD');next.delete('TC');next.delete('GR');next.delete('DF');next.delete('DP')}
     if(['HD','TC','GR','DF','DP'].includes(mod))next.delete('SI');
     if(mod==='AL'){next.delete('SG');next.delete('RX');next.delete('AT');next.delete('CN')}
@@ -108,6 +109,7 @@ export function toggleMod(mods,mod){
     if(mod==='IN'){next.delete('HO');next.delete('NR')}
     if(mod==='HO'){next.delete('IN');next.delete('NR')}
     if(mod==='NR'){next.delete('HO');next.delete('IN')}
+    if(mod==='CO'){next.delete('FI');next.delete('HD');next.delete('FL')}
     next.add(mod);
   }
   return next;

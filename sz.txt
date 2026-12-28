@@ -57,3 +57,4 @@ c+PR Mod=SY;Score1.00;StandardOnly;ColorByBeatSnap1/1White1/2Red1/3Purple1/4Blue
 c+PR Mod=BL;Score1.12;StandardOnly;ShuttersAboveBelowCursor;LitBandHalf120;90At100Combo;60At200Combo;FullOnBreak;OpenInBreaks;ExcludesFL;JudgeNomod;OtherModes1.12Only
 c+PR Mod=SI;Score1.00;StandardOnly;NoApproach;Circle+SliderHeadSpinIn0.30x-360deg>FullUpright@HitTime;JudgeNomod;ExcludesHD/TC/GR/DF/DP;OtherModes1.00Only
 c+PR Mod=IN;Score1.00;ManiaOnly;Note>HoldGapToNextSameCol-EndHalfBeatBeforeNext;LastCol+1Beat;DenseStaysTap;HoldRetimedGap;Col/Time/CountSame;ExcludesHO;OtherModes1.00Only
+c+PR Mod=CO;Score1.00;ManiaOnly;OpaqueCoverTop40%FallAreaAboveLine;NotesEmergeUnderBottomEdge;LineReceptorsHudSame;JudgeNomod;ExcludesFI/HD/FL;OtherModes1.00Only

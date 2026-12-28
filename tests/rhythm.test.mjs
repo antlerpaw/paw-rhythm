@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1539,4 +1539,30 @@ test('no release mod: 0.90x mania flag, excludes HO and IN, index wires it',()=>
   assert.deepEqual(stack.mods,['NR','RD','MR','DT','FI']);
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('diff.invert,diff.noRelease'));
+});
+
+test('cover mod: 1.00x mania cover top 40 percent, excludes FI HD FL',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const co=applyMods(base,['CO']);
+  assert.equal(co.cover,true);assert.equal(MODS.CO.name,'Cover');
+  assert.equal(co.scoreMultiplier,1,'CO is 1.00x');
+  assert.equal(applyMods(base,[]).cover,false);
+  const both=applyMods(base,['CO','FI','HD','FL']);
+  assert.equal(both.cover,true);
+  assert.equal(both.fadeIn,false,'CO wins over FI');
+  assert.equal(both.hidden,false,'CO wins over HD');
+  assert.equal(both.flashlight,false,'CO wins over FL');
+  assert.equal(both.scoreMultiplier,1);
+  const stack=applyMods(base,['CO','RD','MR','DT','TC']);
+  assert.deepEqual(stack.mods,['CO','RD','MR','DT','TC']);
+  // fixed coverage: top 40 percent of the fall area above the line
+  assert.equal(COVER_FRACTION,.4);
+  assert.equal(coverHeight(330),132);
+  assert.equal(coverHeight(0),0);
+  assert.equal(coverHeight(NaN),0);
+  assert.deepEqual(coverRect(46,420,330),{x:46,y:0,width:420,height:132});
+  assert.deepEqual(coverRect(46,0,330),{x:46,y:0,width:0,height:132});
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('coverRect(left,laneW*keys,lineY)'));
+  assert.ok(html.includes('custom.diff.cover'));
 });

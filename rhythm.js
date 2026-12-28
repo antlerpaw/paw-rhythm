@@ -202,6 +202,7 @@ export const MODS={
   BL:{name:'Blinds',score:1.12},SI:{name:'Spin In',score:1},
   AL:{name:'Alternate',score:1},SG:{name:'Single Tap',score:1},
   IN:{name:'Invert',score:1},NR:{name:'No Release',score:.9},
+  CO:{name:'Cover',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -293,6 +294,10 @@ export function applyMods(difficulty,mods=[]){
   // stack with Hold Off (no holds left) or Invert (holds everywhere
   // whose releases are the point). NR wins if passed together.
   if(set.has('NR')){set.delete('HO');set.delete('IN')}
+  // Cover hides the top of the mania lanes behind an opaque cover,
+  // the same reading-area family as Fade In, Hidden and Flashlight,
+  // and the wiki lists all three incompatible. CO wins anyway.
+  if(set.has('CO')){set.delete('FI');set.delete('HD');set.delete('FL')}
   let{hp,cs,od,ar}=difficulty;
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
@@ -320,7 +325,7 @@ export function applyMods(difficulty,mods=[]){
     repel:set.has('RP'),magnetised:set.has('MG'),synesthesia:set.has('SY'),
     blinds:set.has('BL'),spinIn:set.has('SI'),
     alternate:set.has('AL'),singleTap:set.has('SG'),invert:set.has('IN'),
-    noRelease:set.has('NR')};
+    noRelease:set.has('NR'),cover:set.has('CO')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -352,6 +357,24 @@ export function blindsHalfHeight(combo=0,inBreak=false){
 export function fadeInAlpha(y,lineY){
   if(!(lineY>0))return 1;
   return clamp((y-lineY*.35)/(lineY*.65),0,1);
+}
+// Cover (CO, mania only, 1.00x, ranked in lazer): an opaque cover
+// hides the top 40 percent of the fall area above the judgement
+// line, so notes emerge from under its bottom edge instead of being
+// readable from the top of the lanes. The judgement line, receptors
+// and HUD sit below the cover and stay untouched; timing and
+// judgements are nomod. Incompatible with FI, HD and FL, see
+// applyMods. In the other three modes only the 1.00x multiplier
+// applies.
+export const COVER_FRACTION=.4;
+export function coverHeight(lineY){
+  if(!(lineY>0)||!Number.isFinite(lineY))return 0;
+  return lineY*COVER_FRACTION;
+}
+export function coverRect(left,width,lineY){
+  const w=Number.isFinite(width)&&width>0?width:0;
+  return {x:Number.isFinite(left)?left:0,y:0,width:w,
+    height:coverHeight(lineY)};
 }
 // Muted (1.00x, all modes): music volume fades linearly as combo
 // grows and is silent at 100x, hitsounds stay at full volume so the
