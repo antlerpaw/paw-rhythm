@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1622,4 +1622,39 @@ test('approach different shrinks squared at 1.00x, excludes circle removers',()=
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('approachDifferentScale(t,o.time,pre)'),
     'approach circles use the squared curve in play');
+});
+
+test('wind up ramps 1.00x to 1.50x, excludes fixed speed mods',()=>{
+  assert.equal(WIND_UP_END_RATE,1.5);
+  assert.equal(windUpRate(0,20000),1);
+  assert.equal(windUpRate(10000,20000),1.25);
+  assert.equal(windUpRate(20000,20000),1.5);
+  assert.equal(windUpRate(99999,20000),1.5,'holds end rate');
+  assert.equal(windUpRate(-500,20000),1,'lead-in untouched');
+  assert.equal(windUpRate(NaN,20000),1);
+  assert.equal(windUpRate(5000,0),1);
+  // Clock warp is the integral of the rate curve: derivative at
+  // song time t equals windUpRate(t), and the map ends early.
+  assert.equal(windUpSongTime(-900,20000),-900,'countdown 1.00x');
+  assert.equal(windUpSongTime(0,20000),0);
+  const endReal=2*20000*Math.log(1.5);
+  assert.ok(Math.abs(windUpSongTime(endReal,20000)-20000)<1e-6,
+    'song ends at 2D ln 1.5 real ms, about 81 percent');
+  const mid=windUpSongTime(5000,20000);
+  const deriv=(windUpSongTime(5001,20000)-windUpSongTime(4999,20000))/2;
+  assert.ok(Math.abs(deriv-windUpRate(mid,20000))<.001);
+  const base={hp:5,cs:4,od:5,ar:5};
+  const wu=applyMods(base,['WU','DT','NC','HT','DC','HD']);
+  assert.equal(wu.windUp,true);
+  assert.deepEqual(wu.mods,['WU','HD'],'WU wins over DT NC HT DC');
+  assert.equal(wu.speed,1,'no fixed speed under WU');
+  assert.equal(applyMods(base,['WU']).scoreMultiplier,1);
+  assert.equal(applyMods(base,[]).windUp,false);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('windUpSongTime(real,map.durationMs)'),
+    'performance clock warps in play');
+  assert.ok(html.includes('audio.playbackRate=rate'),
+    'imported audio follows the ramp');
+  assert.ok(html.includes('pawAudio.setRate(rate)'),
+    'builtin melody follows the ramp');
 });

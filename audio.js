@@ -110,17 +110,26 @@ export class PawAudio{
     this.stopBuiltin();this.version=version;this.speed=speed;this.step=0;this.playing=true;
     const melody=builtinMelody(version);
     const song=MUSIC_PASS_SONGS.find(x=>x.version===version);
-    const stepMs=(song?song.step:60000/BUILTIN_BPM/2)/speed;
+    this.baseStepMs=song?song.step:60000/BUILTIN_BPM/2;
     // Nightcore raises pitch with tempo, Daycore lowers it; DT and HT keep pitch.
     const pitch=pitchShift?speed:1;
-    const playStep=()=>{
+    this.playStep=()=>{
       const freq=melody[this.step%melody.length]*pitch;
-      if(freq)this.tone(freq,freq,stepMs/1000*.9,'triangle',.35,this.musicGain);
+      if(freq)this.tone(freq,freq,this.baseStepMs/this.speed/1000*.9,'triangle',.35,this.musicGain);
       if(this.step%4===0)this.tone(130.81*pitch,65.4*pitch,.18,'sine',.5,this.musicGain);
       if(this.step%8===4)this.tone(196*pitch,98*pitch,.12,'sine',.35,this.musicGain);
       this.step++;
     };
-    playStep();this.timer=setInterval(playStep,stepMs);return true;
+    this.playStep();
+    this.timer=setInterval(this.playStep,this.baseStepMs/speed);return true;
+  }
+  // Wind Up: retime the builtin loop as the rate ramps, restarting
+  // the interval only on a real change so steps do not stutter.
+  setRate(rate){
+    if(!this.playing||!this.timer||!(rate>0))return false;
+    if(Math.abs(rate-this.speed)<.04)return false;
+    this.speed=rate;clearInterval(this.timer);
+    this.timer=setInterval(this.playStep,this.baseStepMs/rate);return true;
   }
   stopBuiltin(){
     if(this.timer)clearInterval(this.timer);

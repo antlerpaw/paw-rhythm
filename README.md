@@ -15,6 +15,17 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Wind Up mod. WU used to be missing, so playback rate
+  was fixed for the whole play. WU now sits beside AD in song select
+  at 1.00x: rate ramps linearly from 1.00x at the start to 1.50x at
+  the end of the map (1.25x halfway), shown live as WIND UP 1.25x,
+  imported audio and the builtin melody follow the ramp, and the
+  performance clock warps by the exact integral so judgements read
+  the same song time. WU excludes DT, NC, HT and DC. Deep links can
+  preselect it, for example ?mods=WU&play=1. PL: WU 1.00x, tempo
+  rosnie liniowo 1.00x do 1.50x przez mape, wyklucza DT NC HT DC.
+  Tests 135/135.
+
 - 2026-12-28: Approach Different mod. AD used to be missing, so
   approach circles always shrank linearly from 3x to 1x. AD now
   sits beside 7K in song select at 1.00x: the circle still starts

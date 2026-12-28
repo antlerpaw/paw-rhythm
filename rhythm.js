@@ -206,6 +206,7 @@ export const MODS={
   '4K':{name:'4 Keys',score:1},'5K':{name:'5 Keys',score:1},
   '6K':{name:'6 Keys',score:1},'7K':{name:'7 Keys',score:1},
   AD:{name:'Approach Different',score:1},
+  WU:{name:'Wind Up',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -312,6 +313,11 @@ export function applyMods(difficulty,mods=[]){
   // circle: HD, TC, GR, DF and SI. AD wins if passed together.
   if(set.has('AD')){set.delete('HD');set.delete('TC');set.delete('GR');
     set.delete('DF');set.delete('SI')}
+  // Wind Up ramps playback rate from 1.00x at the first object to
+  // 1.50x at the end of the map, so it cannot stack with the fixed
+  // speed mods DT, NC, HT and DC. WU wins if passed together.
+  if(set.has('WU')){set.delete('DT');set.delete('NC');
+    set.delete('HT');set.delete('DC')}
   const keyMods=['4K','5K','6K','7K'].filter(k=>set.has(k));
   keyMods.slice(0,-1).forEach(k=>set.delete(k));
   let{hp,cs,od,ar}=difficulty;
@@ -343,7 +349,7 @@ export function applyMods(difficulty,mods=[]){
     alternate:set.has('AL'),singleTap:set.has('SG'),invert:set.has('IN'),
     noRelease:set.has('NR'),cover:set.has('CO'),noSpin:set.has('NS'),
     maniaKeys:keyMods.length?+keyMods[keyMods.length-1][0]:0,
-    approachDifferent:set.has('AD')};
+    approachDifferent:set.has('AD'),windUp:set.has('WU')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -1597,4 +1603,22 @@ export function approachDifferentScale(time,hitTime,preempt){
   const raw=(hitTime-time)/Math.max(1,preempt);
   const frac=Number.isFinite(raw)?clamp(raw,0,1):0;
   return 1+2*frac*frac;
+}
+
+// Wind Up (WU, 1.00x, all modes): playback rate ramps linearly with
+// song progress from 1.00x at time 0 to 1.50x at the map duration,
+// then holds 1.50x. It excludes the fixed speed mods (DT NC HT DC),
+// see applyMods. Imported audio follows via playbackRate; the
+// performance clock warps by the exact integral of the rate curve,
+// song = 2D(exp(real/2D)-1), so objects, judgements and the rate
+// readout all read the same song time. Lead-in (negative real time)
+// stays 1.00x so the countdown is untouched.
+export const WIND_UP_END_RATE=1.5;
+export function windUpRate(time,durationMs){
+  if(!Number.isFinite(time)||!(durationMs>0))return 1;
+  return 1+(WIND_UP_END_RATE-1)*clamp(time/durationMs,0,1);
+}
+export function windUpSongTime(realMs,durationMs){
+  if(!Number.isFinite(realMs)||!(durationMs>0)||realMs<=0)return realMs;
+  return 2*durationMs*(Math.exp(realMs/(2*durationMs))-1);
 }
