@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,MODS} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,updateSpunOut,SPUN_OUT_RPM,MODS} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -492,4 +492,47 @@ test('flashlight: 1.12x, radius shrinks at 100x and 200x, silver',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('flashlightRadius(comboFl,inBreak)'));
   assert.ok(html.includes('flDiff.flashlight'));
+});
+
+test('spun out: 0.90x, spinner auto spins at 287 RPM, no input',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const so=applyMods(base,['SO']);
+  assert.equal(so.spunOut,true);
+  assert.ok(Math.abs(so.scoreMultiplier-.9)<1e-9,'SO is 0.90x');
+  assert.equal(MODS.SO.name,'Spun Out');
+  assert.equal(SPUN_OUT_RPM,287);
+  assert.equal(applyMods(base,[]).spunOut,false);
+  // stacks: HD + SO = 1.06 * 0.90
+  assert.ok(Math.abs(applyMods(base,['HD','SO']).scoreMultiplier-1.06*.9)<1e-9);
+  // practice spinner runs 3s: 287/60*3 = 14.35 spins, clears, 300,
+  // full spins pay 100 up to the clear and 1100 after it
+  const st=createRhythmState(practiceMap(),{mods:['SO','NF']});
+  const spin=st.objects.find(o=>o.kind==='spinner');
+  rhythmUpdate(st,spin.time+1000);
+  assert.ok(Math.abs(spin.spins-287/60)<1e-9,'one second at 287 RPM');
+  assert.equal(spin.spinRpm,287);
+  const scoreMid=st.score;
+  assert.ok(scoreMid>0,'auto full spins pay score');
+  // manual circling adds nothing under SO
+  for(let i=0;i<20;i++)
+    rhythmMove(st,spin.time+1100+i*10,256+80*Math.cos(i),192+80*Math.sin(i),true);
+  assert.ok(Math.abs(spin.spins-287/60)<1e-9,'cursor ignored');
+  rhythmUpdate(st,spin.endTime);
+  assert.equal(spin.state,'done');
+  assert.ok(spin.spins>=spin.requiredSpins,'auto spin clears');
+  assert.equal(st.counts.n300>=1,true);
+  assert.equal(st.judge,'300');
+  // one jump straight to the end gives the same spins (frame rate free)
+  const st2=createRhythmState(practiceMap(),{mods:['SO','NF']});
+  const spin2=st2.objects.find(o=>o.kind==='spinner');
+  rhythmUpdate(st2,spin2.endTime);
+  assert.ok(Math.abs(spin2.spins-spin.spins)<1e-9);
+  assert.equal(st2.score,st.score);
+  // without SO an untouched spinner still misses
+  const st3=createRhythmState(practiceMap(),{mods:['NF']});
+  const spin3=st3.objects.find(o=>o.kind==='spinner');
+  rhythmUpdate(st3,spin3.endTime);
+  assert.equal(spin3.spins,0);assert.equal(st3.judge,'MISS');
+  // helper is a no-op before the spinner starts
+  assert.equal(updateSpunOut({time:5000,endTime:8000,spins:0,fullSpins:0,requiredSpins:5},4000),0);
 });

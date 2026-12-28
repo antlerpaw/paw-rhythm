@@ -15,6 +15,17 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Spun Out mod. SO used to be missing, so a spinner
+  always had to be circled by hand. SO now sits beside PF in song
+  select at 0.90x score: Standard spinners spin themselves at the
+  wiki rate of 287 RPM with no cursor input read, full spins pay
+  the usual 100 and 1100 past the clear, and a short spinner can
+  still fall short of 300 the same way. SO is a Standard only mod
+  in osu, so in Taiko, Catch and Mania it has no spinner to spin
+  and only its multiplier applies. PL: SO to auto spinner 287 RPM,
+  0.90x, kursor ignorowany, bonus 100 i 1100 po clearze, tylko
+  Standard ma spinner. Tests 92/92.
+
 - 2026-12-28: Flashlight mod. FL used to be missing, so the lit
   circle memorisation play could not be picked at all. FL now sits
   beside HD in song select in all four modes at 1.12x score: the
@@ -384,7 +395,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT HR DT NC HD FL SD PF, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT HR DT NC HD FL SD PF SO, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 

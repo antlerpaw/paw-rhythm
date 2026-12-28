@@ -30,3 +30,4 @@ c+PR Mod=NC;Spd1.5;Score1.12;PitchUp;DT/HT excl;Stack=0
 c+PR Mod=SD;Score1.00;Miss/TickMiss>Fail;TailMiss/SmallDrop/Banana=0;EZLivesAbsorb;NF excl SD
 c+PR Mod=PF;Score1.00;SSorQuit;NonMax>Fail;SliderHead/TailMiss>Fail;TaikoOK/Mania<PERFECT/SmallDropMiss>Fail;Banana=0;EZLivesAbsorb;NF/SD excl PF
 c+PR Mod=FL;Score1.12;Dark;LightCircle@Focus;R175>100Combo130>200Combo95;BreakCombo>Reset;Gap>Wide340;HD+FL=1;SilverSH/SSH
+c+PR Mod=SO;Score0.90;SpinnerAuto287RPM;Cursor=0;FullSpin100;AfterClear1100;StandardOnly

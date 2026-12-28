@@ -149,7 +149,7 @@ export const MODS={
   NC:{name:'Nightcore',score:1.12,speed:1.5,pitchShift:true},
   HD:{name:'Hidden',score:1.06},FL:{name:'Flashlight',score:1.12},
   SD:{name:'Sudden Death',score:1},
-  PF:{name:'Perfect',score:1},
+  PF:{name:'Perfect',score:1},SO:{name:'Spun Out',score:.9},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -182,7 +182,7 @@ export function applyMods(difficulty,mods=[]){
     mods:[...set],noFail:set.has('NF'),hidden:set.has('HD'),
     nightcore:set.has('NC'),pitchShift:set.has('NC'),
     suddenDeath:set.has('SD'),perfect:set.has('PF'),
-    flashlight:set.has('FL')};
+    flashlight:set.has('FL'),spunOut:set.has('SO')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -192,6 +192,24 @@ export function applyMods(difficulty,mods=[]){
 export function flashlightRadius(combo=0,inBreak=false){
   if(inBreak)return 340;
   return combo>=200?95:combo>=100?130:175;
+}
+// Spun Out: spinners spin themselves at a fixed 287 RPM (the wiki rate,
+// slower than the 477 RPM manual cap), no cursor input read. Full spins
+// pay the usual 100, and 1100 once past the clear, so a long spinner
+// still earns its bonus and a short one can still fall short of 300.
+export const SPUN_OUT_RPM=287;
+export function updateSpunOut(o,time){
+  const from=Math.max(o.time,o.autoSpinLast??o.time);
+  const to=Math.min(time,o.endTime);
+  if(to<=from)return 0;
+  o.autoSpinLast=to;o.spinRpm=SPUN_OUT_RPM;
+  o.spins=(o.spins||0)+SPUN_OUT_RPM/60*(to-from)/1000;
+  let gained=0;
+  while((o.fullSpins||0)<Math.floor(o.spins)){
+    o.fullSpins=(o.fullSpins||0)+1;
+    gained+=spinnerFullSpinScore(o.fullSpins,o.requiredSpins);
+  }
+  return gained;
 }
 
 // ---- slider curve geometry ----------------------------------------------
@@ -702,7 +720,7 @@ export function rhythmMove(st,time,x,y,held){
     if(o.state==='sliding'){
       o.following=sliderFollowing(o,time,x,y,held,d.cs);
     }
-    if(o.kind==='spinner'&&o.state==='pending')
+    if(o.kind==='spinner'&&o.state==='pending'&&!st.difficulty.spunOut)
       addScore(st,updateSpinnerRotation(o,time,x,y,held));
   }
 }
@@ -759,6 +777,8 @@ export function rhythmUpdate(st,time){
           {combo:false,suddenDeath:false});
       }
     }
+    if(o.kind==='spinner'&&o.state==='pending'&&d.spunOut)
+      addScore(st,updateSpunOut(o,time));
     if(o.kind==='spinner'&&o.state==='pending'&&time>=o.endTime){
       o.state='done';award(st,spinnerJudge(o.spins,o.requiredSpins),time);
     }
