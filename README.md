@@ -15,6 +15,20 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Traceable mod. TC used to be missing, so hit circles
+  always showed. TC now sits beside DF in song select at 1.02x:
+  in Standard hit circles and slider heads are invisible, numbers
+  included, and only their approach circles show, shrinking to
+  exactly the judged radius at the hit time, so the ring itself is
+  the target. Follow points hide too. Slider bodies, balls, tails
+  and spinners stay visible so a slider can still be followed.
+  Judged radius, timing and judgements are nomod. TC excludes HD,
+  GR and DF; in the other three modes only the 1.02x multiplier
+  applies. Deep links can preselect it, for example ?mods=TC&play=1.
+  PL: TC standard 1.02x, kola i glowy sliderow niewidoczne, widac
+  tylko approach do promienia trafienia, wyklucza HD GR DF.
+  Tests 116/116.
+
 - 2026-12-28: Deflate mod. DF used to be missing, so Grow had no
   opposite. DF now sits beside GR in song select at 1.00x here:
   in Standard objects appear at four times their circle size and
@@ -643,7 +657,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW SV FR BU GR DF, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW SV FR BU GR DF TC, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 

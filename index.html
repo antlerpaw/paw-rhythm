@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -512,7 +512,8 @@ function draw(){
    x.translate(-256,-192)}
   const pre=preemptMs(state.difficulty.ar),r=circleRadius(state.difficulty.cs);
   // follow points between upcoming objects
-  const upcoming=state.objects.filter(o=>o.state!=='done'&&o.kind!=='spinner');
+  const upcoming=state.difficulty.traceable?[]
+   :state.objects.filter(o=>o.state!=='done'&&o.kind!=='spinner'); // TC: no follow points
   for(let i=1;i<Math.min(upcoming.length,8);i++){
    const a=upcoming[i-1],b=upcoming[i];
    if(t<b.time-pre||t>b.time)continue;
@@ -542,7 +543,7 @@ function draw(){
     x.save();x.globalAlpha=Math.max(.25,fade);x.beginPath();
     x.arc(tail.x,tail.y,r*gr*.62,0,7);x.fillStyle='#141024';x.fill();
     x.lineWidth=3;x.strokeStyle=o.tailHit?'#88ee55':col;x.stroke();x.restore();
-    drawHitCircle(x,o.curve.points[0].x,o.curve.points[0].y,r*gr,col,o.number,fade);
+    drawHitCircle(x,o.curve.points[0].x,o.curve.points[0].y,r*gr,col,o.number,traceableCircleAlpha(state.difficulty.traceable,fade));
     if(!state.difficulty.grow&&!state.difficulty.deflate&&t<o.time&&t>=o.time-pre)drawApproach(x,o.curve.points[0].x,o.curve.points[0].y,r,col,ap.scale,fade);
     if(t>=o.time&&t<=o.endTime){const b=sliderBallAt(o,t);
      // follow circle: green while tracking, grey when released or outside
@@ -559,7 +560,7 @@ function draw(){
     x.fillText(Math.round(o.spinRpm||0)+' RPM'+(o.spins>=o.requiredSpins?' CLEAR +1100':''),256,332)}
    else if(o.kind==='hold')continue;
    else{
-    drawHitCircle(x,o.x,o.y,r*gr,col,o.number,fade);
+    drawHitCircle(x,o.x,o.y,r*gr,col,o.number,traceableCircleAlpha(state.difficulty.traceable,fade));
     if(!state.difficulty.grow&&!state.difficulty.deflate&&t<o.time&&t>=o.time-pre)drawApproach(x,o.x,o.y,r,col,ap.scale,fade)}}
   if(rollAngle)x.restore();
   // hit bursts -> particles + judgement pop + miss shake

@@ -195,6 +195,7 @@ export const MODS={
   SW:{name:'Swap',score:1},SV:{name:'Score V2',score:1},
   FR:{name:'Freeze Frame',score:1},BU:{name:'Bubbles',score:1},
   GR:{name:'Grow',score:1},DF:{name:'Deflate',score:1},
+  TC:{name:'Traceable',score:1.02},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -235,6 +236,11 @@ export function applyMods(difficulty,mods=[]){
   // Deflate is the opposite of Grow and the wiki lists them
   // incompatible: DF wins if a caller passes both anyway.
   if(set.has('DF'))set.delete('GR')
+  // Traceable hides the hit circles themselves and leaves only the
+  // approach circles, so it cannot stack with Hidden (which removes
+  // approach circles) or Grow/Deflate (which replace them with size
+  // change); the wiki lists all three incompatible. TC wins anyway.
+  if(set.has('TC')){set.delete('HD');set.delete('GR');set.delete('DF')}
   let{hp,cs,od,ar}=difficulty;
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
@@ -257,7 +263,8 @@ export function applyMods(difficulty,mods=[]){
     random:set.has('RD'),holdOff:set.has('HO'),muted:set.has('MU'),
     barrelRoll:set.has('BR'),strictTracking:set.has('ST'),
     swap:set.has('SW'),scoreV2:set.has('SV'),freezeFrame:set.has('FR'),
-    bubbles:set.has('BU'),grow:set.has('GR'),deflate:set.has('DF')};
+    bubbles:set.has('BU'),grow:set.has('GR'),deflate:set.has('DF'),
+    traceable:set.has('TC')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -383,6 +390,18 @@ export function deflateScale(time,objectTime,preempt){
   if(!(preempt>0))return 1;
   const f=clamp(1-(objectTime-time)/preempt,0,1);
   return DEFLATE_START_SCALE+(1-DEFLATE_START_SCALE)*f;
+}
+// Traceable (TC, 1.02x, Standard only, ranked in lazer): hit circles
+// and slider heads are invisible, numbers included, and only their
+// approach circles show, shrinking to exactly the judged radius at
+// the hit time, so the approach ring itself is the target to trace.
+// Follow points hide too, they would give positions away. Slider
+// bodies, balls, tails and spinners stay visible so a slider can
+// still be followed once started. Judged radius, timing and
+// judgements are nomod; other modes only get the 1.02x multiplier.
+// Incompatible with HD, GR and DF, see applyMods.
+export function traceableCircleAlpha(traceable,fade=1){
+  return traceable?0:fade;
 }
 // Spun Out: spinners spin themselves at a fixed 287 RPM (the wiki rate,
 // slower than the 477 RPM manual cap), no cursor input read. Full spins

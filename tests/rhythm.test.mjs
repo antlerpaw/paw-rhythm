@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1131,4 +1131,35 @@ test('deflate: 4x at appear, full at hit time, judged radius is drawn radius, ex
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('deflateScale(t,o.time,pre)'));
   assert.ok(html.includes('!state.difficulty.deflate&&t<o.time'));
+});
+
+test('traceable: circles invisible, approach only, judged radius nomod, excludes HD GR DF, 1.02x',()=>{
+  const base={hp:5,cs:5,od:5,ar:5,sliderMultiplier:1.4,sliderTickRate:1};
+  const tc=applyMods(base,['TC']);
+  assert.equal(tc.traceable,true);assert.equal(MODS.TC.name,'Traceable');
+  assert.equal(tc.scoreMultiplier,1.02,'TC is 1.02x');
+  assert.equal(applyMods(base,[]).traceable,false);
+  for(const m of ['HD','GR','DF']){
+    const d=applyMods(base,[m,'TC']);
+    assert.equal(d.traceable,true,'TC wins over '+m);
+    assert.equal(d.mods.includes(m),false,m+' dropped by TC');
+  }
+  assert.equal(applyMods(base,['TC','DT']).scoreMultiplier,1.02*1.12);
+  assert.equal(traceableCircleAlpha(true,.8),0);
+  assert.equal(traceableCircleAlpha(false,.8),.8);
+  // judged radius is the approach ring final radius = nomod radius:
+  // centre tap at hit time is a 300, just outside the ring no judge
+  const st=createRhythmState(builtinMap(),{mods:['TC']});
+  const first=st.objects[0];
+  assert.equal(rhythmTap(st,first.time,first.x,first.y),'300');
+  const st2=createRhythmState(builtinMap(),{mods:['TC']});
+  const f2=st2.objects[0],r=circleRadius(st2.difficulty.cs);
+  assert.equal(rhythmTap(st2,f2.time,f2.x+r+1,f2.y),'');
+  assert.equal(f2.state,'pending');
+  assert.notEqual(rhythmTap(st2,f2.time,f2.x+r-1,f2.y),'');
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('traceableCircleAlpha(state.difficulty.traceable,fade)'));
+  assert.ok(html.includes('state.difficulty.traceable?[]'));
+  // approach circles still drawn under TC: no traceable gate on them
+  assert.ok(!html.includes('!state.difficulty.traceable&&t<o.time'));
 });
