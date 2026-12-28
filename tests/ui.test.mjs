@@ -12,7 +12,7 @@ test('osu ui helpers format score, length, stars and results',()=>{
   assert.ok(difficultyStars(builtinMap('Hard'))>difficultyStars(builtinMap('Easy')));
   assert.deepEqual(resultRows({n300:25,n100:2,n50:1,nMiss:3}).map(r=>r.value),
     [25,2,1,3]);
-  assert.deepEqual(RHYTHM_MODS.map(m=>m.id),['EZ','NF','HT','DC','HR','DT','NC','HD','FL','SD','PF','SO','RX','AP','AT','FI','AC','MR','RD','HO','MU']);
+  assert.deepEqual(RHYTHM_MODS.map(m=>m.id),['EZ','NF','HT','DC','HR','DT','NC','HD','FL','SD','PF','SO','RX','AP','AT','FI','AC','MR','RD','HO','MU','BR']);
 });
 
 test('builtin difficulties and song select filtering',()=>{
@@ -102,6 +102,9 @@ test('mods toggle with osu conflicts',()=>{
   // Muted has no conflicts: stacks with speed and HD, toggles off.
   assert.deepEqual([...toggleMod(new Set(['DT','HD']),'MU')],['DT','HD','MU']);
   assert.deepEqual([...toggleMod(new Set(['MU','DT']),'MU')],['DT']);
+  // Barrel Roll has no conflicts here: stacks, toggles off.
+  assert.deepEqual([...toggleMod(new Set(['DT','HD']),'BR')],['DT','HD','BR']);
+  assert.deepEqual([...toggleMod(new Set(['BR','DT']),'BR')],['DT']);
 });
 
 test('index ships song select, four modes, HUD, pause and results',()=>{
@@ -258,7 +261,9 @@ test('letterbox band taps do not fire hits or editor objects',()=>{
   for(const [x,y] of [[0,0],[512,384],[0,384],[512,0],[256,192]])
     assert.ok(insidePlayfield(x,y),x+','+y);
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-  assert.match(html,/mode!=='catch'&&!insidePlayfield\(target\.x,target\.y\)/);
+  // Barrel Roll objects can rotate past the edges, so Standard with
+  // BR taps outside 512x384 still count; every other mode keeps the guard.
+  assert.match(html,/mode!=='catch'&&!\(mode==='standard'&&state\?\.difficulty\.barrelRoll\)&&!insidePlayfield\(target\.x,target\.y\)/);
   assert.match(html,/if\(!insidePlayfield\(x,y\)\)return;/);
 });
 

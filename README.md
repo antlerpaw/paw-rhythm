@@ -15,6 +15,17 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Barrel Roll mod. BR used to be missing, so a Standard
+  playfield could not turn on a wheel the lazer way. BR now sits
+  beside MU in song select at 1.00x score: in Standard the whole
+  playfield, objects, sliders, spinner and follow points, turns one
+  full revolution every 10 seconds around the centre, the cursor
+  stays in screen space, taps and slider tracking inverse-rotate
+  into playfield coordinates so hits land where objects appear,
+  and chart timing and judgements are untouched. PL: BR 1.00x,
+  cale pole gry obraca sie raz na 10s, kursor w miejscu ekranu,
+  trafienia liczone po obrocie odwrotnym. Tests 106/106.
+
 - 2026-12-28: Muted mod. MU used to be missing, so a play could not
   fade the music out the lazer way. MU now sits beside HO in song
   select in all four modes at 1.00x score: music volume fades

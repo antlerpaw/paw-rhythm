@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,accuracyChallenge,ACCURACY_CHALLENGE_MIN,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -855,4 +855,38 @@ test('muted mod: 1.00x, music fades to silent at 100x, break restores',()=>{
   assert.ok(html.includes('mutedMusicFactor(combo)'));
   assert.ok(html.includes('pawAudio.setVolumes(v,settings.volume)'),
     'hitsound volume untouched');
+});
+
+test('barrel roll mod: 1.00x, playfield turns, input inverse-rotates',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const br=applyMods(base,['BR']);
+  assert.equal(br.barrelRoll,true);assert.equal(MODS.BR.name,'Barrel Roll');
+  assert.equal(br.scoreMultiplier,1,'BR is 1.00x');
+  assert.equal(applyMods(base,[]).barrelRoll,false);
+  assert.equal(barrelRollAngle(0),0);
+  assert.ok(Math.abs(barrelRollAngle(BARREL_ROLL_PERIOD_MS/4)-Math.PI/2)<1e-12,
+    'quarter turn at 2.5s');
+  assert.ok(Math.abs(barrelRollAngle(BARREL_ROLL_PERIOD_MS))<1e-12,'wraps');
+  assert.ok(Math.abs(barrelRollAngle(-BARREL_ROLL_PERIOD_MS/4)-Math.PI*1.5)<1e-12,
+    'lead-in time wraps positive');
+  assert.equal(barrelRollAngle(NaN),0);
+  // centre is the axle, a point right of centre goes below it at 90 deg
+  assert.deepEqual(barrelRollPoint({x:256,y:192},1.3),{x:256,y:192});
+  const turned=barrelRollPoint({x:356,y:192},Math.PI/2);
+  assert.ok(Math.abs(turned.x-256)<1e-9&&Math.abs(turned.y-292)<1e-9);
+  // screen to playfield and back is identity, so taps land on objects
+  const p={x:100,y:60},a=barrelRollAngle(3700);
+  const back=barrelRollPoint(barrelRollPoint(p,a),-a);
+  assert.ok(Math.abs(back.x-p.x)<1e-9&&Math.abs(back.y-p.y)<1e-9);
+  const stack=applyMods(base,['BR','DT','HD']);
+  assert.deepEqual(stack.mods,['BR','DT','HD']);
+  assert.ok(Math.abs(stack.scoreMultiplier-1.12*1.06)<1e-9);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('x.rotate(rollAngle)'),'objects draw rotated');
+  assert.ok(html.includes('barrelRollPoint(target,-barrelRollAngle(t))'),
+    'cursor inverse-rotated for tracking');
+  assert.ok(html.includes('barrelRollPoint(target,-barrelRollAngle(now()))'),
+    'tap inverse-rotated');
+  assert.ok(html.includes('drawCursor(x,cursorScreen.x,cursorScreen.y'),
+    'cursor drawn in screen space');
 });
