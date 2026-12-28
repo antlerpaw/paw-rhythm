@@ -15,6 +15,18 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Daycore mod. DC used to be missing, so the pitch
+  shifted Half Time variant could not be picked even though its
+  mirror Nightcore shipped. DC now sits beside HT in song select
+  in all four modes: same 0.75x speed, same effective AR and OD,
+  same 0.30 score multiplier, and pitch lowered with the tempo as
+  the only difference. Imported audio plays with pitch preservation
+  off, the builtin synth melody and bass shift down by the speed
+  factor, and pause resume keeps the shift. DC replaces HT, DT and
+  NC in the mod toggle and never stacks with them in `applyMods`,
+  so speed and score apply once. PL: DC to HT z obnizonym tonem,
+  0.75x i 0.30 jak HT, nie laczy sie z HT, DT ani NC. Tests 96/96.
+
 - 2026-12-28: Fade In mod. FI used to be missing, so the mania
   inverse of Hidden could not be picked even though the silver
   grade rule already knew it. FI now sits beside AT in song select
@@ -454,7 +466,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT HR DT NC HD FL SD PF SO RX AP AT FI, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 

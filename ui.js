@@ -7,7 +7,7 @@
 // beatmaps, music or branding are copied or redistributed.
 export const RHYTHM_MODS=[
   {id:'EZ',label:'Easy'},{id:'NF',label:'No Fail'},
-  {id:'HT',label:'Half Time'},{id:'HR',label:'Hard Rock'},
+  {id:'HT',label:'Half Time'},{id:'DC',label:'Daycore'},{id:'HR',label:'Hard Rock'},
   {id:'DT',label:'Double Time'},{id:'NC',label:'Nightcore'},{id:'HD',label:'Hidden'},{id:'FL',label:'Flashlight'},
   {id:'SD',label:'Sudden Death'},{id:'PF',label:'Perfect'},{id:'SO',label:'Spun Out'},
   {id:'RX',label:'Relax'},{id:'AP',label:'Autopilot'},
@@ -54,9 +54,10 @@ export function toggleMod(mods,mod){
   const next=new Set(mods);
   if(next.has(mod))next.delete(mod);
   else{
-    if(mod==='DT'){next.delete('HT');next.delete('NC')}
-    if(mod==='NC'){next.delete('HT');next.delete('DT')}
-    if(mod==='HT'){next.delete('DT');next.delete('NC')}
+    if(mod==='DT'){next.delete('HT');next.delete('NC');next.delete('DC')}
+    if(mod==='NC'){next.delete('HT');next.delete('DT');next.delete('DC')}
+    if(mod==='HT'){next.delete('DT');next.delete('NC');next.delete('DC')}
+    if(mod==='DC'){next.delete('HT');next.delete('DT');next.delete('NC')}
     if(mod==='SD'){next.delete('NF');next.delete('PF')}
     if(mod==='PF'){next.delete('NF');next.delete('SD')}
     if(mod==='NF'){next.delete('SD');next.delete('PF')}

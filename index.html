@@ -698,7 +698,7 @@ addEventListener('keyup',e=>{
   if(e.code==='ArrowRight'||e.code==='KeyX')custom.keys.delete('right');
   if(e.code==='ShiftLeft'||e.code==='ShiftRight')custom.keys.delete('dash')}
  if(mode==='mania'){const col=maniaInput.release('key:'+e.code);if(col!==null)maniaRelease(col)}});
-function pause(){if(pausedAt){pauseTotal+=performance.now()-pausedAt;pausedAt=0;lastFrame=performance.now();if(settings.musicOn&&audio&&maps[selected]?.source==='imported')audio.play().catch(()=>{});else if(settings.musicOn&&audioStarted)pawAudio.startBuiltin(map.version,state.speed,mods.has('NC'));requestAnimationFrame(loop);$('pauseBtn').textContent='Pause';document.body.classList.remove('paused')}
+function pause(){if(pausedAt){pauseTotal+=performance.now()-pausedAt;pausedAt=0;lastFrame=performance.now();if(settings.musicOn&&audio&&maps[selected]?.source==='imported')audio.play().catch(()=>{});else if(settings.musicOn&&audioStarted)pawAudio.startBuiltin(map.version,state.speed,mods.has('NC')||mods.has('DC'));requestAnimationFrame(loop);$('pauseBtn').textContent='Pause';document.body.classList.remove('paused')}
  else{pausedAt=performance.now();audio?.pause();pawAudio.stopBuiltin();$('pauseBtn').textContent='Resume';document.body.classList.add('paused');draw()}}
 $('pauseBtn').onclick=pause;$('retryBtn').onclick=start;$('quitBtn').onclick=()=>{pawAudio.stopBuiltin();audio?.pause();show('select');if(audioStarted)startPreview()};
 $('againBtn').onclick=start;

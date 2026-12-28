@@ -12,7 +12,7 @@ test('osu ui helpers format score, length, stars and results',()=>{
   assert.ok(difficultyStars(builtinMap('Hard'))>difficultyStars(builtinMap('Easy')));
   assert.deepEqual(resultRows({n300:25,n100:2,n50:1,nMiss:3}).map(r=>r.value),
     [25,2,1,3]);
-  assert.deepEqual(RHYTHM_MODS.map(m=>m.id),['EZ','NF','HT','HR','DT','NC','HD','FL','SD','PF','SO','RX','AP','AT','FI']);
+  assert.deepEqual(RHYTHM_MODS.map(m=>m.id),['EZ','NF','HT','DC','HR','DT','NC','HD','FL','SD','PF','SO','RX','AP','AT','FI']);
 });
 
 test('builtin difficulties and song select filtering',()=>{
@@ -35,6 +35,15 @@ test('mods toggle with osu conflicts',()=>{
   assert.deepEqual([...toggleMod(new Set(['NC']),'DT')],['DT']);
   assert.deepEqual([...toggleMod(new Set(['NC']),'HT')],['HT']);
   assert.deepEqual([...toggleMod(new Set(['NC','HD']),'NC')],['HD']);
+  // Daycore is the pitch shifted HT variant: it replaces HT, DT and
+  // NC, and picking any of them drops it back off.
+  assert.deepEqual([...toggleMod(new Set(['HT']),'DC')],['DC']);
+  assert.deepEqual([...toggleMod(new Set(['DT']),'DC')],['DC']);
+  assert.deepEqual([...toggleMod(new Set(['NC']),'DC')],['DC']);
+  assert.deepEqual([...toggleMod(new Set(['DC']),'HT')],['HT']);
+  assert.deepEqual([...toggleMod(new Set(['DC']),'DT')],['DT']);
+  assert.deepEqual([...toggleMod(new Set(['DC']),'NC')],['NC']);
+  assert.deepEqual([...toggleMod(new Set(['DC','HD']),'DC')],['HD']);
   // Sudden Death and No Fail contradict: picking one drops the other.
   assert.deepEqual([...toggleMod(new Set(['NF']),'SD')],['SD']);
   assert.deepEqual([...toggleMod(new Set(['SD']),'NF')],['NF']);

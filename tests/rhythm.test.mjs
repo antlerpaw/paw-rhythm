@@ -150,6 +150,19 @@ test('mods change difficulty, speed and score like osu',()=>{
     assert.ok(Math.abs(both.scoreMultiplier-1.12)<1e-9,stacked.join('+'));
     assert.deepEqual(both.mods,['NC'],stacked.join('+'));
   }
+  // Daycore: HT speed, AR, OD and 0.30 score, pitch shift is the
+  // only difference, and it never stacks with HT, DT or NC.
+  const dc=applyMods(base,['DC']);
+  assert.equal(dc.speed,.75);assert.equal(dc.ar,ht.ar);assert.equal(dc.od,ht.od);
+  assert.ok(Math.abs(dc.scoreMultiplier-.3)<1e-9);
+  assert.equal(dc.daycore,true);assert.equal(dc.pitchShift,true);
+  assert.equal(MODS.DC.name,'Daycore');
+  for(const stacked of [['HT','DC'],['DT','DC'],['NC','DC'],['DC','HT']]){
+    const both=applyMods(base,stacked);
+    assert.equal(both.speed,.75,stacked.join('+'));
+    assert.ok(Math.abs(both.scoreMultiplier-.3)<1e-9,stacked.join('+'));
+    assert.deepEqual(both.mods,['DC'],stacked.join('+'));
+  }
   const st=createRhythmState(builtinMap(),{mods:['HR']});
   assert.equal(st.objects[0].y,384-110,'HR flips the playfield');
   const ezState=createRhythmState(builtinMap(),{mods:['EZ']});

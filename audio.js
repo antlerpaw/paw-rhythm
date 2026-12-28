@@ -111,7 +111,7 @@ export class PawAudio{
     const melody=builtinMelody(version);
     const song=MUSIC_PASS_SONGS.find(x=>x.version===version);
     const stepMs=(song?song.step:60000/BUILTIN_BPM/2)/speed;
-    // Nightcore raises pitch with tempo; DT and HT keep pitch.
+    // Nightcore raises pitch with tempo, Daycore lowers it; DT and HT keep pitch.
     const pitch=pitchShift?speed:1;
     const playStep=()=>{
       const freq=melody[this.step%melody.length]*pitch;
