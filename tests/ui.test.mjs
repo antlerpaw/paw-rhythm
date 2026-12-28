@@ -12,7 +12,7 @@ test('osu ui helpers format score, length, stars and results',()=>{
   assert.ok(difficultyStars(builtinMap('Hard'))>difficultyStars(builtinMap('Easy')));
   assert.deepEqual(resultRows({n300:25,n100:2,n50:1,nMiss:3}).map(r=>r.value),
     [25,2,1,3]);
-  assert.deepEqual(RHYTHM_MODS.map(m=>m.id),['EZ','NF','HT','DC','HR','DT','NC','HD','FL','SD','PF','SO','RX','AP','AT','FI','AC','MR','RD','HO','MU','BR','ST','SW','SV','FR','BU','GR','DF','TC','WG','DP','RP','MG','CN','SY','BL','SI','AL','SG','IN','NR','CO','NS','4K','5K','6K','7K','AD','WU','WD','AS','BM','DA','TD','RF','CL']);
+  assert.deepEqual(RHYTHM_MODS.map(m=>m.id),['EZ','NF','HT','DC','HR','DT','NC','HD','FL','SD','PF','SO','RX','AP','AT','FI','AC','MR','RD','HO','MU','BR','ST','SW','SV','FR','BU','GR','DF','TC','WG','DP','RP','MG','CN','SY','BL','SI','AL','SG','IN','NR','CO','NS','4K','5K','6K','7K','AD','WU','WD','AS','BM','DA','TD','RF','CL','TP']);
 });
 
 test('builtin difficulties and song select filtering',()=>{
@@ -517,4 +517,14 @@ test('classic toggle excludes strict tracking both ways',()=>{
     ['CL','DT','HD'],'stacks with speed and visual mods');
   assert.equal(hudModsLabel(['CL']),'CL');
   assert.equal(hudModsLabel(['HD','CL']),'HD CL');
+});
+
+test('target practice toggle excludes both ways',()=>{
+  for(const m of['SD','DA','RD','AT','CN']){
+    assert.deepEqual([...toggleMod(new Set([m]),'TP')],['TP']);
+    assert.deepEqual([...toggleMod(new Set(['TP']),m)],[m]);}
+  assert.deepEqual([...toggleMod(new Set(['TP','HD']),'DT')].sort(),
+    ['DT','HD','TP'],'stacks with speed and visual mods');
+  assert.equal(hudModsLabel(['TP']),'TP');
+  assert.equal(hudModsLabel(['HD','TP']),'HD TP');
 });

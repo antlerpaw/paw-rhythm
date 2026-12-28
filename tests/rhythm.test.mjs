@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,withTouchDevice,touchDeviceReadout,TOUCH_DEVICE_EXCLUDES,rottenFruitsReadout,classicReadout,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,withTouchDevice,touchDeviceReadout,TOUCH_DEVICE_EXCLUDES,rottenFruitsReadout,classicReadout,targetPracticeJudge,targetPracticeReadout,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1980,5 +1980,40 @@ test('classic note lock, head combo only, 1.00x, excludes st',()=>{
     'CLASSIC readout in play');
   const ui=fs.readFileSync(new URL('../ui.js',import.meta.url),'utf8');
   assert.ok(ui.includes("{id:'CL',label:'Classic'}"),
+    'hand-pickable in song select');
+});
+
+test('target practice judges aim rings not timing, 1.00x, excludes',()=>{
+  const base={hp:5,cs:4,od:5,ar:5};
+  const tp=applyMods(base,['TP']);
+  assert.equal(tp.targetPractice,true);assert.equal(tp.scoreMultiplier,1);
+  assert.equal(MODS.TP.name,'Target Practice');
+  assert.equal(applyMods(base,[]).targetPractice,false);
+  for(const m of['SD','DA','RD','AT','CN'])
+    assert.deepEqual(applyMods(base,['TP',m]).mods,['TP'],'TP wins over '+m);
+  assert.equal(targetPracticeReadout(),'TARGET PRACTICE');
+  assert.equal(targetPracticeJudge(0,30).label,'300');
+  assert.equal(targetPracticeJudge(10,30).label,'300','inner third edge');
+  assert.equal(targetPracticeJudge(15,30).label,'100');
+  assert.equal(targetPracticeJudge(20,30).label,'100','middle third edge');
+  assert.equal(targetPracticeJudge(29,30).label,'50');
+  assert.equal(targetPracticeJudge(31,30).label,'MISS');
+  // late inside MEH but dead centre: nomod 50, TP 300; on time but
+  // outer ring: nomod 300, TP 50
+  const mk=mods=>{const st=createRhythmState(practiceMap(),{mods});
+    const c=st.objects.find(o=>o.kind==='circle');return{st,c}};
+  {const{st,c}=mk(['NF']);
+   assert.equal(rhythmTap(st,c.time+140,c.x,c.y),'50','nomod timing')}
+  {const{st,c}=mk(['TP','NF']);
+   assert.equal(rhythmTap(st,c.time+140,c.x,c.y),'300','TP centre late')}
+  {const{st,c}=mk(['TP','NF']);const r=circleRadius(st.difficulty.cs);
+   assert.equal(rhythmTap(st,c.time,c.x+r*.9,c.y),'50','TP outer ring')}
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('diff2.targetPractice?targetPracticeReadout()'),
+    'TARGET PRACTICE readout in play');
+  assert.ok(html.includes('state.difficulty.targetPractice'),
+    'target rings drawn on circles');
+  const ui=fs.readFileSync(new URL('../ui.js',import.meta.url),'utf8');
+  assert.ok(ui.includes("{id:'TP',label:'Target Practice'}"),
     'hand-pickable in song select');
 });

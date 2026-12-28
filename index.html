@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,classicReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,classicReadout,targetPracticeReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -657,6 +657,12 @@ function draw(){
     const si=state.difficulty.spinIn?spinInState(t,o.time,pre):null;
     if(si){x.save();x.translate(o.x+wo.x,o.y+wo.y);x.rotate(si.angle);x.translate(-(o.x+wo.x),-(o.y+wo.y))}
     drawHitCircle(x,o.x+wo.x,o.y+wo.y,r*(si?si.scale:gr),col,o.number,traceableCircleAlpha(state.difficulty.traceable,fade*dep.alpha));
+    if(state.difficulty.targetPractice){x.save();x.globalAlpha=fade;
+     x.lineWidth=2;x.strokeStyle='rgba(255,255,255,.9)';
+     for(const f of[1/3,2/3]){x.beginPath();
+      x.arc(o.x+wo.x,o.y+wo.y,r*gr*f,0,7);x.stroke()}
+     x.beginPath();x.arc(o.x+wo.x,o.y+wo.y,3,0,7);
+     x.fillStyle='#ff3355';x.fill();x.restore()}
     if(si)x.restore();
     if(!state.difficulty.spinIn&&!state.difficulty.grow&&!state.difficulty.deflate&&t<o.time&&t>=o.time-pre)drawApproach(x,o.x+wo.x,o.y+wo.y,r,col,state.difficulty.approachDifferent?approachDifferentScale(t,o.time,pre):ap.scale,fade)}}
   if(rollAngle)x.restore();
@@ -739,6 +745,7 @@ function draw(){
   ||(mode==='standard'?state.difficulty:custom.diff).touchDevice
   ||(mode==='catch'&&custom.diff.rottenFruits)
   ||(mode==='standard'?state.difficulty:custom.diff).classic
+  ||(mode==='standard'?state.difficulty:custom.diff).targetPractice
   ||(mode!=='standard'&&custom.diff.hidden)
   ||(mode==='standard'?state.difficulty:custom.diff).fadeIn
   ||(mode==='standard'?state.difficulty:custom.diff).synesthesia
@@ -754,6 +761,7 @@ function draw(){
    :diff2.hidden&&mode!=='standard'?'HIDDEN'
    :diff2.fadeIn?'FADE IN'
    :diff2.classic?classicReadout()
+   :diff2.targetPractice?targetPracticeReadout()
    :diff2.rottenFruits&&mode==='catch'?rottenFruitsReadout()
    :diff2.bloom
    ?bloomReadout(mode==='standard'?state.combo:custom.combo)

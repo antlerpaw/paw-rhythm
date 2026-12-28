@@ -214,6 +214,7 @@ export const MODS={
   TD:{name:'Touch Device',score:1},
   RF:{name:'Rotten Fruits',score:.1},
   CL:{name:'Classic',score:1},
+  TP:{name:'Target Practice',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -363,6 +364,11 @@ export function applyMods(difficulty,mods=[],adjust=null){
   // only Strict Tracking incompatible (ST is a lazer-only tracking
   // rule classic play never had). CL wins if passed together anyway.
   if(set.has('CL'))set.delete('ST')
+  // Target Practice judges Standard circles by aim distance, so the
+  // wiki incompatibilities SD, DA and RD apply, and a cursor driven
+  // for you (AT, CN) would centre every target. TP wins anyway.
+  if(set.has('TP')){set.delete('SD');set.delete('DA');set.delete('RD');
+    set.delete('AT');set.delete('CN')}
   const keyMods=['4K','5K','6K','7K'].filter(k=>set.has(k));
   keyMods.slice(0,-1).forEach(k=>set.delete(k));
   let{hp,cs,od,ar}=difficulty;
@@ -403,7 +409,8 @@ export function applyMods(difficulty,mods=[],adjust=null){
     approachDifferent:set.has('AD'),windUp:set.has('WU'),windDown:set.has('WD'),
     adaptiveSpeed:set.has('AS'),bloom:set.has('BM'),
     difficultyAdjust:set.has('DA'),touchDevice:set.has('TD'),
-    rottenFruits:set.has('RF'),classic:set.has('CL')};
+    rottenFruits:set.has('RF'),classic:set.has('CL'),
+    targetPractice:set.has('TP')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -510,6 +517,23 @@ export function rottenFruitsReadout(){
 // Incompatible with ST, see applyMods.
 export function classicReadout(){
   return 'CLASSIC';
+}
+// Target Practice (TP, 1.00x, Standard): hit circles are targets and
+// the judgement reads aim distance from the centre in three rings
+// instead of tap timing: inner third 300, middle third 100, outer
+// third 50. The tap still has to land inside the MEH timing window
+// and inside the circle, so a wild early tap never scores. Sliders
+// and spinners keep nomod judgement; in the other three modes only
+// the 1.00x multiplier and the readout apply. Incompatible with SD,
+// DA, RD, AT and CN, see applyMods.
+export function targetPracticeJudge(dist,radius){
+  if(!(radius>0)||dist>radius)return{label:'MISS',great:0};
+  if(dist<=radius/3)return{label:'300',great:300};
+  if(dist<=radius*2/3)return{label:'100',great:100};
+  return{label:'50',great:50};
+}
+export function targetPracticeReadout(){
+  return 'TARGET PRACTICE';
 }
 // Fade In (every mode, 1.00x): a note is fully invisible for the top
 // 35 percent of its fall toward the judgement line, then fades in
@@ -1468,7 +1492,9 @@ export function rhythmTap(st,time,x,y,auto=false,key=null){
   if(!keyChannelAllowed(st,key))return'';
   if(key){st.lastKeyChannel=key;
     if(d.singleTap&&!st.singleTapChannel)st.singleTapChannel=key}
-  const j=judgeCircle(time-o.time,d.od);
+  const j=d.targetPractice&&o.kind==='circle'
+    ?targetPracticeJudge(Math.hypot(x-centre.x,y-centre.y),judgedR)
+    :judgeCircle(time-o.time,d.od);
   if(o.kind==='circle'){o.state='done';award(st,j.great,time,{object:o});return j.label}
   o.state='sliding';o.headHit=j.great>0;st.held=true;
   const off=objectOffset(time,o,d,{x,y});

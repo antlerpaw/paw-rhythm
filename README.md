@@ -15,6 +15,23 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Target Practice mod. TP used to be missing, so Standard
+  circles always judged tap timing. TP now sits beside CL in song
+  select at 1.00x with a live TARGET PRACTICE readout and white
+  target rings drawn on every circle. Judgement reads aim distance
+  from the centre in three rings instead of timing: inner third
+  300, middle third 100, outer third 50, so a late tap dead centre
+  still earns 300 and an on-time tap on the rim only 50. The tap
+  still has to land inside the MEH timing window and inside the
+  circle. Sliders and spinners keep nomod judgement, and in the
+  other three modes only the 1.00x multiplier and the readout
+  apply. TP excludes SD, DA, RD, AT and CN both ways. Deep links
+  can preselect it, for example ?mods=TP,NF&play=1.
+  PL: TP 1.00x, judgement z dystansu od srodka w 3 ringach
+  (300/100/50), ringi na kolkach, readout TARGET PRACTICE,
+  wyklucza SD DA RD AT CN.
+  Tests 150/150.
+
 - 2026-12-28: Classic mod. CL used to be missing, so there was no
   way to ask for stable behaviour by name. CL now sits beside RF in
   song select at 1.00x with a live CLASSIC readout at the playfield
