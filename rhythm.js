@@ -538,7 +538,7 @@ export function freezeFrameAppearTimes(objects=[],preempt=0){
   });
   return out;
 }
-// Bubbles (BU, 1.00x, Standard only here, unranked in lazer): every
+// Bubbles (BU, 1.00x, every mode, unranked in lazer): every
 // judged object leaves one bubble at its own position, combo colour
 // when hit and black when missed, so a play reads back as a trail of
 // coloured and black bubbles. The bubble rises and wobbles while it
@@ -1156,14 +1156,14 @@ export function hpTickMissLoss(hp){
   return hp<=5?2+1.1*hp:7.5+1.3*(hp-5);
 }
 
-// Synesthesia (SY, 1.00x, Standard only here, unranked in lazer):
+// Synesthesia (SY, 1.00x, every mode, unranked in lazer):
 // objects are coloured by the beat snap they land on, editor style,
 // instead of by combo: 1/1 white, 1/2 red, 1/3 purple, 1/4 blue,
 // 1/6 pink, 1/8 yellow, 1/12 teal, 1/16 grey, anything else dark
 // grey. Phase is measured from the last uninherited timing point;
 // the coarsest snap that fits within 3 ms wins, so a 1/2 note is
-// red, never blue. Timing and judgements are untouched; in the
-// other three modes only the 1.00x multiplier applies.
+// red, never blue. Timing and judgements are untouched; mania, taiko
+// and catch take the same colours in modes.js.
 export const SYNESTHESIA_COLORS={1:'#ffffff',2:'#ff4444',3:'#aa55ff',
   4:'#4488ff',6:'#ff77cc',8:'#ffee44',12:'#33ddcc',16:'#999999'};
 export function synesthesiaColor(time,timing=[]){
