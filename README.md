@@ -15,6 +15,24 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Floating Fruits mod. FF used to be missing, so Catch
+  fruit always fell on the nomod line and judged at the object
+  time. FF now sits beside TP in song select at 1.00x with a live
+  FLOATING FRUITS readout. Fruit, droplets and bananas bob above
+  and below the fall line in a sine phased by x position, so
+  neighbours float out of step, and judgement uses the floated
+  centre reaching the plate instead of the nomod time, shifting
+  the judged moment by at most about 85ms at the default preempt.
+  The bob stays slower than the fall, so every object still
+  judges exactly once. In the other three modes only the 1.00x
+  multiplier and the readout apply. FF has no incompatible mods
+  and stacks with RF, AT and CN. Deep links can preselect it,
+  for example ?mode=catch&mods=FF,NF&play=1.
+  PL: FF 1.00x, owoce plywaja w sinusie od x, judgement z
+  plywajacej pozycji na talerzu (max ok. 85ms), readout FLOATING
+  FRUITS, brak wykluczen.
+  Tests 151/151.
+
 - 2026-12-28: Target Practice mod. TP used to be missing, so Standard
   circles always judged tap timing. TP now sits beside CL in song
   select at 1.00x with a live TARGET PRACTICE readout and white

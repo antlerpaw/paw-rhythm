@@ -215,6 +215,7 @@ export const MODS={
   RF:{name:'Rotten Fruits',score:.1},
   CL:{name:'Classic',score:1},
   TP:{name:'Target Practice',score:1},
+  FF:{name:'Floating Fruits',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -410,7 +411,7 @@ export function applyMods(difficulty,mods=[],adjust=null){
     adaptiveSpeed:set.has('AS'),bloom:set.has('BM'),
     difficultyAdjust:set.has('DA'),touchDevice:set.has('TD'),
     rottenFruits:set.has('RF'),classic:set.has('CL'),
-    targetPractice:set.has('TP')};
+    targetPractice:set.has('TP'),floatingFruits:set.has('FF')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -534,6 +535,32 @@ export function targetPracticeJudge(dist,radius){
 }
 export function targetPracticeReadout(){
   return 'TARGET PRACTICE';
+}
+// Floating Fruits (FF, 1.00x, Catch only, unranked in lazer): the
+// fruit floats on the way down, bobbing above and below its nomod
+// fall line in a sine whose phase comes from its x position, so
+// neighbouring fruit bob out of step. Judgement uses the floated
+// position, not the nomod line: an object is caught or missed when
+// its floated centre reaches the plate, which shifts the judged
+// moment by the bob converted through the fall speed (at most about
+// 85ms at the default preempt). Amplitude stays under the fall
+// speed so the floated centre still moves down monotonically and
+// every object judges exactly once. Bananas and droplets float too.
+// In the other three modes only the 1.00x multiplier and the
+// readout apply. No incompatible mods.
+export const FLOATING_FRUITS_AMPLITUDE=24;
+export function floatingFruitsOffset(tMs,x=0){
+  return FLOATING_FRUITS_AMPLITUDE*Math.sin(tMs/220+x/64);
+}
+// Judged moment shift in ms for a floated object: positive when the
+// bob holds it above the plate past its nomod time, negative when
+// the bob dips it onto the plate early. plateY and preemptMs are
+// the catch fall geometry (340px over the preempt window).
+export function floatingFruitsShiftMs(tMs,x,preempt,plateY=340){
+  return -floatingFruitsOffset(tMs,x)*preempt/plateY;
+}
+export function floatingFruitsReadout(){
+  return 'FLOATING FRUITS';
 }
 // Fade In (every mode, 1.00x): a note is fully invisible for the top
 // 35 percent of its fall toward the judgement line, then fades in

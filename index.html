@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,classicReadout,targetPracticeReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,classicReadout,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -526,7 +526,9 @@ function draw(){
  else if(mode==='catch'){
   const pre=preemptMs(custom.diff.ar),plateY=340,w=catchWidth(custom.diff.cs);
   for(const n of notes){if(n.done||t<n.time-pre||t>n.time+200)continue;
-   const y=plateY-(n.time-t)/pre*plateY;
+   // Floating Fruits: drawn centre bobs around the nomod fall line
+   const y=plateY-(n.time-t)/pre*plateY
+    +(custom.diff.floatingFruits?floatingFruitsOffset(t,n.x):0);
    x.globalAlpha=custom.diff.fadeIn?fadeInWindowAlpha(n.time-t,pre)
    :custom.diff.hidden?hiddenAlpha(n.time-t,pre):1;
    // Rotten Fruits: off-brown tint on fruit and droplets, hyper red stays
@@ -744,6 +746,7 @@ function draw(){
   ||(mode==='standard'?state.difficulty:custom.diff).difficultyAdjust
   ||(mode==='standard'?state.difficulty:custom.diff).touchDevice
   ||(mode==='catch'&&custom.diff.rottenFruits)
+  ||(mode==='standard'?state.difficulty:custom.diff).floatingFruits
   ||(mode==='standard'?state.difficulty:custom.diff).classic
   ||(mode==='standard'?state.difficulty:custom.diff).targetPractice
   ||(mode!=='standard'&&custom.diff.hidden)
@@ -763,6 +766,7 @@ function draw(){
    :diff2.classic?classicReadout()
    :diff2.targetPractice?targetPracticeReadout()
    :diff2.rottenFruits&&mode==='catch'?rottenFruitsReadout()
+   :diff2.floatingFruits?floatingFruitsReadout()
    :diff2.bloom
    ?bloomReadout(mode==='standard'?state.combo:custom.combo)
    :diff2.adaptiveSpeed
@@ -843,7 +847,13 @@ function loop(){
   custom.catcherX=Math.max(0,Math.min(512,custom.catcherX));
   if(custom.hyper>1&&custom.hyperTargetX!==null&&Math.abs(custom.catcherX-custom.hyperTargetX)<4)custom.hyper=1;
   const half=catchWidth(custom.diff.cs)/2;
-  for(const n of notes){if(n.done||t<n.time)continue;n.done=true;
+  const ffPre=preemptMs(custom.diff.ar);
+  for(const n of notes){if(n.done)continue;
+   // Floating Fruits judges the floated centre reaching the plate,
+   // so the judged moment shifts with the bob; nomod judges at time
+   const judgeAt=custom.diff.floatingFruits
+    ?n.time+floatingFruitsShiftMs(t,n.x,ffPre):n.time;
+   if(t<judgeAt&&t<n.time+200)continue;n.done=true;
    const caught=Math.abs(n.x-custom.catcherX)<=half;
    // Rotten Fruits: judged hit is a dodge, catching is the miss
    const rotten=custom.diff.rottenFruits;

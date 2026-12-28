@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,withTouchDevice,touchDeviceReadout,TOUCH_DEVICE_EXCLUDES,rottenFruitsReadout,classicReadout,targetPracticeJudge,targetPracticeReadout,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,withTouchDevice,touchDeviceReadout,TOUCH_DEVICE_EXCLUDES,rottenFruitsReadout,classicReadout,targetPracticeJudge,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,FLOATING_FRUITS_AMPLITUDE,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -2015,5 +2015,47 @@ test('target practice judges aim rings not timing, 1.00x, excludes',()=>{
     'target rings drawn on circles');
   const ui=fs.readFileSync(new URL('../ui.js',import.meta.url),'utf8');
   assert.ok(ui.includes("{id:'TP',label:'Target Practice'}"),
+    'hand-pickable in song select');
+});
+
+test('floating fruits bob shifts catch judgement, 1.00x, no excludes',()=>{
+  const base={hp:5,cs:4,od:5,ar:5};
+  const ff=applyMods(base,['FF']);
+  assert.equal(ff.floatingFruits,true);assert.equal(ff.scoreMultiplier,1);
+  assert.equal(MODS.FF.name,'Floating Fruits');
+  assert.equal(applyMods(base,[]).floatingFruits,false);
+  for(const m of['RF','AT','CN','HD','DT'])
+    assert.ok(applyMods(base,['FF',m]).mods.includes('FF'),'FF stacks '+m);
+  assert.equal(floatingFruitsReadout(),'FLOATING FRUITS');
+  // bob is bounded, crosses zero and alternates sign over a period
+  let max=0,min=0;
+  for(let t=0;t<3000;t+=10){const o=floatingFruitsOffset(t,128);
+    max=Math.max(max,o);min=Math.min(min,o)}
+  assert.ok(max<=FLOATING_FRUITS_AMPLITUDE&&max>20,'bob up '+max);
+  assert.ok(min>=-FLOATING_FRUITS_AMPLITUDE&&min<-20,'bob down '+min);
+  assert.notEqual(Math.sign(floatingFruitsOffset(0,0)),
+    Math.sign(floatingFruitsOffset(400,0)),'sign alternates');
+  // neighbouring x bob out of phase
+  assert.notEqual(floatingFruitsOffset(1000,0).toFixed(3),
+    floatingFruitsOffset(1000,256).toFixed(3));
+  // floated centre still falls monotonically: fall speed beats bob
+  const pre=1200,plate=340;let prev=-1e9;
+  for(let t=0;t<=pre;t+=5){
+    const y=plate-(pre-t)/pre*plate+floatingFruitsOffset(t,200);
+    assert.ok(y>prev,'monotonic at '+t);prev=y}
+  // shift: bob above plate (negative offset) judges late, dip early
+  assert.ok(floatingFruitsShiftMs(1000,0,pre)>0,'held above, late');
+  assert.ok(floatingFruitsShiftMs(0,0,pre)===0,'zero bob, on time');
+  assert.ok(Math.abs(floatingFruitsShiftMs(346,0,pre))
+    <=FLOATING_FRUITS_AMPLITUDE*pre/plate+1,'shift bounded');
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('diff2.floatingFruits?floatingFruitsReadout()'),
+    'FLOATING FRUITS readout in play');
+  assert.ok(html.includes('floatingFruitsShiftMs(t,n.x,ffPre)'),
+    'catch judgement uses floated position');
+  assert.ok(html.includes('floatingFruitsOffset(t,n.x)'),
+    'fruit drawn at floated position');
+  const ui=fs.readFileSync(new URL('../ui.js',import.meta.url),'utf8');
+  assert.ok(ui.includes("{id:'FF',label:'Floating Fruits'}"),
     'hand-pickable in song select');
 });

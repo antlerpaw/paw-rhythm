@@ -45,6 +45,7 @@ export const RHYTHM_MODS=[
   {id:'RF',label:'Rotten Fruits'},
   {id:'CL',label:'Classic'},
   {id:'TP',label:'Target Practice'},
+  {id:'FF',label:'Floating Fruits'},
 ];
 // Active mods as a short HUD label in song-select order, so a play
 // screenshot proves which mods ran (NS, DT HD, ...). Unknown ids and
