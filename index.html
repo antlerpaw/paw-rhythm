@@ -160,14 +160,14 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,accuracyChallenge} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
 import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
 import {searchBeatmapsWithSource,fetchWithTimeout,BROWSE_DOWNLOAD_TIMEOUT_MS,formatPlays,modeLabel} from './browse.js';
 import {MUSIC_PASS_SONGS,passSongMap,unlockedPassSongs,readPawverseSave,grantMusicXp,musicCosmetics,passComboColors,equippedEmote} from './pass-songs.js';
-import {GAME_MODES,catchObjects,catchWidth,catchJudge,catchAccuracy,catchGrade,CATCH_WALK_SPEED,CATCH_DASH_SPEED,maniaNotes,maniaKeys,maniaAccuracy,maniaGrade,maniaWindows,maniaNotePress,maniaNoteRelease,maniaNoteUpdate,createManiaInputTracker,taikoNotes,taikoNoteScore,taikoAccuracy,taikoGrade,taikoSpecialHit,taikoNoteHit,taikoNoteUpdate} from './modes.js';
+import {GAME_MODES,catchObjects,catchWidth,catchJudge,catchAccuracy,catchGrade,CATCH_WALK_SPEED,CATCH_DASH_SPEED,maniaNotes,maniaKeys,maniaAccuracy,maniaGrade,maniaWindows,maniaNotePress,maniaNoteRelease,maniaNoteUpdate,createManiaInputTracker,taikoNotes,taikoNoteScore,taikoAccuracy,taikoGrade,taikoSpecialHit,taikoNoteHit,taikoNoteUpdate,accuracyProgress} from './modes.js';
 const $=id=>document.getElementById(id);
 let settings=normalizePortSettings(JSON.parse(localStorage.getItem(PORT_SETTINGS_KEY)||'{}'));
 settings.maniaKeys=settings.maniaKeys||0;settings.maniaSpeed=settings.maniaSpeed||20;
@@ -307,6 +307,11 @@ function start(){
  if(mode==='taiko')notes=taikoNotes(map);
  if(mode==='catch')notes=catchObjects(map);
  if(mode==='mania')notes=maniaNotes(map,settings.maniaKeys);
+ // Accuracy Challenge denominator: judgeable objects only, taiko
+ // drumrolls and swells and catch bananas never enter accuracy.
+ custom.judgeable=mode==='taiko'?notes.filter(n=>n.kind==='note').length
+  :mode==='catch'?notes.filter(n=>n.kind!=='banana').length
+  :mode==='mania'?notes.length:state.objects.length;
  notes.forEach(n=>{n.done=false;n.headError=null;n.holding=false;n.headMissed=false;n.broke=false});
  cursor={x:256,y:192};target={...cursor};particles=[];trail=[];lastBurstCount=0;lastCombo=0;countdownEnd=performance.now()+900;pauseTotal=0;pausedAt=0;lastFrame=performance.now();
  startAt=performance.now()+state.leadIn/state.speed;
@@ -371,6 +376,11 @@ function customAward(value,comboDelta,countsKey){lastJudgeAt=performance.now();
    ?['n300','n100','n50'].includes(countsKey)
    :mode==='mania'?countsKey==='perfect':countsKey==='n300'))
   custom.hp=0;
+ // Accuracy Challenge: same maximum achievable rule as Standard,
+ // per mode weights, EZ lives absorb below, NF already dropped AC.
+ if(custom.diff.accuracyChallenge&&countsKey){
+  const p=accuracyProgress(mode,custom.counts);
+  if(accuracyChallenge(p.earned,p.judged,custom.judgeable).failed)custom.hp=0}
  if(custom.hp<=0&&!custom.diff.noFail){
   if(custom.lives>0){custom.lives--;custom.hp=80;custom.judge='LIFE'}
   else custom.failed=true}}

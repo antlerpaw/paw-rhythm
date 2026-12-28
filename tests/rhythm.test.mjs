@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,accuracyChallenge,ACCURACY_CHALLENGE_MIN,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -742,4 +742,50 @@ test('fade in: 1.00x mania mod, notes invisible up top, opaque at line',()=>{
   assert.ok(html.includes('x.globalAlpha=fadeInAlpha(y,lineY)'));
   assert.ok(html.includes('x.globalAlpha=fadeInAlpha(sy+4,lineY)'));
   assert.ok(html.includes("m!=='FI'||mode==='mania'"));
+});
+
+test('accuracy challenge: 1.00x, fails only when 90 percent unreachable',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const ac=applyMods(base,['AC']);
+  assert.equal(ac.accuracyChallenge,true);
+  assert.equal(MODS.AC.name,'Accuracy Challenge');
+  assert.equal(ac.scoreMultiplier,1,'AC is 1.00x');
+  assert.equal(applyMods(base,['AC','DT']).scoreMultiplier,1.12);
+  assert.equal(applyMods(base,[]).accuracyChallenge,false);
+  // fail mods never stack: NF wins over AC (practice stays safe),
+  // AC wins over SD and PF
+  assert.deepEqual(applyMods(base,['NF','AC']).mods,['NF']);
+  assert.deepEqual(applyMods(base,['AC','SD','PF']).mods,['AC']);
+  assert.equal(ACCURACY_CHALLENGE_MIN,90);
+  // maximum achievable: one early 100 on a 30 object map is alive,
+  // exactly 90 reachable is alive, under 90 reachable fails
+  assert.equal(accuracyChallenge(1/3,1,30).failed,false);
+  assert.equal(accuracyChallenge(8,9,10).failed,false,'exactly 90 reachable');
+  assert.equal(accuracyChallenge(7,9,10).failed,true,'80 max reachable');
+  assert.equal(accuracyChallenge(0,0,10).failed,false,'nothing judged yet');
+  assert.equal(accuracyChallenge(0,1,0).failed,false,'empty map never fails');
+  // Standard play: first miss on Normal (26 objects) stays alive,
+  // third miss makes 90 unreachable and fails the play at once
+  const st=createRhythmState(builtinMap('Normal'),{mods:['AC']});
+  assert.equal(st.objects.length,26);
+  for(let i=0;i<3;i++){
+    const o=st.objects[i];
+    rhythmUpdate(st,o.time+hitWindows(st.difficulty.od).meh+1);
+    if(i<2)assert.equal(st.failed,false,'miss '+(i+1)+' still reachable');
+  }
+  assert.equal(st.counts.nMiss,3);assert.equal(st.failed,true);
+  // EZ extra life absorbs the AC failure once, then it bites again
+  const ez=createRhythmState(builtinMap('Normal'),{mods:['AC','EZ']});
+  for(let i=0;i<3;i++){
+    const o=ez.objects[i];
+    rhythmUpdate(ez,o.time+hitWindows(ez.difficulty.od).meh+1);
+  }
+  assert.equal(ez.failed,false);assert.equal(ez.lives,1);assert.equal(ez.hp,80);
+  // NF drops AC, so practice style plays never AC-fail
+  const nf=createRhythmState(builtinMap('Normal'),{mods:['AC','NF']});
+  assert.equal(nf.difficulty.accuracyChallenge,false);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('custom.diff.accuracyChallenge'));
+  assert.ok(html.includes('accuracyProgress(mode,custom.counts)'));
+  assert.ok(html.includes('custom.judgeable'));
 });

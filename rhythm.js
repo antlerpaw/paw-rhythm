@@ -153,6 +153,7 @@ export const MODS={
   PF:{name:'Perfect',score:1},SO:{name:'Spun Out',score:.9},
   RX:{name:'Relax',score:0},AP:{name:'Autopilot',score:0},
   AT:{name:'Autoplay',score:0},FI:{name:'Fade In',score:1},
+  AC:{name:'Accuracy Challenge',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -173,7 +174,10 @@ export function applyMods(difficulty,mods=[]){
   // also keeps Practice (forced NF) from failing a new player out.
   // Perfect is the stricter Sudden Death variant (SS or quit), so it
   // replaces SD and NF wins over it the same way.
-  if(set.has('NF')){set.delete('SD');set.delete('PF')}
+  if(set.has('NF')){set.delete('SD');set.delete('PF');set.delete('AC')}
+  // Accuracy Challenge fails the play itself, so it cannot stack
+  // with the other fail mods SD and PF either; AC wins over them.
+  if(set.has('AC')){set.delete('SD');set.delete('PF')}
   if(set.has('PF'))set.delete('SD')
   // Autopilot moves the cursor for you and you click: it cannot stack
   // with Relax (that would be full autoplay) or Spun Out, the wiki
@@ -204,7 +208,8 @@ export function applyMods(difficulty,mods=[]){
     pitchShift:set.has('NC')||set.has('DC'),
     suddenDeath:set.has('SD'),perfect:set.has('PF'),
     flashlight:set.has('FL'),spunOut:set.has('SO'),relax:set.has('RX'),
-    autopilot:set.has('AP'),autoplay:set.has('AT'),fadeIn:set.has('FI')};
+    autopilot:set.has('AP'),autoplay:set.has('AT'),fadeIn:set.has('FI'),
+    accuracyChallenge:set.has('AC')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -223,6 +228,20 @@ export function flashlightRadius(combo=0,inBreak=false){
 export function fadeInAlpha(y,lineY){
   if(!(lineY>0))return 1;
   return clamp((y-lineY*.35)/(lineY*.65),0,1);
+}
+// Accuracy Challenge (1.00x): fail as soon as the target accuracy
+// is unreachable even if every remaining object is judged max, the
+// lazer maximum achievable mode. earned and judged are in object
+// units (a 100 earns 1/3), total is every judgeable object. One
+// early 100 on a long map never instant fails; the play ends only
+// when perfect rest still lands under the target. Exactly at the
+// target is still alive.
+export const ACCURACY_CHALLENGE_MIN=90;
+export function accuracyChallenge(earned,judged,total,
+    min=ACCURACY_CHALLENGE_MIN){
+  if(!(total>0))return{maxAchievable:100,failed:false};
+  const maxAchievable=(earned+Math.max(0,total-judged))/total*100;
+  return{maxAchievable,failed:judged>0&&maxAchievable<min-1e-9};
 }
 // Spun Out: spinners spin themselves at a fixed 287 RPM (the wiki rate,
 // slower than the 477 RPM manual cap), no cursor input read. Full spins
@@ -722,6 +741,14 @@ function award(st,value,time,opts={}){
   // slider final included (a tail miss alone judges under 300 here).
   // EZ extra lives can still revive, same as Sudden Death.
   if(st.difficulty.perfect&&value<300)st.hp=0;
+  // Accuracy Challenge: 90 percent must stay reachable with a
+  // perfect rest of the map, else the bar empties at once. EZ
+  // extra lives absorb it through checkFail, NF already dropped AC.
+  if(st.difficulty.accuracyChallenge){
+    const c=st.counts,earned=(c.n300*300+c.n100*100+c.n50*50)/300;
+    if(accuracyChallenge(earned,c.n300+c.n100+c.n50+c.nMiss,
+      st.objects.length).failed)st.hp=0;
+  }
   st.judge=value?String(value):'MISS';st.judgeAt=time;
   st.bursts.push({label:st.judge,at:time});
   checkFail(st);

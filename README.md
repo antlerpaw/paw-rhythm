@@ -15,6 +15,20 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Accuracy Challenge mod. AC used to be missing, so a
+  play could not be failed for accuracy the lazer way. AC now sits
+  beside FI in song select in all four modes at 1.00x score: the
+  play fails as soon as 90 percent accuracy is unreachable even
+  with every remaining object judged max, so one early 100 never
+  instant fails and exactly 90 reachable stays alive. Taiko OK
+  earns half, catch bananas and taiko drumrolls and swells never
+  enter the count, mania PERFECT and GREAT earn full, EZ extra
+  lives absorb an AC failure, and AC replaces NF, SD and PF in
+  the mod toggle, with NF winning in `applyMods` so practice
+  stays safe. PL: AC fail gdy 90% acc nieosiagalne nawet przy
+  perfect reszcie, 1.00x, wyklucza NF, SD i PF, EZ life absorbuje.
+  Tests 98/98.
+
 - 2026-12-28: Daycore mod. DC used to be missing, so the pitch
   shifted Half Time variant could not be picked even though its
   mirror Nightcore shipped. DC now sits beside HT in song select

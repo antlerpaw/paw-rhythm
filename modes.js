@@ -427,6 +427,22 @@ export function createManiaInputTracker(){
     clear(){bySource.clear();holders.clear()},
   };
 }
+// Accuracy Challenge progress for the custom modes, in object
+// units like rhythm.js accuracyChallenge expects: earned is the
+// accuracy weight collected so far, judged how many judgeable
+// objects are resolved. Taiko OK earns half, catch bananas never
+// enter, mania PERFECT and GREAT both earn full like its accuracy.
+export function accuracyProgress(mode,counts={}){
+  const c=counts;
+  if(mode==='taiko')return{earned:(c.n300||0)+(c.n100||0)*.5,
+    judged:(c.n300||0)+(c.n100||0)+(c.nMiss||0)};
+  if(mode==='catch'){const caught=(c.n300||0)+(c.n100||0)+(c.n50||0);
+    return{earned:caught,judged:caught+(c.nMiss||0)+(c.dropletMiss||0)}}
+  if(mode==='mania')return{
+    earned:(c.perfect||0)+(c.great||0)+(c.good||0)*2/3+(c.ok||0)/3+(c.meh||0)/6,
+    judged:(c.perfect||0)+(c.great||0)+(c.good||0)+(c.ok||0)+(c.meh||0)+(c.miss||0)};
+  return{earned:0,judged:0};
+}
 export const GAME_MODES=[
   {id:'standard',label:'Standard',nativeMode:0},
   {id:'taiko',label:'Taiko',nativeMode:1},

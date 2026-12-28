@@ -12,6 +12,7 @@ export const RHYTHM_MODS=[
   {id:'SD',label:'Sudden Death'},{id:'PF',label:'Perfect'},{id:'SO',label:'Spun Out'},
   {id:'RX',label:'Relax'},{id:'AP',label:'Autopilot'},
   {id:'AT',label:'Autoplay'},{id:'FI',label:'Fade In'},
+  {id:'AC',label:'Accuracy Challenge'},
 ];
 export function formatScore(score){
   return String(Math.max(0,Math.floor(score||0))).padStart(8,'0');
@@ -58,9 +59,10 @@ export function toggleMod(mods,mod){
     if(mod==='NC'){next.delete('HT');next.delete('DT');next.delete('DC')}
     if(mod==='HT'){next.delete('DT');next.delete('NC');next.delete('DC')}
     if(mod==='DC'){next.delete('HT');next.delete('DT');next.delete('NC')}
-    if(mod==='SD'){next.delete('NF');next.delete('PF')}
-    if(mod==='PF'){next.delete('NF');next.delete('SD')}
-    if(mod==='NF'){next.delete('SD');next.delete('PF')}
+    if(mod==='SD'){next.delete('NF');next.delete('PF');next.delete('AC')}
+    if(mod==='PF'){next.delete('NF');next.delete('SD');next.delete('AC')}
+    if(mod==='NF'){next.delete('SD');next.delete('PF');next.delete('AC')}
+    if(mod==='AC'){next.delete('NF');next.delete('SD');next.delete('PF')}
     if(mod==='AP'){next.delete('RX');next.delete('SO');next.delete('AT')}
     if(mod==='RX'){next.delete('AP');next.delete('AT')}
     if(mod==='SO'){next.delete('AP');next.delete('AT')}

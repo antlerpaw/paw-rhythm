@@ -7,7 +7,7 @@ import {catchObjects,catchWidth,catcherScale,catchJudge,catchAccuracy,catchGrade
   hyperDashModifier,maniaWindows,judgeMania,judgeManiaHold,maniaNotes,
   maniaKeyCount,maniaColumn,maniaAccuracy,maniaKeys,GAME_MODES,
   createManiaInputTracker,taikoNotes,taikoNoteScore,taikoSpecialHit,taikoNoteHit,taikoNoteUpdate,
-  maniaNotePress,maniaNoteRelease,maniaNoteUpdate} from '../modes.js';
+  maniaNotePress,maniaNoteRelease,maniaNoteUpdate,accuracyProgress} from '../modes.js';
 
 test('four game modes catalog',()=>{
   assert.deepEqual(GAME_MODES.map(m=>m.id),['standard','taiko','catch','mania']);
@@ -342,4 +342,19 @@ test('per-mode grades and catch accuracy follow the stable rules',()=>{
   assert.equal(maniaGrade({perfect:10,great:0,good:0,ok:0,meh:0,miss:0}),'SS');
   assert.equal(maniaGrade({perfect:0,great:19,good:0,ok:0,meh:0,miss:1}),'A');
   assert.equal(maniaGrade({perfect:0,great:0,good:0,ok:0,meh:0,miss:10}),'D');
+});
+
+test('accuracy challenge progress weights per custom mode',()=>{
+  // taiko OK earns half, drumroll and swell hits never counted here
+  assert.deepEqual(accuracyProgress('taiko',{n300:3,n100:2,nMiss:1}),
+    {earned:4,judged:6});
+  // catch: caught fruit, drops and droplets earn full, banana absent
+  assert.deepEqual(accuracyProgress('catch',
+    {n300:2,n100:1,n50:1,nMiss:1,dropletMiss:1}),{earned:4,judged:6});
+  // mania PERFECT and GREAT full, GOOD 2/3, OK 1/3, MEH 1/6
+  const m=accuracyProgress('mania',
+    {perfect:1,great:1,good:3,ok:3,meh:6,miss:2});
+  assert.equal(m.earned,6);assert.equal(m.judged,16);
+  assert.deepEqual(accuracyProgress('standard',{n300:9}),{earned:0,judged:0});
+  assert.deepEqual(accuracyProgress('taiko',{}),{earned:0,judged:0});
 });
