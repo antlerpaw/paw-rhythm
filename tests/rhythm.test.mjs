@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,BLOOM_MAX_SCALE} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,BLOOM_MAX_SCALE,hiddenAlpha} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -765,8 +765,9 @@ test('fade in: 1.00x mania mod, notes invisible up top, opaque at line',()=>{
   // tail stays faded, and only silvers FI grades in mania
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('custom.diff.fadeIn'));
-  assert.ok(html.includes('x.globalAlpha=fadeInAlpha(y,lineY)'));
-  assert.ok(html.includes('x.globalAlpha=fadeInAlpha(sy+4,lineY)'));
+  assert.ok(html.includes('x.globalAlpha=alphaFn(y,lineY)'));
+  assert.ok(html.includes('fi?fadeInAlpha:'),'FI still drives alphaFn');
+  assert.ok(html.includes('x.globalAlpha=alphaFn(sy+4,lineY)'));
   assert.ok(html.includes("m!=='FI'||mode==='mania'"));
 });
 
@@ -1755,4 +1756,24 @@ test('difficulty adjust overrides ar od cs hp, excludes hr ez',()=>{
   assert.ok(html.includes("r.type='range'"),'sliders in song select');
   const ui=fs.readFileSync(new URL('../ui.js',import.meta.url),'utf8');
   assert.ok(ui.includes("{id:'DA',label:'Difficulty Adjust'}"));
+});
+
+test('hidden fades mania taiko catch objects out before the hit',()=>{
+  assert.equal(hiddenAlpha(1000,1000),1,'opaque when it appears');
+  assert.equal(hiddenAlpha(700,1000),.5,'half faded mid window');
+  assert.equal(hiddenAlpha(400,1000),0,'invisible at 40 percent left');
+  assert.equal(hiddenAlpha(0,1000),0,'invisible at the hit moment');
+  assert.equal(hiddenAlpha(-200,1000),0,'stays invisible past it');
+  assert.equal(hiddenAlpha(500,0),1,'broken window never hides');
+  assert.equal(hiddenAlpha(NaN,1000),1);
+  const base={hp:5,cs:4,od:5,ar:5};
+  assert.equal(applyMods(base,['HD']).hidden,true);
+  assert.equal(applyMods(base,['HD']).scoreMultiplier,1.06);
+  assert.equal(applyMods(base,['HD','FI']).hidden,false,'FI wins');
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('hiddenAlpha(n.time-t,1286)'),'taiko fades');
+  assert.ok(html.includes('hiddenAlpha(n.time-t,pre)'),'catch fades');
+  assert.ok(html.includes('hiddenAlpha((lineY-yy)/lineY*fallMs,fallMs)'),
+    'mania fades');
+  assert.ok(html.includes("'HIDDEN'"),'live readout in play');
 });

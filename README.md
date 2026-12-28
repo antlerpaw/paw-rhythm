@@ -15,6 +15,18 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Hidden in every mode. HD used to fade objects only in
+  Standard; in Mania, Taiko and Catch it changed nothing but the
+  1.06x multiplier. Keys, beats and fruit now fade out on the way
+  in on the same curve as Standard: opaque when they appear,
+  invisible once 40 percent of the approach window is left, shown
+  live as HIDDEN. Hold bodies fade along their length. Timing and
+  judgements are untouched, FI still wins over HD and CO excludes
+  it. Deep links can preselect it, for example
+  ?mode=mania&mods=HD&play=1. PL: HD 1.06x, nuty znikaja przed
+  uderzeniem takze w mania taiko catch, wyklucza FI CO.
+  Tests 140/140.
+
 - 2026-12-28: Difficulty Adjust mod. DA used to be missing, so a
   map always played at its own difficulty values unless HR or EZ
   scaled them. DA now sits beside BM in song select at 1.00x:

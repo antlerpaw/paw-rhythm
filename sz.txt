@@ -58,3 +58,4 @@ c+PR Mod=BL;Score1.12;StandardOnly;ShuttersAboveBelowCursor;LitBandHalf120;90At1
 c+PR Mod=SI;Score1.00;StandardOnly;NoApproach;Circle+SliderHeadSpinIn0.30x-360deg>FullUpright@HitTime;JudgeNomod;ExcludesHD/TC/GR/DF/DP;OtherModes1.00Only
 c+PR Mod=IN;Score1.00;ManiaOnly;Note>HoldGapToNextSameCol-EndHalfBeatBeforeNext;LastCol+1Beat;DenseStaysTap;HoldRetimedGap;Col/Time/CountSame;ExcludesHO;OtherModes1.00Only
 c+PR Mod=CO;Score1.00;ManiaOnly;OpaqueCoverTop40%FallAreaAboveLine;NotesEmergeUnderBottomEdge;LineReceptorsHudSame;JudgeNomod;ExcludesFI/HD/FL;OtherModes1.00Only
+c+PR Mod=HD;Score1.06;AllModes;StandardNoApproach+Fade;Mania/Taiko/CatchFadeOutOpaque@Appear>Invisible@40%WindowLeftThroughHit;HoldFadeAlong;JudgeNomod;ExcludesFI/CO

@@ -427,6 +427,17 @@ export function fadeInAlpha(y,lineY){
   if(!(lineY>0))return 1;
   return clamp((y-lineY*.35)/(lineY*.65),0,1);
 }
+// Hidden outside Standard (HD, 1.06x): mania keys, taiko beats and
+// catch fruit fade out on the way in, the same curve Standard uses:
+// fully opaque when the object appears (timeLeft = window), fading
+// linearly to invisible at 40 percent of the window left, and staying
+// invisible through the hit moment, so the last stretch is read from
+// memory. Timing and judgements are nomod; FI wins over HD, see
+// applyMods, and CO already excludes HD in song select.
+export function hiddenAlpha(timeLeftMs,windowMs){
+  if(!Number.isFinite(timeLeftMs)||!(windowMs>0))return 1;
+  return clamp(1-(windowMs-timeLeftMs)/(windowMs*.6),0,1);
+}
 // Cover (CO, mania only, 1.00x, ranked in lazer): an opaque cover
 // hides the top 40 percent of the fall area above the judgement
 // line, so notes emerge from under its bottom edge instead of being
