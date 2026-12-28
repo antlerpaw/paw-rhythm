@@ -15,6 +15,23 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Strict Tracking mod. ST used to be missing, so a
+  slider dropped mid-body could always be salvaged by re-entering
+  the follow circle before the next tick. ST now sits beside BR in
+  song select at 1.00x score: in Standard, once a slider head is
+  hit, losing tracking at any moment before the tail, by releasing
+  or leaving the follow circle, breaks combo at once and every
+  remaining tick, repeat and the tail miss even if you re-enter
+  held. Perfect tracking plays exactly nomod, a missed head never
+  starts the slider so the usual tail salvage still works, and the
+  head part already earned keeps the final judgement at least 50.
+  ST stacks with speed and visual mods and has no conflicts here;
+  in the other three modes only the 1.00x multiplier applies.
+  PL: ST 1.00x, po trafieniu glowy slidera utrata trackingu lamie
+  combo od razu i reszta tickow, repeatow i tail przepada mimo
+  powrotu, perfekcyjny tracking jak nomod, miss glowy dalej
+  pozwala uratowac tail. Tests 107/107.
+
 - 2026-12-28: Barrel Roll mod. BR used to be missing, so a Standard
   playfield could not turn on a wheel the lazer way. BR now sits
   beside MU in song select at 1.00x score: in Standard the whole
@@ -536,7 +553,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 

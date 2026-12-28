@@ -42,3 +42,4 @@ c+PR Mod=RD;Score1.00;ManiaOnly;SeedColPerm;Chord/HoldWhole;TimeSame;FreshSeed@P
 c+PR Mod=HO;Score0.90;ManiaOnly;Hold/SliderHold>Tap@Head;Col/Time/CountSame;NoTail;Miss@HeadOK;StackMR/RD/FI/DT=1
 c+PR Mod=MU;Score1.00;AllModes;MusicVolFadeCombo>Silent@100x;HitsoundFull;Break>Restore
 c+PR Mod=BR;Score1.00;StandardOnly;PlayfieldWheel1Turn/10s@Centre;CursorScreen;TapInverseRotate;ChartTimeSame
+c+PR Mod=ST;Score1.00;StandardOnly;HeadHit>TrackPrecise;Drop/Release>ComboBreak+RestTick/Repeat/TailMiss;ReEnterSalvage=0;Perfect=Nomod;HeadMiss>TailSalvage;Final>=50

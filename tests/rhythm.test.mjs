@@ -890,3 +890,65 @@ test('barrel roll mod: 1.00x, playfield turns, input inverse-rotates',()=>{
   assert.ok(html.includes('drawCursor(x,cursorScreen.x,cursorScreen.y'),
     'cursor drawn in screen space');
 });
+
+test('strict tracking mod: drop loses the rest, perfect and head miss play nomod',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const stMod=applyMods(base,['ST']);
+  assert.equal(stMod.strictTracking,true);
+  assert.equal(MODS.ST.name,'Strict Tracking');
+  assert.equal(stMod.scoreMultiplier,1,'ST is 1.00x');
+  assert.equal(applyMods(base,[]).strictTracking,false);
+  const stack=applyMods(base,['ST','DT','HD']);
+  assert.deepEqual(stack.mods,['ST','DT','HD']);
+  assert.ok(Math.abs(stack.scoreMultiplier-1.12*1.06)<1e-9);
+  const mk=(mods)=>{const st=createRhythmState(practiceMap(),{mods});
+    const slider=st.objects.find(o=>o.kind==='slider');
+    rhythmUpdate(st,slider.time-200);st.combo=0;st.maxCombo=0;
+    return{st,slider}};
+  const follow=(st,slider,from,to,held=true)=>{
+    for(let t=from;t<=to;t+=25){
+      const ball=sliderBallAt(slider,Math.min(t,slider.endTime));
+      rhythmMove(st,t,ball.x,ball.y,held);rhythmUpdate(st,t)}};
+  // perfect tracking: exactly nomod, every part and combo kept
+  {const{st,slider}=mk(['NF','ST']);
+   rhythmTap(st,slider.time,slider.x,slider.y);
+   follow(st,slider,slider.time,slider.endTime+25);
+   assert.equal(slider.strictBroken,false);
+   assert.equal(slider.partsHit,slider.partsTotal);
+   assert.equal(slider.tailHit,true);
+   assert.equal(st.combo,slider.partsTotal);assert.equal(st.counts.n300,1)}
+  // leave the follow circle once, then re-enter held and follow the
+  // ball to the tail: combo breaks at the drop and no later part,
+  // tick, repeat or tail, can be salvaged. Head part stays, so 50.
+  {const{st,slider}=mk(['NF','ST']);
+   rhythmTap(st,slider.time,slider.x,slider.y);
+   assert.equal(st.combo,1);
+   rhythmMove(st,slider.time+25,0,0,true);
+   assert.equal(slider.strictBroken,true);assert.equal(slider.broken,true);
+   assert.equal(st.combo,0,'combo breaks at the drop, not at a tick');
+   assert.equal(st.judge,'BREAK');
+   follow(st,slider,slider.time+50,slider.endTime+25);
+   assert.equal(slider.state,'done');assert.equal(slider.tailHit,false);
+   assert.equal(slider.partsHit,1,'only the head part survives');
+   assert.equal(st.combo,0);assert.equal(st.counts.n50,1)}
+  // releasing on the ball is losing tracking too
+  {const{st,slider}=mk(['NF','ST']);
+   rhythmTap(st,slider.time,slider.x,slider.y);
+   const ball=sliderBallAt(slider,slider.time+25);
+   rhythmMove(st,slider.time+25,ball.x,ball.y,false);
+   assert.equal(slider.strictBroken,true);assert.equal(st.combo,0)}
+  // same drop without ST salvages the tail and rebuilds combo
+  {const{st,slider}=mk(['NF']);
+   rhythmTap(st,slider.time,slider.x,slider.y);
+   rhythmMove(st,slider.time+25,0,0,true);
+   follow(st,slider,slider.time+50,slider.endTime+25);
+   assert.equal(slider.tailHit,true);assert.ok(st.combo>=1)}
+  // a missed head never starts the slider: ST stays out of the way
+  // and the tail salvage still works
+  {const{st,slider}=mk(['NF','ST']);
+   rhythmUpdate(st,slider.time+1000);
+   assert.equal(slider.headHit,false);assert.equal(slider.strictBroken,false);
+   follow(st,slider,slider.endTime-100,slider.endTime+25);
+   assert.equal(slider.tailHit,true);assert.equal(slider.partsHit,1);
+   assert.equal(st.combo,1)}
+});

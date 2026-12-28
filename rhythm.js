@@ -156,7 +156,7 @@ export const MODS={
   AC:{name:'Accuracy Challenge',score:1},
   MR:{name:'Mirror',score:1},RD:{name:'Random',score:1},
   HO:{name:'Hold Off',score:.9},MU:{name:'Muted',score:1},
-  BR:{name:'Barrel Roll',score:1},
+  BR:{name:'Barrel Roll',score:1},ST:{name:'Strict Tracking',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -214,7 +214,7 @@ export function applyMods(difficulty,mods=[]){
     autopilot:set.has('AP'),autoplay:set.has('AT'),fadeIn:set.has('FI'),
     accuracyChallenge:set.has('AC'),mirror:set.has('MR'),
     random:set.has('RD'),holdOff:set.has('HO'),muted:set.has('MU'),
-    barrelRoll:set.has('BR')};
+    barrelRoll:set.has('BR'),strictTracking:set.has('ST')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -712,7 +712,8 @@ export function createRhythmState(map,options={}){
   const objects=map.objects.map(o=>{
     const c={...o,state:'pending',partsHit:0,tickIdx:0,spins:0,fullSpins:0,
       partialAngle:0,spinRpm:0,lastAngle:null,lastSpinTime:null,
-      following:false,headHit:false,tailHit:false,broken:false,repeatIdx:0};
+      following:false,headHit:false,tailHit:false,broken:false,repeatIdx:0,
+      strictBroken:false};
     if(o.points)c.points=o.points.map(p=>({...p}));
     if(o.ticks)c.ticks=o.ticks.map(t=>({...t}));
     if(o.repeats)c.repeats=[...o.repeats];
@@ -801,6 +802,24 @@ function sliderPartMiss(st,o){
     :clamp(st.hp-hpTickMissLoss(st.difficulty.hp),0,100);
   checkFail(st);
 }
+// Strict Tracking (1.00x, Standard only, unranked in lazer): once a
+// slider head is hit, follow precisely or the rest is lost. Losing
+// tracking at any sampled moment between head time and tail, by
+// releasing or leaving the follow circle, breaks combo at once and
+// every remaining tick, repeat and the tail miss even if the cursor
+// re-enters held, where nomod play would salvage those parts. A
+// missed head never starts the slider, so ST does not apply and the
+// usual salvage still works; perfect tracking plays exactly nomod.
+// The head part already earned stays, so the final judgement is at
+// least 50, never a full MISS from ST alone. In the other three
+// modes there is no slider to track and only the 1.00x applies.
+function strictTrackingCheck(st,o,time,following){
+  if(!st.difficulty.strictTracking||!o.headHit||o.strictBroken)return;
+  if(time<o.time||time>o.endTime||following)return;
+  o.strictBroken=true;o.broken=true;o.following=false;st.combo=0;
+  st.judge='BREAK';st.judgeAt=time;
+  st.bursts.push({label:'BREAK',at:time});
+}
 
 // The earliest object that can still be judged: osu! notelock means you
 // cannot hit a later circle before the earlier one is resolved.
@@ -861,6 +880,8 @@ export function rhythmMove(st,time,x,y,held){
   for(const o of st.objects){
     if(o.state==='sliding'){
       o.following=sliderFollowing(o,time,x,y,held||d.relax||d.autoplay,d.cs);
+      strictTrackingCheck(st,o,time,o.following&&!o.strictBroken);
+      if(o.strictBroken)o.following=false;
     }
     if(o.kind==='spinner'&&o.state==='pending'&&!st.difficulty.spunOut)
       // Relax holds the spinner for you and doubles its SPM; Autoplay
@@ -907,19 +928,26 @@ export function rhythmUpdate(st,time){
       // own time, never from a stale last move: holding still follows,
       // releasing or leaving the follow circle before a part misses it,
       // and re-entering held before the next part salvages that part
-      const tracking=t=>{const c=d.autopilot||d.autoplay
+      const tracking=t=>{if(o.strictBroken)return false;
+        const c=d.autopilot||d.autoplay
           ?autopilotCursor(st,t):st.cursor;
         return sliderFollowing(o,t,c.x,c.y,
           st.held||d.relax||d.autoplay,d.cs)};
       o.following=tracking(Math.min(time,o.endTime));
+      strictTrackingCheck(st,o,Math.min(time,o.endTime),o.following);
+      if(o.strictBroken)o.following=false;
       while(o.tickIdx<(o.ticks||[]).length&&time>=o.ticks[o.tickIdx].time){
-        if(tracking(o.ticks[o.tickIdx].time)){o.partsHit++;addScore(st,10);comboUp(st);
+        const tickHit=tracking(o.ticks[o.tickIdx].time);
+        strictTrackingCheck(st,o,o.ticks[o.tickIdx].time,tickHit);
+        if(tickHit){o.partsHit++;addScore(st,10);comboUp(st);
           st.hp=clamp(st.hp+1.5,0,100)}
         else sliderPartMiss(st,o);
         o.tickIdx++;
       }
       while(o.repeatIdx<(o.repeats||[]).length&&time>=o.repeats[o.repeatIdx]){
-        if(tracking(o.repeats[o.repeatIdx])){o.partsHit++;addScore(st,30);comboUp(st);
+        const repeatHit=tracking(o.repeats[o.repeatIdx]);
+        strictTrackingCheck(st,o,o.repeats[o.repeatIdx],repeatHit);
+        if(repeatHit){o.partsHit++;addScore(st,30);comboUp(st);
           st.hp=clamp(st.hp+2,0,100)}
         else sliderPartMiss(st,o);
         o.repeatIdx++;
@@ -928,7 +956,9 @@ export function rhythmUpdate(st,time){
         // the tail is its own part: held inside the follow circle at the
         // end time pays 30 and one combo, missing it pays nothing and
         // does not break combo, then the whole slider is judged by parts
-        o.tailHit=tracking(o.endTime);o.following=o.tailHit;
+        o.tailHit=tracking(o.endTime);
+        strictTrackingCheck(st,o,o.endTime,o.tailHit);
+        o.following=o.tailHit;
         if(o.tailHit){o.partsHit++;addScore(st,30);comboUp(st);
           st.hp=clamp(st.hp+2,0,100)}
         o.state='done';
