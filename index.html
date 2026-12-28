@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -514,7 +514,15 @@ function draw(){
     x.fillStyle=n.color||(n.kat?'#55bbff':'#ff5544');x.beginPath();x.arc(px,195,r,0,7);x.fill();
     x.strokeStyle='#fff';x.lineWidth=n.large?5:3;x.beginPath();x.arc(px,195,r-2,0,7);x.stroke();
     if(n.color){x.fillStyle=n.kat?'#55bbff':'#ff5544';x.beginPath();x.arc(px,195,9,0,7);x.fill()}}}
-  x.globalAlpha=1}
+  x.globalAlpha=1;
+  // Bloom: a translucent disc over the hit point grows with combo
+  // on the Standard curve, drawn after the beats so a long combo
+  // hides the beat arriving under it. Judgement stays nomod.
+  if(custom.diff.bloom){const bs=bloomScale(custom.combo);
+   x.save();x.globalAlpha=.38;x.fillStyle='#ff66aa';
+   x.beginPath();x.arc(90,195,42*bs,0,7);x.fill();
+   x.globalAlpha=.9;x.strokeStyle='#fff';x.lineWidth=3*bs;
+   x.beginPath();x.arc(90,195,42*bs,0,7);x.stroke();x.restore()}}
  else if(mode==='catch'){
   const pre=preemptMs(custom.diff.ar),plateY=340,w=catchWidth(custom.diff.cs);
   for(const n of notes){if(n.done||t<n.time-pre||t>n.time+200)continue;
@@ -526,9 +534,13 @@ function draw(){
    x.beginPath();x.arc(n.x,y,r,0,7);x.fill();
    if(n.kind==='fruit'){x.fillStyle='#69f0ae';x.fillRect(n.x-3,y-r-8,6,8)}}
   x.globalAlpha=1;
+  // Bloom: the drawn catcher plate and body grow with combo on
+  // the Standard curve and cover fruit near the plate; the judged
+  // catch width w is untouched, only the drawing blooms.
+  const cbs=custom.diff.bloom?bloomScale(custom.combo):1;
   x.fillStyle=custom.hyper>1?'#ff4444':held?'#ffe082':'#fff';
-  x.beginPath();x.ellipse(custom.catcherX,plateY+14,w/2,14,0,0,7);x.fill();
-  x.fillStyle='#ff66aa';x.beginPath();x.arc(custom.catcherX,plateY+34,16,0,7);x.fill()}
+  x.beginPath();x.ellipse(custom.catcherX,plateY+14,w/2*cbs,14*cbs,0,0,7);x.fill();
+  x.fillStyle='#ff66aa';x.beginPath();x.arc(custom.catcherX,plateY+34,16*cbs,0,7);x.fill()}
  else if(mode==='mania'){
   const keys=notes[0]?.keys||4,laneW=Math.min(72,420/keys),left=(512-laneW*keys)/2,lineY=330;
   const fallMs=24000/settings.maniaSpeed;
@@ -558,6 +570,14 @@ function draw(){
   if(custom.diff.cover){const cr=coverRect(left,laneW*keys,lineY);
    x.fillStyle='#0d0a1a';x.fillRect(cr.x,cr.y,cr.width,cr.height);
    x.fillStyle='#ff66aa';x.fillRect(cr.x,cr.y+cr.height-3,cr.width,3)}
+  // Bloom: a translucent disc over each receptor grows with combo
+  // on the Standard curve, drawn after the notes so a long combo
+  // hides notes arriving at the line. Columns judge nomod.
+  if(custom.diff.bloom){const bs=bloomScale(custom.combo);
+   x.save();x.globalAlpha=.38;x.fillStyle='#ff66aa';
+   for(let i=0;i<keys;i++){x.beginPath();
+    x.arc(left+i*laneW+laneW/2,lineY,laneW/2*bs,0,7);x.fill()}
+   x.restore()}
   x.fillStyle='#fff';x.font='bold 14px system-ui';
   maniaKeys(keys).forEach((k,i)=>x.fillText(k.replace('Key',''),left+i*laneW+laneW/2-8,368))}
  else{
@@ -712,7 +732,7 @@ function draw(){
  if((mode==='standard'?state.difficulty:custom.diff).windUp
   ||(mode==='standard'?state.difficulty:custom.diff).windDown
   ||(mode==='standard'?state.difficulty:custom.diff).adaptiveSpeed
-  ||(mode==='standard'&&state.difficulty.bloom)
+  ||(mode==='standard'?state.difficulty:custom.diff).bloom
   ||(mode==='standard'?state.difficulty:custom.diff).difficultyAdjust
   ||(mode!=='standard'&&custom.diff.hidden)
   ||(mode==='standard'?state.difficulty:custom.diff).fadeIn
@@ -728,7 +748,7 @@ function draw(){
    :diff2.hidden&&mode!=='standard'?'HIDDEN'
    :diff2.fadeIn?'FADE IN'
    :diff2.bloom
-   ?'BLOOM '+bloomScale(state.combo).toFixed(2)+'x'
+   ?bloomReadout(mode==='standard'?state.combo:custom.combo)
    :diff2.adaptiveSpeed
    ?'ADAPTIVE '+adaptiveNow().rate.toFixed(2)+'x'
    :diff2.windUp||diff2.windDown

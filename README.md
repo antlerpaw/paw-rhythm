@@ -15,6 +15,20 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Bloom in every mode. BM used to bloom only the
+  Standard cursor; in Mania, Taiko and Catch it changed nothing
+  but the 1.00x multiplier. The focus point now blooms on the
+  same curve everywhere, 1.00x at 0 combo rising linearly to
+  3.00x at 100 combo: a disc over the taiko hit point, the drawn
+  catcher plate and body in Catch, and a disc over each mania
+  receptor, shown live as BLOOM 2.00x. A combo break shrinks it
+  back at once; timing and judgements are untouched, the judged
+  catch width and mania columns stay nomod, and BM still excludes
+  FL. Deep links can preselect it, for example
+  ?mode=mania&mods=BM,NF&play=1. PL: BM 1.00x, punkt skupienia
+  rosnie z combo 1.00x do 3.00x przy 100 takze w mania taiko
+  catch, wyklucza FL. Tests 142/142.
+
 - 2026-12-28: Barrel Roll in every mode. BR used to turn only the
   Standard playfield; in Mania, Taiko and Catch it changed nothing
   but the 1.00x multiplier. The lane, fruit, catcher and columns

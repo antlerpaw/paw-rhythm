@@ -418,17 +418,26 @@ export function blindsHalfHeight(combo=0,inBreak=false){
 export function blindsReadout(combo=0,inBreak=false){
   return 'BLINDS '+blindsHalfHeight(combo,inBreak);
 }
-// Bloom (BM, 1.00x, Standard only): the cursor blooms into a larger
-// cursor as combo grows, 1.00x at 0 combo rising linearly to 3.00x
-// at 100 combo and staying there, so a long combo hides the objects
-// under the cursor itself. A combo break shrinks it back at once;
-// timing, positions and judgements are untouched, only the drawn
-// cursor (ring, trail and core) scales. Incompatible with FL, see
-// applyMods. In the other three modes only the 1.00x applies.
+// Bloom (BM, 1.00x, every mode): the focus point blooms as combo
+// grows, 1.00x at 0 combo rising linearly to 3.00x at 100 combo and
+// staying there, so a long combo hides what is under it. Standard
+// scales the drawn cursor (ring, trail and core); taiko blooms a
+// disc over the hit point, catch scales the drawn catcher plate
+// and body, and mania blooms a disc over each receptor on the
+// judgement line. A combo break shrinks it back at once; timing,
+// positions and judgements are untouched (the catch width and the
+// mania columns judge nomod, only the drawing grows).
+// Incompatible with FL, see applyMods.
 export const BLOOM_MAX_SCALE=3;
 export function bloomScale(combo=0){
   const c=Number.isFinite(combo)?Math.max(0,combo):0;
   return 1+(BLOOM_MAX_SCALE-1)*Math.min(1,c/100);
+}
+// Live readout at the playfield top in every mode, like BLINDS:
+// the name plus the current bloom scale, so the growth and the
+// combo-break shrink are visible as they happen.
+export function bloomReadout(combo=0){
+  return 'BLOOM '+bloomScale(combo).toFixed(2)+'x';
 }
 // Fade In (every mode, 1.00x): a note is fully invisible for the top
 // 35 percent of its fall toward the judgement line, then fades in

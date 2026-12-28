@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,BLOOM_MAX_SCALE,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -517,7 +517,7 @@ test('flashlight: 1.12x, radius shrinks at 100x and 200x, silver',()=>{
     'readout uses the same combo and break state as the overlay');
   assert.ok(html.includes('||flDiff.flashlight'),
     'readout block opens for flashlight in every mode');
-  const order=["'DA AR'","'HIDDEN'","'BLOOM '","'ADAPTIVE '",
+  const order=["'DA AR'","'HIDDEN'",'bloomReadout(',"'ADAPTIVE '",
     "'WIND DOWN '",':flText'].map(s=>html.indexOf(s));
   assert.ok(order.every(i=>i>=0),'all readouts present');
   assert.deepEqual(order,[...order].sort((a,b)=>a-b),
@@ -1761,7 +1761,7 @@ test('adaptive speed rate follows accuracy, clock integrates it',()=>{
   assert.ok(html.includes("'ADAPTIVE '"),'live readout in play');
 });
 
-test('bloom cursor grows with combo to 3x, excludes flashlight',()=>{
+test('bloom grows with combo to 3x in every mode, excludes flashlight',()=>{
   assert.equal(BLOOM_MAX_SCALE,3);
   assert.equal(bloomScale(0),1);assert.equal(bloomScale(50),2);
   assert.equal(bloomScale(100),3);assert.equal(bloomScale(999),3,'capped');
@@ -1772,9 +1772,26 @@ test('bloom cursor grows with combo to 3x, excludes flashlight',()=>{
   assert.deepEqual(bm.mods,['BM','HD'],'BM wins over FL');
   assert.equal(applyMods(base,['BM']).scoreMultiplier,1);
   assert.equal(applyMods(base,[]).bloom,false);
+  // live readout in every mode: name plus current scale
+  assert.equal(bloomReadout(0),'BLOOM 1.00x');
+  assert.equal(bloomReadout(50),'BLOOM 2.00x');
+  assert.equal(bloomReadout(100),'BLOOM 3.00x');
+  assert.equal(bloomReadout(999),'BLOOM 3.00x','capped');
+  assert.equal(bloomReadout(NaN),'BLOOM 1.00x');
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('bloomScale(state.combo)'),'cursor scales in play');
-  assert.ok(html.includes("'BLOOM '"),'live readout in play');
+  assert.ok(html.includes('arc(90,195,42*bs,0,7)'),
+    'taiko hit point blooms after the beats');
+  assert.ok(html.includes('ellipse(custom.catcherX,plateY+14,w/2*cbs,14*cbs,0,0,7)'),
+    'catch drawn catcher blooms, judged width untouched');
+  assert.ok(html.includes('arc(left+i*laneW+laneW/2,lineY,laneW/2*bs,0,7)'),
+    'mania receptors bloom on the judgement line');
+  assert.equal((html.match(/bloomScale\(custom\.combo\)/g)||[]).length,3,
+    'taiko, catch and mania all read the custom combo');
+  assert.ok(html.includes("||(mode==='standard'?state.difficulty:custom.diff).bloom"),
+    'readout block opens for bloom in every mode');
+  assert.ok(html.includes("bloomReadout(mode==='standard'?state.combo:custom.combo)"),
+    'readout uses the playing mode combo');
   const skin=fs.readFileSync(new URL('../skin.js',import.meta.url),'utf8');
   assert.ok(skin.includes('pressed=false,scale=1'),'drawCursor takes scale');
 });
