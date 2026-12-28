@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1162,4 +1162,60 @@ test('traceable: circles invisible, approach only, judged radius nomod, excludes
   assert.ok(html.includes('state.difficulty.traceable?[]'));
   // approach circles still drawn under TC: no traceable gate on them
   assert.ok(!html.includes('!state.difficulty.traceable&&t<o.time'));
+});
+
+test('wiggle: objects sway rigidly, drawn position is judged, excludes autoplay, 1.00x',()=>{
+  const base={hp:5,cs:5,od:5,ar:5,sliderMultiplier:1.4,sliderTickRate:1};
+  const wg=applyMods(base,['WG']);
+  assert.equal(wg.wiggle,true);assert.equal(MODS.WG.name,'Wiggle');
+  assert.equal(wg.scoreMultiplier,1,'WG is 1.00x here');
+  assert.equal(applyMods(base,[]).wiggle,false);
+  assert.ok(Math.abs(applyMods(base,['HD','WG']).scoreMultiplier-1.06)<1e-9);
+  const noAt=applyMods(base,['AT','WG']);
+  assert.equal(noAt.wiggle,true);assert.equal(noAt.autoplay,false,'WG wins over AT');
+  assert.equal(noAt.mods.includes('AT'),false);
+  // bounded, periodic, deterministic, actually moves, spinner centred
+  const st=createRhythmState(builtinMap(),{mods:['WG']});
+  const first=st.objects[0];
+  for(let dt=-720;dt<=720;dt+=37){
+    const off=wiggleOffset(first.time+dt,first);
+    assert.ok(Math.hypot(off.x,off.y)<=WIGGLE_AMPLITUDE+1e-9);
+  }
+  const a=wiggleOffset(first.time,first);
+  const b=wiggleOffset(first.time+WIGGLE_PERIOD_MS,first);
+  assert.ok(Math.abs(a.x-b.x)<1e-9&&Math.abs(a.y-b.y)<1e-9,'period repeats');
+  assert.deepEqual(wiggleOffset(first.time,first),a,'same map, same wiggle');
+  const c=wiggleOffset(first.time+180,first);
+  assert.ok(Math.hypot(c.x-a.x,c.y-a.y)>1,'object moves over time');
+  assert.deepEqual(wiggleOffset(5000,{kind:'spinner',time:4000,x:256,y:192}),
+    {x:0,y:0});
+  assert.deepEqual(wigglePos(first.time,first,false),{x:first.x,y:first.y});
+  // judged centre is the drawn wiggle centre, not the charted centre:
+  // tap on the wiggle centre at hit time is a 300, just past its edge
+  // along the offset direction does not judge at all
+  const centre=wigglePos(first.time,first);
+  assert.ok(Math.hypot(centre.x-first.x,centre.y-first.y)>5,'centre moved');
+  assert.equal(rhythmTap(st,first.time,centre.x,centre.y),'300');
+  const st2=createRhythmState(builtinMap(),{mods:['WG']});
+  const f2=st2.objects[0],r=circleRadius(st2.difficulty.cs);
+  const c2=wigglePos(f2.time,f2),off=wiggleOffset(f2.time,f2);
+  const m=Math.hypot(off.x,off.y);
+  assert.equal(rhythmTap(st2,f2.time,c2.x+off.x/m*(r+1),
+    c2.y+off.y/m*(r+1)),'');
+  assert.equal(f2.state,'pending');
+  // autopilot aims at the wiggling centre and follows the wiggling ball
+  const st3=createRhythmState(builtinMap(),{mods:['AP','WG']});
+  const f3=st3.objects[0];
+  assert.deepEqual(autopilotCursor(st3,f3.time),wigglePos(f3.time,f3));
+  const slider=st3.objects.find(o=>o.kind==='slider');
+  slider.state='sliding';
+  const ball=sliderBallAt(slider,slider.time+500);
+  const soff=wiggleOffset(slider.time+500,slider);
+  assert.deepEqual(autopilotCursor(st3,slider.time+500),
+    {x:ball.x+soff.x,y:ball.y+soff.y});
+  // index draws circles, sliders and approach at the wiggle offset
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('wiggleOffset(t,o)'));
+  assert.ok(html.includes('o.x+wo.x,o.y+wo.y'));
+  assert.ok(html.includes('p.x+wo.x'));
 });

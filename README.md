@@ -15,6 +15,21 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Wiggle mod. WG used to be missing, so objects always
+  sat still at their charted position. WG now sits beside TC in
+  song select at 1.00x here: in Standard every circle and slider
+  sways as one rigid body along its own direction, 16 osu!pixels
+  either way on a 360 ms period, seeded from charted time and
+  position so the same map wiggles the same way every play. The
+  drawn position is the judged position for taps and slider
+  tracking, autopilot aims at the wiggling centre, spinners stay
+  centred, and timing, radius and judgements are nomod. WG
+  excludes AT; in the other three modes only the 1.00x multiplier
+  applies. Deep links can preselect it, for example ?mods=WG&play=1.
+  PL: WG standard 1.00x, kola i slidery kolysza sie jako calosc
+  16px w kazda strone co 360 ms, pozycja rysowana to pozycja
+  trafienia, spinner w centrum, wyklucza AT. Tests 117/117.
+
 - 2026-12-28: Traceable mod. TC used to be missing, so hit circles
   always showed. TC now sits beside DF in song select at 1.02x:
   in Standard hit circles and slider heads are invisible, numbers
@@ -657,7 +672,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW SV FR BU GR DF TC, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW SV FR BU GR DF TC WG, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 
