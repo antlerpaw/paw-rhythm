@@ -15,6 +15,22 @@ uploaded.
 
 ## News
 
+- 2026-12-29: Mania key mods completed. Only 4K to 7K could be
+  picked as mods, so 1K, 2K, 3K, 8K and 9K plays were impossible
+  even though the key layouts already existed. The full 1K to 9K
+  set now sits beside NS in song select in key order at 1.00x:
+  the picked count forces that many mania columns for the play,
+  overriding settings, key mods exclude each other in the toggle,
+  and if several reach applyMods anyway the last one wins. The
+  settings selector offers the same 1K to 9K range, 1K is Space
+  alone and 9K is A S D F Space J K L Semicolon, with short SPC
+  and ; lane labels so they fit narrow 9K lanes. In the other
+  three modes only the 1.00x multiplier applies. Deep links can
+  preselect one, for example ?mode=mania&mods=9K,NF&play=1.
+  PL: mody 1K-9K komplet, wymuszaja liczbe kolumn manii na gre,
+  nadpisuja ustawienia, wykluczaja sie, ostatni wygrywa.
+  Tests 157/157.
+
 - 2026-12-29: Constant Speed mod. CS used to be missing and mania
   scroll ignored the map slider velocity entirely. Mania now
   scrolls with SV the way lazer does, a 2.0x section twice as
@@ -1171,8 +1187,10 @@ it locally and adds every difficulty plus its audio to song select.
 - Standard: mouse, touch, Z and X by default, rebindable.
 - Taiko: F don and J kat by default, rebindable, tap halves on touch.
 - Catch: Left and Right arrows or Z and X, Shift dash, drag on touch.
-- Mania: 4K is D F J K, 5K adds Space, 6K is S D F J K L, 7K adds Space,
-  tap columns on touch. Scroll speed and key count in Settings.
+- Mania: 1K is Space, 2K is F J, 3K adds Space, 4K is D F J K, 5K adds
+  Space, 6K is S D F J K L, 7K adds Space, 8K is A S D F J K L
+  Semicolon, 9K adds Space. Tap columns on touch. Scroll speed and
+  key count (1K to 9K) in Settings, or pick a key mod in song select.
 
 ## Develop
 

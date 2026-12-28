@@ -2146,3 +2146,29 @@ test('constant speed pins mania scroll, SV scrolls nomod, 1.00x',()=>{
   assert.ok(ui.includes("{id:'CS',label:'Constant Speed'}"),
     'hand-pickable in song select');
 });
+
+test('mania key mods 1K to 9K force columns at 1.00x, last wins',()=>{
+  const base={hp:5,cs:4,od:5,ar:5};
+  for(const k of['1K','2K','3K','8K','9K']){
+    assert.equal(MODS[k].score,1,k+' score');
+    const d=applyMods(base,[k]);
+    assert.equal(d.maniaKeys,+k[0],k+' columns');
+    assert.equal(d.scoreMultiplier,1,k+' multiplier');
+    assert.deepEqual(d.mods,[k]);
+  }
+  assert.equal(MODS['1K'].name,'1 Key');
+  assert.equal(MODS['9K'].name,'9 Keys');
+  assert.equal(applyMods(base,[]).maniaKeys,0,'no key mod, settings decide');
+  // Several passed anyway: the last one wins, the rest drop out,
+  // in either order, and other mods stay.
+  const a=applyMods(base,['1K','9K']);
+  assert.equal(a.maniaKeys,9);assert.deepEqual(a.mods,['9K']);
+  const b=applyMods(base,['9K','NF','1K']);
+  assert.equal(b.maniaKeys,1);assert.deepEqual(b.mods,['NF','1K']);
+  assert.equal(b.scoreMultiplier,.5,'NF still applies beside 1K');
+  const c=applyMods(base,['2K','3K','8K']);
+  assert.equal(c.maniaKeys,8);assert.deepEqual(c.mods,['8K']);
+  const ui=fs.readFileSync(new URL('../ui.js',import.meta.url),'utf8');
+  for(const k of['1K','2K','3K','8K','9K'])
+    assert.ok(ui.includes("{id:'"+k+"'"),k+' hand-pickable in song select');
+});

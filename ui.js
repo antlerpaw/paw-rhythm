@@ -33,8 +33,11 @@ export const RHYTHM_MODS=[
   {id:'AL',label:'Alternate'},{id:'SG',label:'Single Tap'},
   {id:'IN',label:'Invert'},{id:'NR',label:'No Release'},
   {id:'CO',label:'Cover'},{id:'NS',label:'No Spin'},
-  {id:'4K',label:'4 Keys'},{id:'5K',label:'5 Keys'},
-  {id:'6K',label:'6 Keys'},{id:'7K',label:'7 Keys'},
+  {id:'1K',label:'1 Key'},{id:'2K',label:'2 Keys'},
+  {id:'3K',label:'3 Keys'},{id:'4K',label:'4 Keys'},
+  {id:'5K',label:'5 Keys'},{id:'6K',label:'6 Keys'},
+  {id:'7K',label:'7 Keys'},{id:'8K',label:'8 Keys'},
+  {id:'9K',label:'9 Keys'},
   {id:'AD',label:'Approach Different'},
   {id:'WU',label:'Wind Up'},
   {id:'WD',label:'Wind Down'},
@@ -152,8 +155,9 @@ export function toggleMod(mods,mod){
     if(['DT','NC','HT','DC'].includes(mod)){next.delete('WU');next.delete('WD');next.delete('AS')}
     if(mod==='AS'){next.delete('DT');next.delete('NC');next.delete('HT');next.delete('DC');next.delete('WU');next.delete('WD');next.delete('AT');next.delete('CN')}
     if(['WU','WD','AT','CN'].includes(mod))next.delete('AS');
-    if(['4K','5K','6K','7K'].includes(mod))
-      ['4K','5K','6K','7K'].forEach(k=>{if(k!==mod)next.delete(k)});
+    if(['1K','2K','3K','4K','5K','6K','7K','8K','9K'].includes(mod))
+      ['1K','2K','3K','4K','5K','6K','7K','8K','9K']
+        .forEach(k=>{if(k!==mod)next.delete(k)});
     next.add(mod);
   }
   return next;

@@ -644,3 +644,36 @@ test('simplified rhythm taiko notes resnap and collapse duplicates',()=>{
   assert.deepEqual(sr.map(n=>n.time),[0,150,200,450]);
   assert.equal(sr[1].large,true,'large flag survives collapse');
 });
+
+test('mania 1K and 9K layouts and chart conversion',()=>{
+  assert.deepEqual(maniaKeys(1),['Space']);
+  assert.deepEqual(maniaKeys(2),['KeyF','KeyJ']);
+  assert.deepEqual(maniaKeys(3),['KeyF','Space','KeyJ']);
+  assert.deepEqual(maniaKeys(8),
+    ['KeyA','KeyS','KeyD','KeyF','KeyJ','KeyK','KeyL','Semicolon']);
+  assert.deepEqual(maniaKeys(9),
+    ['KeyA','KeyS','KeyD','KeyF','Space','KeyJ','KeyK','KeyL','Semicolon']);
+  for(let k=1;k<=9;k++){
+    assert.equal(maniaKeys(k).length,k,k+'K layout length');
+    assert.equal(new Set(maniaKeys(k)).size,k,k+'K keys unique');
+  }
+  const map={mode:0,difficulty:{cs:4},timing:[],objects:[
+    {kind:'circle',x:0,time:1000},{kind:'circle',x:256,time:1500},
+    {kind:'circle',x:511,time:2000},
+    {kind:'slider',x:511,time:2500,endTime:3000}]};
+  const one=maniaNotes(map,1);
+  assert.ok(one.every(n=>n.keys===1&&n.column===0),'1K single column');
+  const nine=maniaNotes(map,9);
+  assert.deepEqual(nine.map(n=>n.column),[0,4,8,8]);
+  assert.ok(nine.every(n=>n.keys===9));
+  assert.equal(nine[3].hold,true,'9K slider converts to a hold');
+  assert.equal(maniaColumn(0,9),0);assert.equal(maniaColumn(511,9),8);
+  assert.equal(maniaColumn(511,1),0);
+  // Builtin chart converts cleanly at both extremes.
+  for(const k of[1,9]){
+    const notes=maniaNotes(builtinMap(),k);
+    assert.ok(notes.length>0);
+    assert.ok(notes.every(n=>n.keys===k&&n.column>=0&&n.column<k),
+      k+'K builtin columns in range');
+  }
+});

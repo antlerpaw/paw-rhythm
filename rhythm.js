@@ -203,8 +203,11 @@ export const MODS={
   AL:{name:'Alternate',score:1},SG:{name:'Single Tap',score:1},
   IN:{name:'Invert',score:1},NR:{name:'No Release',score:.9},
   CO:{name:'Cover',score:1},NS:{name:'No Spin',score:.9},
-  '4K':{name:'4 Keys',score:1},'5K':{name:'5 Keys',score:1},
-  '6K':{name:'6 Keys',score:1},'7K':{name:'7 Keys',score:1},
+  '1K':{name:'1 Key',score:1},'2K':{name:'2 Keys',score:1},
+  '3K':{name:'3 Keys',score:1},'4K':{name:'4 Keys',score:1},
+  '5K':{name:'5 Keys',score:1},'6K':{name:'6 Keys',score:1},
+  '7K':{name:'7 Keys',score:1},'8K':{name:'8 Keys',score:1},
+  '9K':{name:'9 Keys',score:1},
   AD:{name:'Approach Different',score:1},
   WU:{name:'Wind Up',score:1},
   WD:{name:'Wind Down',score:1},
@@ -325,9 +328,10 @@ export function applyMods(difficulty,mods=[],adjust=null){
   // No Spin auto-completes spinners with no bonus, so it cannot stack
   // with Spun Out, which auto-spins them for bonus. NS wins anyway.
   if(set.has('NS'))set.delete('SO')
-  // Mania key mods force the column count for this play, overriding
-  // the settings selector; only one count can apply, highest wins
-  // if a caller passes several anyway.
+  // Mania key mods (1K to 9K) force the column count for this play,
+  // overriding the settings selector; only one count can apply, the
+  // last one a caller passes wins if several arrive anyway. In the
+  // other three modes only the 1.00x multiplier applies.
   // Approach Different only changes how the approach circle shrinks,
   // so it cannot stack with the mods that remove or replace that
   // circle: HD, TC, GR, DF and SI. AD wins if passed together.
@@ -378,7 +382,8 @@ export function applyMods(difficulty,mods=[],adjust=null){
   // (AT, CN) or mouse-follow Relax cannot play it; the wiki lists
   // all three incompatible. MF wins if passed together anyway.
   if(set.has('MF')){set.delete('AT');set.delete('CN');set.delete('RX')}
-  const keyMods=['4K','5K','6K','7K'].filter(k=>set.has(k));
+  const keyMods=[...mods].filter(k=>
+    ['1K','2K','3K','4K','5K','6K','7K','8K','9K'].includes(k));
   keyMods.slice(0,-1).forEach(k=>set.delete(k));
   let{hp,cs,od,ar}=difficulty;
   if(set.has('DA')&&adjust){
