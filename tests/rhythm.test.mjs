@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1389,4 +1389,31 @@ test('cinema: autoplay film, HUD hidden, 0.00x, excludes AT RX AP SO WG RP MG',(
   assert.ok(html.includes('id="hud"'));
   assert.ok(html.includes("$('hud').classList.toggle('hidden',!!diff.cinema)"));
   assert.ok(html.includes("band.side==='bottom'&&!(mode==='standard'?state?.difficulty?.cinema:custom?.diff?.cinema)"),'canvas combo band hidden too');
+});
+
+test('synesthesia: objects coloured by beat snap, 1.00x, stacks with all',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const sy=applyMods(base,['SY']);
+  assert.equal(sy.synesthesia,true);assert.equal(MODS.SY.name,'Synesthesia');
+  assert.equal(sy.scoreMultiplier,1);
+  assert.equal(applyMods(base,['HD','DT','SY']).scoreMultiplier,1.12*1.06);
+  assert.equal(applyMods(base,[]).synesthesia,false);
+  const timing=[{time:0,beatLength:500,uninherited:true}];
+  assert.equal(synesthesiaColor(0,timing),SYNESTHESIA_COLORS[1],'1/1 white');
+  assert.equal(synesthesiaColor(500,timing),SYNESTHESIA_COLORS[1]);
+  assert.equal(synesthesiaColor(250,timing),SYNESTHESIA_COLORS[2],'1/2 red, not blue');
+  assert.equal(synesthesiaColor(500/3,timing),SYNESTHESIA_COLORS[3],'1/3 purple');
+  assert.equal(synesthesiaColor(125,timing),SYNESTHESIA_COLORS[4],'1/4 blue');
+  assert.equal(synesthesiaColor(500/6,timing),SYNESTHESIA_COLORS[6],'1/6 pink');
+  assert.equal(synesthesiaColor(62.5,timing),SYNESTHESIA_COLORS[8],'1/8 yellow');
+  assert.equal(synesthesiaColor(500/12,timing),SYNESTHESIA_COLORS[12],'1/12 teal');
+  assert.equal(synesthesiaColor(31.25,timing),SYNESTHESIA_COLORS[16],'1/16 grey');
+  assert.equal(synesthesiaColor(100,timing),'#555555','off-snap dark grey');
+  assert.equal(synesthesiaColor(1000,[{time:1000,beatLength:400,uninherited:true}]),SYNESTHESIA_COLORS[1],'phase from timing point');
+  assert.equal(synesthesiaColor(1200,[{time:1000,beatLength:400,uninherited:true}]),SYNESTHESIA_COLORS[2]);
+  // state recolours every object, overriding skin colours; nomod keeps combo colours
+  const st=createRhythmState(practiceMap(),{mods:['SY'],skinColors:['#123456']});
+  for(const o of st.objects)assert.equal(o.color,synesthesiaColor(o.time,st.map.timing));
+  const plain=createRhythmState(practiceMap(),{});
+  assert.notDeepEqual(plain.objects.map(o=>o.color),st.objects.map(o=>o.color));
 });

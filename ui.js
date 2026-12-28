@@ -27,6 +27,7 @@ export const RHYTHM_MODS=[
   {id:'RP',label:'Repel'},
   {id:'MG',label:'Magnetised'},
   {id:'CN',label:'Cinema'},
+  {id:'SY',label:'Synesthesia'},
 ];
 export function formatScore(score){
   return String(Math.max(0,Math.floor(score||0))).padStart(8,'0');

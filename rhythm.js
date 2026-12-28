@@ -198,7 +198,7 @@ export const MODS={
   TC:{name:'Traceable',score:1.02},WG:{name:'Wiggle',score:1},
   DP:{name:'Depth',score:1},RP:{name:'Repel',score:1},
   MG:{name:'Magnetised',score:1},
-  CN:{name:'Cinema',score:0},
+  CN:{name:'Cinema',score:0},SY:{name:'Synesthesia',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -289,7 +289,7 @@ export function applyMods(difficulty,mods=[]){
     swap:set.has('SW'),scoreV2:set.has('SV'),freezeFrame:set.has('FR'),
     bubbles:set.has('BU'),grow:set.has('GR'),deflate:set.has('DF'),
     traceable:set.has('TC'),wiggle:set.has('WG'),depth:set.has('DP'),
-    repel:set.has('RP'),magnetised:set.has('MG')};
+    repel:set.has('RP'),magnetised:set.has('MG'),synesthesia:set.has('SY')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -987,6 +987,32 @@ export function hpTickMissLoss(hp){
   return hp<=5?2+1.1*hp:7.5+1.3*(hp-5);
 }
 
+// Synesthesia (SY, 1.00x, Standard only here, unranked in lazer):
+// objects are coloured by the beat snap they land on, editor style,
+// instead of by combo: 1/1 white, 1/2 red, 1/3 purple, 1/4 blue,
+// 1/6 pink, 1/8 yellow, 1/12 teal, 1/16 grey, anything else dark
+// grey. Phase is measured from the last uninherited timing point;
+// the coarsest snap that fits within 3 ms wins, so a 1/2 note is
+// red, never blue. Timing and judgements are untouched; in the
+// other three modes only the 1.00x multiplier applies.
+export const SYNESTHESIA_COLORS={1:'#ffffff',2:'#ff4444',3:'#aa55ff',
+  4:'#4488ff',6:'#ff77cc',8:'#ffee44',12:'#33ddcc',16:'#999999'};
+export function synesthesiaColor(time,timing=[]){
+  let tp=null;
+  for(const t of timing||[]){
+    if(t.uninherited&&t.beatLength>0&&t.time<=time)tp=t;
+    else if(t.time>time)break;
+  }
+  if(!tp)tp=(timing||[]).find(t=>t.uninherited&&t.beatLength>0);
+  const beat=tp?tp.beatLength:500,origin=tp?tp.time:0;
+  const phase=((time-origin)%beat+beat)%beat;
+  for(const d of [1,2,3,4,6,8,12,16]){
+    const step=beat/d,k=Math.round(phase/step);
+    if(Math.abs(phase-k*step)<=3||Math.abs(phase-beat)<=3&&d===1)
+      return SYNESTHESIA_COLORS[d];
+  }
+  return '#555555';
+}
 export function createRhythmState(map,options={}){
   const difficulty=applyMods(map.difficulty,options.mods||[]);
   const objects=map.objects.map(o=>{
@@ -1018,6 +1044,8 @@ export function createRhythmState(map,options={}){
   if(options.skinColors&&options.skinColors.length)
     for(const o of objects)
       o.color=options.skinColors[o.comboIndex%options.skinColors.length];
+  if(difficulty.synesthesia)
+    for(const o of objects)o.color=synesthesiaColor(o.time,map.timing);
   // SV denominators: every combo increment the chart can give
   // (slider head, ticks, repeats, tail each count, like combo itself)
   // and every judgeable object for the accuracy portion.

@@ -15,6 +15,22 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Synesthesia mod. SY used to be missing, so objects
+  were always coloured by combo. SY now sits beside CN in song
+  select at 1.00x: in Standard every object is coloured by the
+  beat snap it lands on, editor style, 1/1 white, 1/2 red, 1/3
+  purple, 1/4 blue, 1/6 pink, 1/8 yellow, 1/12 teal, 1/16 grey,
+  off-snap dark grey, phase from the last uninherited timing
+  point and the coarsest snap within 3 ms wins. It overrides
+  skin combo colours, stacks with every other mod, timing and
+  judgements are nomod; in the other three modes only the 1.00x
+  multiplier applies. Deep links can preselect it, for example
+  ?mods=SY&play=1.
+  PL: SY standard 1.00x, obiekty kolorowane wg snapu beatu
+  1/1 bialy 1/2 czerwony 1/3 fiolet 1/4 niebieski 1/6 rozowy
+  1/8 zolty 1/12 turkus 1/16 szary, nadpisuje kolory skina,
+  laczy sie ze wszystkimi modami. Tests 122/122.
+
 - 2026-12-28: Cinema mod. CN used to be missing, so watching a
   map play itself meant AT with the full HUD on top. CN now sits
   beside MG in song select at 0.00x: the game aims, clicks, holds
