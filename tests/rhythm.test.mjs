@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,withTouchDevice,touchDeviceReadout,TOUCH_DEVICE_EXCLUDES,rottenFruitsReadout,classicReadout,targetPracticeJudge,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,FLOATING_FRUITS_AMPLITUDE,movingFastDash,movingFastReadout,simplifiedRhythmTime,simplifiedRhythmReadout,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,withTouchDevice,touchDeviceReadout,TOUCH_DEVICE_EXCLUDES,rottenFruitsReadout,classicReadout,targetPracticeJudge,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,FLOATING_FRUITS_AMPLITUDE,movingFastDash,movingFastReadout,simplifiedRhythmTime,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -2113,5 +2113,36 @@ test('simplified rhythm 1/6 to 1/4, 0.60x, no excludes',()=>{
     'SIMPLIFIED RHYTHM readout in play');
   const ui=fs.readFileSync(new URL('../ui.js',import.meta.url),'utf8');
   assert.ok(ui.includes("{id:'SR',label:'Simplified Rhythm'}"),
+    'hand-pickable in song select');
+});
+
+test('constant speed pins mania scroll, SV scrolls nomod, 1.00x',()=>{
+  const base={hp:5,cs:4,od:5,ar:5};
+  const cs=applyMods(base,['CS']);
+  assert.equal(cs.constantSpeed,true);assert.equal(cs.scoreMultiplier,1);
+  assert.equal(MODS.CS.name,'Constant Speed');
+  assert.equal(applyMods(base,[]).constantSpeed,false);
+  // SV 2.0 from 1000, SV 0.5 from 2000, red line resets at 3000
+  const timing=[{time:0,beatLength:500,uninherited:true},
+    {time:1000,beatLength:-50},{time:2000,beatLength:-200},
+    {time:3000,beatLength:500,uninherited:true}];
+  assert.equal(maniaScrollMs(0,1000,timing),1000,'SV 1 section');
+  assert.equal(maniaScrollMs(1000,2000,timing),2000,'SV 2 scrolls double');
+  assert.equal(maniaScrollMs(2000,3000,timing),500,'SV 0.5 scrolls half');
+  assert.equal(maniaScrollMs(3000,4000,timing),1000,'red line resets SV');
+  assert.equal(maniaScrollMs(500,2500,timing),500+2000+250,'piecewise');
+  assert.equal(maniaScrollMs(2500,500,timing),-2750,'signed backwards');
+  assert.equal(maniaScrollMs(500,2500,timing,true),2000,'CS ignores SV');
+  assert.equal(maniaScrollMs(0,1000,[]),1000,'no timing plain gap');
+  assert.equal(constantSpeedReadout(),'CONSTANT SPEED');
+  for(const m of['AT','CN','HD','FI','CO'])
+    assert.ok(applyMods(base,['CS',m]).mods.includes('CS'),'CS stacks '+m);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('maniaScrollMs(t,n.time,map.timing,custom.diff.constantSpeed)'),
+    'mania notes scroll through CS');
+  assert.ok(html.includes('diff2.constantSpeed?constantSpeedReadout()'),
+    'CONSTANT SPEED readout in play');
+  const ui=fs.readFileSync(new URL('../ui.js',import.meta.url),'utf8');
+  assert.ok(ui.includes("{id:'CS',label:'Constant Speed'}"),
     'hand-pickable in song select');
 });

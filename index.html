@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,classicReadout,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,movingFastDash,movingFastReadout,simplifiedRhythmReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,classicReadout,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,movingFastDash,movingFastReadout,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -551,7 +551,7 @@ function draw(){
   for(let i=0;i<keys;i++){x.fillStyle=custom.keys.has(i)?'#4a3a7a':'#241d3d';x.fillRect(left+i*laneW,0,laneW-2,384)}
   x.fillStyle='#fff';x.fillRect(left,lineY,laneW*keys,3);
   for(const n of notes){if(n.done)continue;
-   const y=lineY-(n.time-t)/fallMs*lineY;if(y<-16||y>420)continue;
+   const y=lineY-maniaScrollMs(t,n.time,map.timing,custom.diff.constantSpeed)/fallMs*lineY;if(y<-16||y>420)continue;
    // Fade In: alpha follows the note down the lane, invisible up top,
    // opaque at the line. A hold body is sliced so its far tail stays
    // faded even when the head is already at the line.
@@ -559,7 +559,7 @@ function draw(){
    const alphaFn=fi?fadeInAlpha:custom.diff.hidden
     ?(yy)=>hiddenAlpha((lineY-yy)/lineY*fallMs,fallMs):null;
    x.fillStyle=n.broke?'#6b6b7a':n.color||'#ff66aa';
-   if(n.hold){const y2=lineY-(n.endTime-t)/fallMs*lineY;
+   if(n.hold){const y2=lineY-maniaScrollMs(t,n.endTime,map.timing,custom.diff.constantSpeed)/fallMs*lineY;
     if(alphaFn){for(let sy=Math.max(y2,0);sy<y;sy+=8){x.save();
       x.globalAlpha=alphaFn(sy+4,lineY);
       x.fillRect(left+n.column*laneW+4,sy,laneW-10,Math.min(8,y-sy));x.restore()}}
@@ -749,6 +749,7 @@ function draw(){
   ||(mode==='standard'?state.difficulty:custom.diff).floatingFruits
   ||(mode==='standard'?state.difficulty:custom.diff).movingFast
   ||(mode==='standard'?state.difficulty:custom.diff).simplifiedRhythm
+  ||(mode==='standard'?state.difficulty:custom.diff).constantSpeed
   ||(mode==='standard'?state.difficulty:custom.diff).classic
   ||(mode==='standard'?state.difficulty:custom.diff).targetPractice
   ||(mode!=='standard'&&custom.diff.hidden)
@@ -770,6 +771,7 @@ function draw(){
    :diff2.rottenFruits&&mode==='catch'?rottenFruitsReadout()
    :diff2.movingFast?movingFastReadout(movingFastDash(held||custom.keys.has('dash'),true))
    :diff2.simplifiedRhythm?simplifiedRhythmReadout()
+   :diff2.constantSpeed?constantSpeedReadout()
    :diff2.floatingFruits?floatingFruitsReadout()
    :diff2.bloom
    ?bloomReadout(mode==='standard'?state.combo:custom.combo)

@@ -218,6 +218,7 @@ export const MODS={
   FF:{name:'Floating Fruits',score:1},
   MF:{name:'Moving Fast',score:1},
   SR:{name:'Simplified Rhythm',score:.6},
+  CS:{name:'Constant Speed',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -419,7 +420,8 @@ export function applyMods(difficulty,mods=[],adjust=null){
     difficultyAdjust:set.has('DA'),touchDevice:set.has('TD'),
     rottenFruits:set.has('RF'),classic:set.has('CL'),
     targetPractice:set.has('TP'),floatingFruits:set.has('FF'),
-    movingFast:set.has('MF'),simplifiedRhythm:set.has('SR')};
+    movingFast:set.has('MF'),simplifiedRhythm:set.has('SR'),
+    constantSpeed:set.has('CS')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -608,6 +610,31 @@ export function simplifiedRhythmTime(time,timing=[]){
 }
 export function simplifiedRhythmReadout(){
   return 'SIMPLIFIED RHYTHM';
+}
+// Constant Speed (CS, 1.00x, mania only): mania scroll normally
+// follows the map slider velocity, so a 2.0x SV section scrolls
+// notes twice as fast and a 0.5x section half as fast, the way
+// lazer scrolls mania. CS pins the scroll to a constant speed by
+// ignoring SV. maniaScrollMs is the signed scroll distance, in
+// milliseconds of fall time, from song time `from` to a note at
+// `to`: piecewise integral of SV over the interval (SV from the
+// inherited timing points, reset to 1 by a red line), or the plain
+// time gap under CS. Judgement times never move, only drawing.
+// No incompatible mods. Other modes: only 1.00x and the readout.
+export function maniaScrollMs(from,to,timing=[],constantSpeed=false){
+  if(constantSpeed||!timing||!timing.length)return to-from;
+  const lo=Math.min(from,to),hi=Math.max(from,to);
+  const cuts=[lo,...timing.map(tp=>tp.time).filter(x=>x>lo&&x<hi),hi]
+    .sort((a,b)=>a-b);
+  let total=0;
+  for(let i=0;i+1<cuts.length;i++){
+    const sv=timingAt({timing},cuts[i]).sv;
+    total+=(cuts[i+1]-cuts[i])*Math.min(10,Math.max(.1,sv));
+  }
+  return to>=from?total:-total;
+}
+export function constantSpeedReadout(){
+  return 'CONSTANT SPEED';
 }
 // Fade In (every mode, 1.00x): a note is fully invisible for the top
 // 35 percent of its fall toward the judgement line, then fades in

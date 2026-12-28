@@ -15,6 +15,20 @@ uploaded.
 
 ## News
 
+- 2026-12-29: Constant Speed mod. CS used to be missing and mania
+  scroll ignored the map slider velocity entirely. Mania now
+  scrolls with SV the way lazer does, a 2.0x section twice as
+  fast and a 0.5x section half as fast, reset by a red timing
+  line, and CS beside SR in song select at 1.00x pins the scroll
+  to a constant speed ignoring SV, with a live CONSTANT SPEED
+  readout. Judgement times never move, only the drawing. In the
+  other three modes only the 1.00x multiplier and the readout
+  apply. CS has no incompatible mods. Deep links can preselect
+  it, for example ?mode=mania&mods=CS,NF&play=1.
+  PL: CS 1.00x, mania scroll z SV, CS ignoruje SV, readout
+  CONSTANT SPEED, brak wykluczen.
+  Tests 155/155.
+
 - 2026-12-29: Simplified Rhythm mod. SR used to be missing, so
   Taiko 1/6 patterns always judged on their tricky snap. SR now
   sits beside MF in song select at 0.60x with a live SIMPLIFIED
