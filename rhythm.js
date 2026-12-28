@@ -194,6 +194,7 @@ export const MODS={
   BR:{name:'Barrel Roll',score:1},ST:{name:'Strict Tracking',score:1},
   SW:{name:'Swap',score:1},SV:{name:'Score V2',score:1},
   FR:{name:'Freeze Frame',score:1},BU:{name:'Bubbles',score:1},
+  GR:{name:'Grow',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -253,7 +254,7 @@ export function applyMods(difficulty,mods=[]){
     random:set.has('RD'),holdOff:set.has('HO'),muted:set.has('MU'),
     barrelRoll:set.has('BR'),strictTracking:set.has('ST'),
     swap:set.has('SW'),scoreV2:set.has('SV'),freezeFrame:set.has('FR'),
-    bubbles:set.has('BU')};
+    bubbles:set.has('BU'),grow:set.has('GR')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -349,6 +350,21 @@ export function bubbleAt(bubble,ageMs){
   return{x:bubble.x+Math.sin(f*Math.PI*3)*10,y:bubble.y-90*f,
     r:10+16*f,alpha:.75*(1-f),color:bubble.color,hit:bubble.hit,
     alive:ageMs<BUBBLE_LIFE_MS};
+}
+// Grow (GR, 1.00x here, Standard only, unranked in lazer): hit
+// objects start at a quarter of their circle size when they appear
+// and grow linearly to full size exactly at their hit time, with no
+// approach circles, so size itself carries the timing. The judged
+// radius is the drawn radius: an early tap on the ring a full-size
+// circle would have covered misses the still-small object, a tap at
+// or after the hit time judges at full radius like nomod. Sliders
+// grow the same way up to their head time, then track nomod. Timing
+// and judgements are untouched; other modes only get 1.00x.
+export const GROW_START_SCALE=.25;
+export function growScale(time,objectTime,preempt){
+  if(!(preempt>0))return 1;
+  const f=clamp(1-(objectTime-time)/preempt,0,1);
+  return GROW_START_SCALE+(1-GROW_START_SCALE)*f;
 }
 // Spun Out: spinners spin themselves at a fixed 287 RPM (the wiki rate,
 // slower than the 477 RPM manual cap), no cursor input read. Full spins
@@ -945,7 +961,8 @@ export function rhythmTap(st,time,x,y,auto=false){
   if(o.kind==='spinner')
     return time>=o.time&&time<=o.endTime?'SPIN':'';
   if(time<o.time-w.meh||time>o.time+w.meh)return'';
-  if(Math.hypot(x-o.x,y-o.y)>r)return'';
+  const judgedR=d.grow?r*growScale(time,o.time,preemptMs(d.ar)):r;
+  if(Math.hypot(x-o.x,y-o.y)>judgedR)return'';
   const j=judgeCircle(time-o.time,d.od);
   if(o.kind==='circle'){o.state='done';award(st,j.great,time,{object:o});return j.label}
   o.state='sliding';o.headHit=j.great>0;st.held=true;

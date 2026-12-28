@@ -19,6 +19,7 @@ export const RHYTHM_MODS=[
   {id:'SV',label:'Score V2'},
   {id:'FR',label:'Freeze Frame'},
   {id:'BU',label:'Bubbles'},
+  {id:'GR',label:'Grow'},
 ];
 export function formatScore(score){
   return String(Math.max(0,Math.floor(score||0))).padStart(8,'0');

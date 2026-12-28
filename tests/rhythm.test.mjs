@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1075,4 +1075,33 @@ test('bubbles: combo colour on hit, black on miss, 1.00x',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('state.difficulty.bubbles'));
   assert.ok(html.includes('bubbleSpawn(b.x,b.y,b.color,b.hit)'));
+});
+
+test('grow: quarter size at appear, full at hit time, judged radius is drawn radius, 1.00x',()=>{
+  const base={hp:5,cs:5,od:5,ar:5,sliderMultiplier:1.4,sliderTickRate:1};
+  const gr=applyMods(base,['GR']);
+  assert.equal(gr.grow,true);assert.equal(MODS.GR.name,'Grow');
+  assert.equal(gr.scoreMultiplier,1,'GR is 1.00x here');
+  assert.equal(applyMods(base,[]).grow,false);
+  // scale: 0.25 at appear, 0.625 halfway, 1 at and after hit time
+  assert.equal(growScale(0,1200,1200),GROW_START_SCALE);
+  assert.equal(growScale(600,1200,1200),.625);
+  assert.equal(growScale(1200,1200,1200),1);
+  assert.equal(growScale(1500,1200,1200),1);
+  assert.equal(growScale(0,1200,0),1);
+  // early edge tap: inside full radius, outside drawn radius, no hit;
+  // same offset at hit time hits, centre tap early still judges
+  const st=createRhythmState(builtinMap(),{mods:['GR']});
+  const first=st.objects[0],r=circleRadius(st.difficulty.cs);
+  const early=first.time-hitWindows(st.difficulty.od).meh+1;
+  assert.equal(rhythmTap(st,early,first.x+r*.95,first.y),'');
+  assert.equal(first.state,'pending');
+  assert.equal(rhythmTap(st,first.time,first.x+r*.95,first.y),'300');
+  const st2=createRhythmState(builtinMap(),{mods:['GR']});
+  const f2=st2.objects[0];
+  assert.notEqual(rhythmTap(st2,f2.time-hitWindows(st2.difficulty.od).meh+1,f2.x,f2.y),'');
+  // index draws scaled objects and no approach circles under GR
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('growScale(t,o.time,pre)'));
+  assert.ok(html.includes('!state.difficulty.grow&&t<o.time'));
 });
