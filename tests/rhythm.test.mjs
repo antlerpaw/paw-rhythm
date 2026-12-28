@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,spinInState,SPIN_IN_START_SCALE} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1439,4 +1439,26 @@ test('blinds: shutters leave a band on the cursor, 1.12x, excludes FL',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes("mode==='standard'&&state.difficulty.blinds"));
   assert.ok(html.includes('blindsHalfHeight(state.combo,inBreakBl)'));
+});
+
+test('spin in: circles spin and scale in, no approach, 1.00x, excludes HD TC GR DF DP',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const si=applyMods(base,['SI']);
+  assert.equal(si.spinIn,true);assert.equal(MODS.SI.name,'Spin In');
+  assert.equal(si.scoreMultiplier,1);
+  assert.equal(applyMods(base,[]).spinIn,false);
+  for(const m of ['HD','TC','GR','DF','DP'])
+    assert.equal(applyMods(base,['SI',m]).mods.includes(m),false,'SI wins over '+m);
+  assert.equal(applyMods(base,['SI','DT','FL']).scoreMultiplier,1.12*1.12);
+  const at=spinInState(0,1000,1000);
+  assert.ok(Math.abs(at.scale-SPIN_IN_START_SCALE)<1e-9);assert.equal(at.angle,-2*Math.PI);
+  const mid=spinInState(500,1000,1000);
+  assert.ok(Math.abs(mid.scale-.65)<1e-9);assert.ok(Math.abs(mid.angle+Math.PI)<1e-9);
+  const hit=spinInState(1000,1000,1000);
+  assert.equal(hit.scale,1);assert.ok(hit.angle===0);
+  assert.deepEqual(spinInState(1500,1000,1000),hit,'after hit stays nomod');
+  assert.equal(spinInState(NaN,1000,1000).scale,1);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('spinInState(t,o.time,pre)'));
+  assert.ok(html.includes('!state.difficulty.spinIn&&!state.difficulty.grow'));
 });

@@ -199,7 +199,7 @@ export const MODS={
   DP:{name:'Depth',score:1},RP:{name:'Repel',score:1},
   MG:{name:'Magnetised',score:1},
   CN:{name:'Cinema',score:0},SY:{name:'Synesthesia',score:1},
-  BL:{name:'Blinds',score:1.12},
+  BL:{name:'Blinds',score:1.12},SI:{name:'Spin In',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -270,6 +270,11 @@ export function applyMods(difficulty,mods=[]){
   // cursor, the same obfuscation family as Flashlight, and the wiki
   // lists the two incompatible. BL wins if a caller passes both.
   if(set.has('BL'))set.delete('FL')
+  // Spin In replaces approach circles with the circle itself spinning
+  // and scaling in, so it cannot stack with the mods that hide or
+  // resize that same circle: HD, TC, GR, DF and DP. SI wins anyway.
+  if(set.has('SI')){set.delete('HD');set.delete('TC');set.delete('GR');
+    set.delete('DF');set.delete('DP')}
   let{hp,cs,od,ar}=difficulty;
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
@@ -295,7 +300,7 @@ export function applyMods(difficulty,mods=[]){
     bubbles:set.has('BU'),grow:set.has('GR'),deflate:set.has('DF'),
     traceable:set.has('TC'),wiggle:set.has('WG'),depth:set.has('DP'),
     repel:set.has('RP'),magnetised:set.has('MG'),synesthesia:set.has('SY'),
-    blinds:set.has('BL')};
+    blinds:set.has('BL'),spinIn:set.has('SI')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -1482,4 +1487,19 @@ export function beatmapsetId(input){
   const s=String(input||'').trim();
   const m=s.match(/beatmapsets\/(\d+)/)||s.match(/^(\d+)$/);
   return m?m[1]:null;
+}
+
+// Spin In (SI, 1.00x, Standard only): no approach circles. Each hit
+// circle and slider head spins in instead: it appears at 0.30x size
+// rotated -360 degrees and eases linearly to full size upright exactly
+// at its hit time, so the spin itself carries the timing read. At or
+// after hit time it is upright full size like nomod. Judged radius,
+// positions and judgements are nomod; excludes HD TC GR DF DP, see
+// applyMods. In the other three modes only the 1.00x multiplier applies.
+export const SPIN_IN_START_SCALE=.3;
+export function spinInState(time,hitTime,preempt){
+  const raw=(hitTime-time)/Math.max(1,preempt);
+  const frac=Number.isFinite(raw)?clamp(raw,0,1):0;
+  return {scale:1-(1-SPIN_IN_START_SCALE)*frac,
+    angle:-2*Math.PI*frac,frac};
 }

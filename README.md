@@ -15,6 +15,19 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Spin In mod. SI used to be missing, so approach circles
+  were the only timing read. SI now sits beside BL in song select at
+  1.00x: in Standard there are no approach circles, each hit circle
+  and slider head appears at 0.30x size rotated -360 degrees and
+  spins and grows linearly to full size upright exactly at its hit
+  time, so the spin itself carries the timing. Judged radius,
+  positions and judgements are nomod; SI excludes HD, TC, GR, DF and
+  DP; in the other three modes only the 1.00x multiplier applies.
+  Deep links can preselect it, for example ?mods=SI&play=1.
+  PL: SI standard 1.00x, bez approach circles, kolka i glowy
+  sliderow wiruja od 0.30x i -360 stopni do pelnego rozmiaru
+  dokladnie na hit time, wyklucza HD TC GR DF DP. Tests 124/124.
+
 - 2026-12-28: Blinds mod. BL used to be missing, so Flashlight was
   the only way to hide most of the playfield. BL now sits beside SY
   in song select at 1.12x: in Standard shutters cover the playfield

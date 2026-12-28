@@ -12,7 +12,7 @@ test('osu ui helpers format score, length, stars and results',()=>{
   assert.ok(difficultyStars(builtinMap('Hard'))>difficultyStars(builtinMap('Easy')));
   assert.deepEqual(resultRows({n300:25,n100:2,n50:1,nMiss:3}).map(r=>r.value),
     [25,2,1,3]);
-  assert.deepEqual(RHYTHM_MODS.map(m=>m.id),['EZ','NF','HT','DC','HR','DT','NC','HD','FL','SD','PF','SO','RX','AP','AT','FI','AC','MR','RD','HO','MU','BR','ST','SW','SV','FR','BU','GR','DF','TC','WG','DP','RP','MG','CN','SY','BL']);
+  assert.deepEqual(RHYTHM_MODS.map(m=>m.id),['EZ','NF','HT','DC','HR','DT','NC','HD','FL','SD','PF','SO','RX','AP','AT','FI','AC','MR','RD','HO','MU','BR','ST','SW','SV','FR','BU','GR','DF','TC','WG','DP','RP','MG','CN','SY','BL','SI']);
 });
 
 test('builtin difficulties and song select filtering',()=>{
@@ -173,6 +173,10 @@ test('mods toggle with osu conflicts',()=>{
   assert.deepEqual([...toggleMod(new Set(['BL','DT']),'FL')],['DT','FL']);
   assert.deepEqual([...toggleMod(new Set(['DT','HD']),'BL')],['DT','HD','BL']);
   assert.deepEqual([...toggleMod(new Set(['BL','DT']),'BL')],['DT']);
+  // Spin In excludes the hide/resize circle mods, and vice versa.
+  assert.deepEqual([...toggleMod(new Set(['HD','GR','DT']),'SI')],['DT','SI']);
+  assert.deepEqual([...toggleMod(new Set(['SI','DT']),'TC')],['DT','TC']);
+  assert.deepEqual([...toggleMod(new Set(['SI','DT']),'SI')],['DT']);
 });
 
 test('index ships song select, four modes, HUD, pause and results',()=>{
