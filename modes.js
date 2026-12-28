@@ -213,13 +213,17 @@ export function catchObjects(map,synesthesia=false){
   }
   return out;
 }
-export function catchJudge(obj,caught){
+// Rotten Fruits (RF): pass rotten=true and judgement inverts for
+// fruit and droplets - dodged scores like a catch, caught misses
+// like a drop. Bananas never invert, they stay bonus only.
+export function catchJudge(obj,caught,rotten=false){
   if(obj.kind==='banana')return{score:caught?1100:0,combo:0,counts:null};
+  const hit=rotten?!caught:caught;
   if(obj.kind==='droplet'&&!obj.large)
-    return{score:caught?10:0,combo:0,counts:caught?'n50':'dropletMiss'};
+    return{score:hit?10:0,combo:0,counts:hit?'n50':'dropletMiss'};
   if(obj.kind==='droplet'&&obj.large)
-    return{score:caught?30:0,combo:caught?1:-1,counts:caught?'n100':'nMiss'};
-  return{score:caught?300:0,combo:caught?1:-1,counts:caught?'n300':'nMiss'};
+    return{score:hit?30:0,combo:hit?1:-1,counts:hit?'n100':'nMiss'};
+  return{score:hit?300:0,combo:hit?1:-1,counts:hit?'n300':'nMiss'};
 }
 // Catch accuracy is a plain catch rate: caught fruit, drops and small
 // droplets over all of them, bananas excluded (they never enter these

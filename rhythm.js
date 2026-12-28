@@ -212,6 +212,7 @@ export const MODS={
   BM:{name:'Bloom',score:1},
   DA:{name:'Difficulty Adjust',score:1},
   TD:{name:'Touch Device',score:1},
+  RF:{name:'Rotten Fruits',score:.1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -352,6 +353,11 @@ export function applyMods(difficulty,mods=[],adjust=null){
   // Only finite adjust values apply, each clamped to 0-10; a missing
   // or broken value keeps the map value, never NaN difficulty.
   if(set.has('DA')){set.delete('HR');set.delete('EZ')}
+  // Rotten Fruits inverts Catch judgement: dodging fruit scores and
+  // catching it misses, so a cursor driven for you cannot play it;
+  // the wiki lists Autoplay and Cinema incompatible. RF wins if a
+  // caller passes them together anyway.
+  if(set.has('RF')){set.delete('AT');set.delete('CN')}
   const keyMods=['4K','5K','6K','7K'].filter(k=>set.has(k));
   keyMods.slice(0,-1).forEach(k=>set.delete(k));
   let{hp,cs,od,ar}=difficulty;
@@ -391,7 +397,8 @@ export function applyMods(difficulty,mods=[],adjust=null){
     maniaKeys:keyMods.length?+keyMods[keyMods.length-1][0]:0,
     approachDifferent:set.has('AD'),windUp:set.has('WU'),windDown:set.has('WD'),
     adaptiveSpeed:set.has('AS'),bloom:set.has('BM'),
-    difficultyAdjust:set.has('DA'),touchDevice:set.has('TD')};
+    difficultyAdjust:set.has('DA'),touchDevice:set.has('TD'),
+    rottenFruits:set.has('RF')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -468,6 +475,19 @@ export function withTouchDevice(mods=[],pointerType){
 // name alone, TD has no value to show, it only marks the play.
 export function touchDeviceReadout(){
   return 'TOUCH DEVICE';
+}
+// Rotten Fruits (RF, 0.10x, Catch only, unranked in lazer): the fruit
+// has gone bad, so judgement inverts - dodging an object scores,
+// combo and accuracy exactly like catching it nomod, and catching it
+// is a miss that breaks combo and drains HP. Fruit and droplets draw
+// in an off-brown tint, hyperfruit still flashes red and a dodged
+// hyperfruit still grants its hyperdash. Bananas stay bonus only,
+// caught for 1100, dodged for nothing, never a miss either way. In
+// the other three modes only the 0.10x multiplier applies. The
+// inversion itself lives in catchJudge in modes.js; incompatible
+// with AT and CN, see applyMods.
+export function rottenFruitsReadout(){
+  return 'ROTTEN FRUITS';
 }
 // Fade In (every mode, 1.00x): a note is fully invisible for the top
 // 35 percent of its fall toward the judgement line, then fades in

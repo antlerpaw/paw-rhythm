@@ -599,3 +599,32 @@ test('synesthesia colours mania taiko catch by beat snap',()=>{
   assert.deepEqual(maniaNotes(map,0,false,null,false,false,false,true)
     .map(n=>[n.time,n.column]),maniaNotes(map).map(n=>[n.time,n.column]));
 });
+
+test('rotten fruits catchJudge inverts fruit and droplets, not bananas',()=>{
+  // dodged scores exactly like a nomod catch
+  assert.deepEqual(catchJudge({kind:'fruit'},false,true),
+    {score:300,combo:1,counts:'n300'});
+  assert.deepEqual(catchJudge({kind:'droplet',large:true},false,true),
+    {score:30,combo:1,counts:'n100'});
+  assert.deepEqual(catchJudge({kind:'droplet',large:false},false,true),
+    {score:10,combo:0,counts:'n50'});
+  // caught misses exactly like a nomod drop, combo break included
+  assert.deepEqual(catchJudge({kind:'fruit'},true,true),
+    {score:0,combo:-1,counts:'nMiss'});
+  assert.deepEqual(catchJudge({kind:'droplet',large:true},true,true),
+    {score:0,combo:-1,counts:'nMiss'});
+  assert.deepEqual(catchJudge({kind:'droplet',large:false},true,true),
+    {score:0,combo:0,counts:'dropletMiss'});
+  // bananas stay bonus only either way, never a miss
+  assert.deepEqual(catchJudge({kind:'banana'},true,true),
+    {score:1100,combo:0,counts:null});
+  assert.deepEqual(catchJudge({kind:'banana'},false,true),
+    {score:0,combo:0,counts:null});
+  // nomod path untouched
+  assert.deepEqual(catchJudge({kind:'fruit'},true),
+    {score:300,combo:1,counts:'n300'});
+  assert.deepEqual(catchJudge({kind:'fruit'},false,false),
+    {score:0,combo:-1,counts:'nMiss'});
+  // a full dodge run reads as a perfect catch accuracy
+  assert.equal(catchAccuracy({n300:3,n100:1,n50:1,nMiss:0,dropletMiss:0}),100);
+});

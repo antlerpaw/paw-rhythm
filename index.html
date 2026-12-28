@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -529,10 +529,12 @@ function draw(){
    const y=plateY-(n.time-t)/pre*plateY;
    x.globalAlpha=custom.diff.fadeIn?fadeInWindowAlpha(n.time-t,pre)
    :custom.diff.hidden?hiddenAlpha(n.time-t,pre):1;
-   x.fillStyle=n.hyper?'#ff2222':n.color||'#ff66aa';
+   // Rotten Fruits: off-brown tint on fruit and droplets, hyper red stays
+   x.fillStyle=n.hyper?'#ff2222':custom.diff.rottenFruits&&n.kind!=='banana'
+    ?(n.kind==='droplet'?'#a0824f':'#8a6d3b'):n.color||'#ff66aa';
    const r=n.kind==='banana'?16:n.kind==='droplet'?(n.large?11:6):18;
    x.beginPath();x.arc(n.x,y,r,0,7);x.fill();
-   if(n.kind==='fruit'){x.fillStyle='#69f0ae';x.fillRect(n.x-3,y-r-8,6,8)}}
+   if(n.kind==='fruit'){x.fillStyle=custom.diff.rottenFruits?'#6b7a3a':'#69f0ae';x.fillRect(n.x-3,y-r-8,6,8)}}
   x.globalAlpha=1;
   // Bloom: the drawn catcher plate and body grow with combo on
   // the Standard curve and cover fruit near the plate; the judged
@@ -735,6 +737,7 @@ function draw(){
   ||(mode==='standard'?state.difficulty:custom.diff).bloom
   ||(mode==='standard'?state.difficulty:custom.diff).difficultyAdjust
   ||(mode==='standard'?state.difficulty:custom.diff).touchDevice
+  ||(mode==='catch'&&custom.diff.rottenFruits)
   ||(mode!=='standard'&&custom.diff.hidden)
   ||(mode==='standard'?state.difficulty:custom.diff).fadeIn
   ||(mode==='standard'?state.difficulty:custom.diff).synesthesia
@@ -749,6 +752,7 @@ function draw(){
    :diff2.touchDevice?touchDeviceReadout()
    :diff2.hidden&&mode!=='standard'?'HIDDEN'
    :diff2.fadeIn?'FADE IN'
+   :diff2.rottenFruits&&mode==='catch'?rottenFruitsReadout()
    :diff2.bloom
    ?bloomReadout(mode==='standard'?state.combo:custom.combo)
    :diff2.adaptiveSpeed
@@ -831,9 +835,12 @@ function loop(){
   const half=catchWidth(custom.diff.cs)/2;
   for(const n of notes){if(n.done||t<n.time)continue;n.done=true;
    const caught=Math.abs(n.x-custom.catcherX)<=half;
-   const j=catchJudge(n,caught);customAward(j.score,j.combo,j.counts);
-   custom.judge=n.kind==='banana'?(caught?'BANANA':''):caught?'GREAT':'MISS';if(caught)hit(n.kind==='banana'?'banana':n.kind==='droplet'?'droplet':'fruit');else if(n.kind==='fruit')hit('miss');
-   if(n.hyper&&caught){custom.hyper=n.hyperModifier;custom.hyperTargetX=n.hyperTargetX}
+   // Rotten Fruits: judged hit is a dodge, catching is the miss
+   const rotten=custom.diff.rottenFruits;
+   const judgedHit=n.kind==='banana'?caught:rotten?!caught:caught;
+   const j=catchJudge(n,caught,rotten);customAward(j.score,j.combo,j.counts);
+   custom.judge=n.kind==='banana'?(caught?'BANANA':''):judgedHit?'GREAT':'MISS';if(judgedHit)hit(n.kind==='banana'?'banana':n.kind==='droplet'?'droplet':'fruit');else if(n.kind==='fruit')hit('miss');
+   if(n.hyper&&judgedHit){custom.hyper=n.hyperModifier;custom.hyperTargetX=n.hyperTargetX}
    else if(n.kind==='fruit'||(n.kind==='droplet'&&n.large))custom.hyper=1}
   if(notes.every(n=>n.done)||custom.failed){draw();return finish()}}
  else if(mode==='mania'){

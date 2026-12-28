@@ -15,6 +15,22 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Rotten Fruits mod. RF used to be missing, so Catch
+  always rewarded catching the fruit. RF now sits beside TD in song
+  select at 0.10x, catch only like lazer: judgement inverts, so
+  dodging fruit and droplets scores, combos and counts accuracy
+  exactly like catching them nomod, while catching one is a miss
+  that breaks combo and drains HP. Fruit and droplets draw in an
+  off-brown tint with a dull stem, hyperfruit still flashes red and
+  a dodged hyperfruit still grants its hyperdash, and bananas stay
+  bonus only, 1100 caught and nothing dodged, never a miss. A live
+  ROTTEN FRUITS readout sits at the playfield top in Catch; in the
+  other three modes only the 0.10x multiplier applies. RF excludes
+  AT and CN both ways. Deep links can preselect it, for example
+  ?mode=catch&mods=RF,NF&play=1. PL: RF 0.10x, catch odwrocony,
+  omijanie owocow punktuje, lapanie to miss, brazowy tint, banany
+  bonus, wyklucza AT CN. Tests 146/146.
+
 - 2026-12-28: Touch Device mod. TD used to be missing, so a play
   made by tapping a phone screen recorded nothing about how it was
   played. TD now sits beside DA in song select at 1.00x, and like
