@@ -203,6 +203,8 @@ export const MODS={
   AL:{name:'Alternate',score:1},SG:{name:'Single Tap',score:1},
   IN:{name:'Invert',score:1},NR:{name:'No Release',score:.9},
   CO:{name:'Cover',score:1},NS:{name:'No Spin',score:.9},
+  '4K':{name:'4 Keys',score:1},'5K':{name:'5 Keys',score:1},
+  '6K':{name:'6 Keys',score:1},'7K':{name:'7 Keys',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -301,6 +303,11 @@ export function applyMods(difficulty,mods=[]){
   // No Spin auto-completes spinners with no bonus, so it cannot stack
   // with Spun Out, which auto-spins them for bonus. NS wins anyway.
   if(set.has('NS'))set.delete('SO')
+  // Mania key mods force the column count for this play, overriding
+  // the settings selector; only one count can apply, highest wins
+  // if a caller passes several anyway.
+  const keyMods=['4K','5K','6K','7K'].filter(k=>set.has(k));
+  keyMods.slice(0,-1).forEach(k=>set.delete(k));
   let{hp,cs,od,ar}=difficulty;
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
@@ -328,7 +335,8 @@ export function applyMods(difficulty,mods=[]){
     repel:set.has('RP'),magnetised:set.has('MG'),synesthesia:set.has('SY'),
     blinds:set.has('BL'),spinIn:set.has('SI'),
     alternate:set.has('AL'),singleTap:set.has('SG'),invert:set.has('IN'),
-    noRelease:set.has('NR'),cover:set.has('CO'),noSpin:set.has('NS')};
+    noRelease:set.has('NR'),cover:set.has('CO'),noSpin:set.has('NS'),
+    maniaKeys:keyMods.length?+keyMods[keyMods.length-1][0]:0};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,

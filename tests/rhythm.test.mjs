@@ -829,7 +829,7 @@ test('mirror mod: 1.00x mania flag, stacks, index wires the flip',()=>{
   assert.equal(stack.scoreMultiplier,1.12);
   assert.equal(stack.mirror,true);assert.equal(stack.fadeIn,true);
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-  assert.ok(html.includes('maniaNotes(map,settings.maniaKeys,diff.mirror,'));
+  assert.ok(html.includes('maniaNotes(map,diff.maniaKeys||settings.maniaKeys,diff.mirror,'));
 });
 
 test('random mod: 1.00x mania flag, stacks, index seeds each play',()=>{
@@ -1591,4 +1591,18 @@ test('cover mod: 1.00x mania cover top 40 percent, excludes FI HD FL',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('coverRect(left,laneW*keys,lineY)'));
   assert.ok(html.includes('custom.diff.cover'));
+});
+
+test('mania key mods force column count at 1.00x, highest wins',()=>{
+  const base={hp:5,cs:4,od:5,ar:5};
+  assert.equal(applyMods(base,[]).maniaKeys,0,'no key mod: settings decide');
+  assert.equal(applyMods(base,['4K']).maniaKeys,4);
+  assert.equal(applyMods(base,['7K']).maniaKeys,7);
+  const both=applyMods(base,['4K','6K','DT']);
+  assert.equal(both.maniaKeys,6,'highest count wins');
+  assert.deepEqual(both.mods,['6K','DT']);
+  assert.equal(applyMods(base,['5K']).scoreMultiplier,1);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('diff.maniaKeys||settings.maniaKeys'),
+    'key mod overrides the settings selector in play');
 });

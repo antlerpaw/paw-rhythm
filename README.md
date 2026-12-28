@@ -15,6 +15,15 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Mania key mods. Column count used to come only
+  from the settings selector, so a play could not carry its key
+  count as a mod. 4K, 5K, 6K and 7K now sit beside NS in song
+  select at 1.00x: the picked count forces that many mania
+  columns for the play, overriding settings, and key mods
+  exclude each other. Deep links can preselect one, for example
+  ?mode=mania&mods=7K&play=1. PL: mody 4K-7K wymuszaja liczbe
+  kolumn manii na gre, nadpisuja ustawienia. Tests 133/133.
+
 - 2026-12-28: HUD mods label. Active mods used to be invisible
   during play, so a screenshot could not prove NS or any other mod
   ran. The HUD mode label now appends the active mod ids in

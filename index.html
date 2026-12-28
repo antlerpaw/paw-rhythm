@@ -306,7 +306,7 @@ function start(){
   catcherX:256,catcherTarget:256,hyper:1,hyperTargetX:null,keys:new Set(),pressedAt:{},taikoSpecialHits:0};maniaInput.clear();activePointers.clear();held=false;heldKey=null;
  if(mode==='taiko')notes=taikoNotes(map,diff.swap); // SW don/kat flip
  if(mode==='catch')notes=catchObjects(map);
- if(mode==='mania')notes=maniaNotes(map,settings.maniaKeys,diff.mirror,
+ if(mode==='mania')notes=maniaNotes(map,diff.maniaKeys||settings.maniaKeys,diff.mirror,
   diff.random?Math.floor(Math.random()*2147483647):null,diff.holdOff,diff.invert,diff.noRelease); // MR flip, RD shuffle, HO taps, IN holds, NR head-only
  // Accuracy Challenge denominator: judgeable objects only, taiko
  // drumrolls and swells and catch bananas never enter accuracy.
