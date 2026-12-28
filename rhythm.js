@@ -199,6 +199,7 @@ export const MODS={
   DP:{name:'Depth',score:1},RP:{name:'Repel',score:1},
   MG:{name:'Magnetised',score:1},
   CN:{name:'Cinema',score:0},SY:{name:'Synesthesia',score:1},
+  BL:{name:'Blinds',score:1.12},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -265,6 +266,10 @@ export function applyMods(difficulty,mods=[]){
   // CN wins if a caller passes them together anyway.
   if(set.has('CN')){set.delete('AT');set.delete('RX');set.delete('AP');
     set.delete('SO');set.delete('WG');set.delete('RP');set.delete('MG')}
+  // Blinds covers the playfield with shutters above and below the
+  // cursor, the same obfuscation family as Flashlight, and the wiki
+  // lists the two incompatible. BL wins if a caller passes both.
+  if(set.has('BL'))set.delete('FL')
   let{hp,cs,od,ar}=difficulty;
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
@@ -289,7 +294,8 @@ export function applyMods(difficulty,mods=[]){
     swap:set.has('SW'),scoreV2:set.has('SV'),freezeFrame:set.has('FR'),
     bubbles:set.has('BU'),grow:set.has('GR'),deflate:set.has('DF'),
     traceable:set.has('TC'),wiggle:set.has('WG'),depth:set.has('DP'),
-    repel:set.has('RP'),magnetised:set.has('MG'),synesthesia:set.has('SY')};
+    repel:set.has('RP'),magnetised:set.has('MG'),synesthesia:set.has('SY'),
+    blinds:set.has('BL')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -299,6 +305,19 @@ export function applyMods(difficulty,mods=[]){
 export function flashlightRadius(combo=0,inBreak=false){
   if(inBreak)return 340;
   return combo>=200?95:combo>=100?130:175;
+}
+// Blinds (BL, 1.12x, Standard only, ranked in lazer): shutters cover
+// the playfield above and below the cursor, leaving a horizontal lit
+// band centred on the cursor. The band half-height is 120 osu!pixels,
+// shrinks to 90 at 100x combo and 60 at 200x like Flashlight, returns
+// to full when the combo breaks and opens to the whole 384 tall
+// playfield (half-height 192) during a break. Timing, positions and
+// judgements are untouched; incompatible with FL, see applyMods. In
+// the other three modes only the 1.12x multiplier applies.
+export function blindsHalfHeight(combo=0,inBreak=false){
+  if(inBreak)return 192;
+  const c=Number.isFinite(combo)?Math.max(0,combo):0;
+  return c>=200?60:c>=100?90:120;
 }
 // Fade In (mania only, 1.00x): a note is fully invisible for the top
 // 35 percent of its fall toward the judgement line, then fades in

@@ -15,6 +15,19 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Blinds mod. BL used to be missing, so Flashlight was
+  the only way to hide most of the playfield. BL now sits beside SY
+  in song select at 1.12x: in Standard shutters cover the playfield
+  above and below the cursor, leaving a horizontal lit band centred
+  on it, half-height 120 osu!pixels shrinking to 90 at 100x combo
+  and 60 at 200x, back to full on a combo break and fully open
+  during breaks. BL excludes FL; timing, positions and judgements
+  are nomod; in the other three modes only the 1.12x multiplier
+  applies. Deep links can preselect it, for example ?mods=BL&play=1.
+  PL: BL standard 1.12x, zaluzje nad i pod kursorem zostawiaja
+  pas swiatla, polwysokosc 120, 90 od 100x combo, 60 od 200x,
+  wyklucza FL. Tests 123/123.
+
 - 2026-12-28: Synesthesia mod. SY used to be missing, so objects
   were always coloured by combo. SY now sits beside CN in song
   select at 1.00x: in Standard every object is coloured by the

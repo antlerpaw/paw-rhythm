@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1416,4 +1416,27 @@ test('synesthesia: objects coloured by beat snap, 1.00x, stacks with all',()=>{
   for(const o of st.objects)assert.equal(o.color,synesthesiaColor(o.time,st.map.timing));
   const plain=createRhythmState(practiceMap(),{});
   assert.notDeepEqual(plain.objects.map(o=>o.color),st.objects.map(o=>o.color));
+});
+
+test('blinds: shutters leave a band on the cursor, 1.12x, excludes FL',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const bl=applyMods(base,['BL']);
+  assert.equal(bl.blinds,true);assert.equal(MODS.BL.name,'Blinds');
+  assert.equal(bl.scoreMultiplier,1.12);
+  assert.equal(applyMods(base,[]).blinds,false);
+  assert.equal(applyMods(base,['BL','FL']).flashlight,false,'BL wins over FL');
+  assert.equal(applyMods(base,['BL','HD','DT']).scoreMultiplier,1.12*1.06*1.12);
+  assert.equal(blindsHalfHeight(0),120);
+  assert.equal(blindsHalfHeight(99),120);
+  assert.equal(blindsHalfHeight(100),90);
+  assert.equal(blindsHalfHeight(199),90);
+  assert.equal(blindsHalfHeight(200),60);
+  assert.equal(blindsHalfHeight(999),60);
+  assert.equal(blindsHalfHeight(0,true),192,'break opens fully');
+  assert.equal(blindsHalfHeight(500,true),192);
+  assert.equal(blindsHalfHeight(NaN),120);
+  // index draws the shutters only under BL in Standard
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes("mode==='standard'&&state.difficulty.blinds"));
+  assert.ok(html.includes('blindsHalfHeight(state.combo,inBreakBl)'));
 });

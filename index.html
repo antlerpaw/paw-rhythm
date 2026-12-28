@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -607,6 +607,22 @@ function draw(){
   grad.addColorStop(0,'rgba(0,0,0,0)');
   grad.addColorStop(1,'rgba(0,0,0,.97)');
   x.fillStyle=grad;x.fillRect(0,0,512,384)}
+ // Blinds: shutters above and below the cursor leave a lit band.
+ if(mode==='standard'&&state.difficulty.blinds){
+  const inBreakBl=!state.objects.some(o=>o.state!=='done'
+   &&o.time<t+1500&&(o.endTime||o.time)>t-500);
+  const halfBl=blindsHalfHeight(state.combo,inBreakBl);
+  const topBl=cursorScreen.y-halfBl,botBl=cursorScreen.y+halfBl;
+  x.fillStyle='rgba(0,0,0,.97)';
+  if(topBl>0)x.fillRect(0,0,512,topBl);
+  if(botBl<384)x.fillRect(0,botBl,512,384-botBl);
+  const edgeBl=24;
+  let gBl=x.createLinearGradient(0,topBl,0,topBl+edgeBl);
+  gBl.addColorStop(0,'rgba(0,0,0,.97)');gBl.addColorStop(1,'rgba(0,0,0,0)');
+  x.fillStyle=gBl;x.fillRect(0,Math.max(0,topBl),512,edgeBl);
+  gBl=x.createLinearGradient(0,botBl-edgeBl,0,botBl);
+  gBl.addColorStop(0,'rgba(0,0,0,0)');gBl.addColorStop(1,'rgba(0,0,0,.97)');
+  x.fillStyle=gBl;x.fillRect(0,botBl-edgeBl,512,edgeBl)}
  // particles, judgement, countdown overlays for every mode
  const nowMs=performance.now();
  particles=particles.filter(pt=>nowMs-(pt.born||nowMs)<540);

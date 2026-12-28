@@ -28,6 +28,7 @@ export const RHYTHM_MODS=[
   {id:'MG',label:'Magnetised'},
   {id:'CN',label:'Cinema'},
   {id:'SY',label:'Synesthesia'},
+  {id:'BL',label:'Blinds'},
 ];
 export function formatScore(score){
   return String(Math.max(0,Math.floor(score||0))).padStart(8,'0');
@@ -94,6 +95,8 @@ export function toggleMod(mods,mod){
     if(mod==='RP'){next.delete('AT');next.delete('MG');next.delete('CN')}
     if(mod==='MG'){next.delete('AT');next.delete('RP');next.delete('CN')}
     if(mod==='CN'){next.delete('AT');next.delete('RX');next.delete('AP');next.delete('SO');next.delete('WG');next.delete('RP');next.delete('MG')}
+    if(mod==='BL')next.delete('FL');
+    if(mod==='FL')next.delete('BL');
     next.add(mod);
   }
   return next;
