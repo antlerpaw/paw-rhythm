@@ -200,6 +200,7 @@ export const MODS={
   MG:{name:'Magnetised',score:1},
   CN:{name:'Cinema',score:0},SY:{name:'Synesthesia',score:1},
   BL:{name:'Blinds',score:1.12},SI:{name:'Spin In',score:1},
+  AL:{name:'Alternate',score:1},SG:{name:'Single Tap',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -275,6 +276,15 @@ export function applyMods(difficulty,mods=[]){
   // resize that same circle: HD, TC, GR, DF and DP. SI wins anyway.
   if(set.has('SI')){set.delete('HD');set.delete('TC');set.delete('GR');
     set.delete('DF');set.delete('DP')}
+  // Alternate forces every judged tap onto a different input channel
+  // (key 1, key 2, mouse) than the previous judged tap; Single Tap is
+  // its opposite, locking the whole play to the first channel used.
+  // The two cannot stack, and neither can stack with the mods that
+  // click for you: AL wins over SG and RX, AT and CN win over both.
+  // Autopilot still clicks by hand, so it stacks with both.
+  if(set.has('AT')||set.has('CN')){set.delete('AL');set.delete('SG')}
+  if(set.has('AL')){set.delete('SG');set.delete('RX')}
+  if(set.has('SG'))set.delete('RX');
   let{hp,cs,od,ar}=difficulty;
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
@@ -300,7 +310,8 @@ export function applyMods(difficulty,mods=[]){
     bubbles:set.has('BU'),grow:set.has('GR'),deflate:set.has('DF'),
     traceable:set.has('TC'),wiggle:set.has('WG'),depth:set.has('DP'),
     repel:set.has('RP'),magnetised:set.has('MG'),synesthesia:set.has('SY'),
-    blinds:set.has('BL'),spinIn:set.has('SI')};
+    blinds:set.has('BL'),spinIn:set.has('SI'),
+    alternate:set.has('AL'),singleTap:set.has('SG')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -1086,6 +1097,7 @@ export function createRhythmState(map,options={}){
     combo:0,maxCombo:0,score:0,counts:{n300:0,n100:0,n50:0,nMiss:0},
     hp:100,failed:false,lives:difficulty.mods.includes('EZ')?2:0,judge:'',judgeAt:-9999,bursts:[],cursor:{x:256,y:192},
     held:false,finished:false,lastTime:null,startedAt:null,
+    lastKeyChannel:null,singleTapChannel:null,heldKeyChannel:null,
     leadIn:leadInMs(map),
     diffMult:difficultyMultiplier({hp:difficulty.hp,cs:difficulty.cs,
       od:difficulty.od,objectCount:map.objects.length,
@@ -1190,7 +1202,22 @@ export function nextObject(st){
 // Tap in playfield coordinates (the cursor position). Judges only
 // the earliest pending circle or slider head, only inside its hit window,
 // only when the head is inside the circle.
-export function rhythmTap(st,time,x,y,auto=false){
+// Alternate (AL, 1.00x, Standard only) and Single Tap (SG, 1.00x,
+// Standard only) police which input channel may judge a tap. Channels
+// are 'k1', 'k2' and 'mouse'; a null channel (autoplay, relax, tests)
+// is never blocked and never recorded. Only judged taps record their
+// channel: a blocked press changes nothing, so the correct key can
+// still land inside the same hit window. AL blocks repeating the
+// previous judged channel, SG blocks every channel except the first
+// judged one. In the other three modes only the 1.00x applies.
+export function keyChannelAllowed(st,key){
+  if(!key)return true;
+  const d=st.difficulty;
+  if(d.alternate)return st.lastKeyChannel!==key;
+  if(d.singleTap)return !st.singleTapChannel||st.singleTapChannel===key;
+  return true;
+}
+export function rhythmTap(st,time,x,y,auto=false,key=null){
   // Autopilot: your click timing counts, your aim does not, the
   // cursor is wherever the autopilot has flown it.
   if(st.difficulty.autopilot||st.difficulty.autoplay){
@@ -1209,6 +1236,9 @@ export function rhythmTap(st,time,x,y,auto=false){
     :d.deflate?r*deflateScale(time,o.time,preemptMs(d.ar)):r;
   const centre=objectPos(time,o,d,{x,y});
   if(Math.hypot(x-centre.x,y-centre.y)>judgedR)return'';
+  if(!keyChannelAllowed(st,key))return'';
+  if(key){st.lastKeyChannel=key;
+    if(d.singleTap&&!st.singleTapChannel)st.singleTapChannel=key}
   const j=judgeCircle(time-o.time,d.od);
   if(o.kind==='circle'){o.state='done';award(st,j.great,time,{object:o});return j.label}
   o.state='sliding';o.headHit=j.great>0;st.held=true;
@@ -1224,10 +1254,11 @@ export function rhythmTap(st,time,x,y,auto=false){
 // Held input (pointer down, Z/X held, touch drag): the head arriving on a
 // circle while held clicks it, which is how a held cursor plays.
 // Slider following and spinner coiling also read the held state here.
-export function rhythmMove(st,time,x,y,held){
+export function rhythmMove(st,time,x,y,held,key=null){
   if(st.difficulty.autopilot||st.difficulty.autoplay){
     const c=autopilotCursor(st,time);x=c.x;y=c.y}
   st.cursor={x,y};st.held=!!held||st.difficulty.autoplay;
+  if(held&&key)st.heldKeyChannel=key;if(!held)st.heldKeyChannel=null;
   if(st.failed)return;
   const d=st.difficulty,r=circleRadius(d.cs);
   if((held&&!d.autopilot)||d.relax){
@@ -1240,7 +1271,7 @@ export function rhythmMove(st,time,x,y,held){
       &&time>=from&&time<=o.time+hitWindows(d.od).meh
       &&Math.hypot(x-objectPos(time,o,d,{x,y}).x,
         y-objectPos(time,o,d,{x,y}).y)<=r){
-      rhythmTap(st,time,x,y,d.relax);
+      rhythmTap(st,time,x,y,d.relax,d.relax?null:(key||st.heldKeyChannel));
     }
   }
   for(const o of st.objects){

@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,spinInState,SPIN_IN_START_SCALE} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1461,4 +1461,50 @@ test('spin in: circles spin and scale in, no approach, 1.00x, excludes HD TC GR 
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('spinInState(t,o.time,pre)'));
   assert.ok(html.includes('!state.difficulty.spinIn&&!state.difficulty.grow'));
+});
+
+test('alternate and single tap police the judged key channel, 1.00x',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const al=applyMods(base,['AL']);
+  assert.equal(al.alternate,true);assert.equal(MODS.AL.name,'Alternate');
+  assert.equal(al.scoreMultiplier,1);
+  const sg=applyMods(base,['SG']);
+  assert.equal(sg.singleTap,true);assert.equal(MODS.SG.name,'Single Tap');
+  assert.equal(sg.scoreMultiplier,1);
+  assert.equal(applyMods(base,[]).alternate,false);
+  assert.equal(applyMods(base,[]).singleTap,false);
+  // AL wins over SG and RX, AT and CN win over both, AP stacks
+  assert.deepEqual(applyMods(base,['AL','SG','RX']).mods,['AL']);
+  assert.deepEqual(applyMods(base,['SG','RX']).mods,['SG']);
+  assert.equal(applyMods(base,['AL','AT']).alternate,false);
+  assert.equal(applyMods(base,['SG','CN']).singleTap,false);
+  assert.deepEqual(applyMods(base,['AL','AP']).mods.sort(),['AL','AP']);
+  assert.equal(applyMods(base,['AL','DT','HD']).scoreMultiplier,1.12*1.06);
+  // AL: same channel twice blocked, blocked press records nothing,
+  // the other key still lands in the same window, mouse is a channel
+  const st=createRhythmState(builtinMap(),{mods:['AL']});
+  const [a,b]=st.objects;
+  assert.equal(keyChannelAllowed(st,'k1'),true);
+  assert.equal(rhythmTap(st,a.time,a.x,a.y,false,'k1'),'300');
+  assert.equal(keyChannelAllowed(st,'k1'),false);
+  assert.equal(keyChannelAllowed(st,'k2'),true);
+  assert.equal(rhythmTap(st,b.time,b.x,b.y,false,'k1'),'','repeat blocked');
+  assert.equal(b.state,'pending','blocked press judges nothing');
+  assert.equal(rhythmTap(st,b.time,b.x,b.y,false,'mouse'),'300');
+  assert.equal(st.lastKeyChannel,'mouse');
+  // null channel (auto, tests) is never blocked nor recorded
+  assert.equal(keyChannelAllowed(st,null),true);
+  // SG: first judged channel locks the play, others blocked
+  const st2=createRhythmState(builtinMap(),{mods:['SG']});
+  const [c,d]=st2.objects;
+  assert.equal(rhythmTap(st2,c.time,c.x,c.y,false,'k2'),'300');
+  assert.equal(st2.singleTapChannel,'k2');
+  assert.equal(rhythmTap(st2,d.time,d.x,d.y,false,'k1'),'','locked out');
+  assert.equal(rhythmTap(st2,d.time,d.x,d.y,false,'mouse'),'','mouse locked out');
+  assert.equal(rhythmTap(st2,d.time,d.x,d.y,false,'k2'),'300');
+  // index passes real channels and draws the indicator
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes("rhythmTap(state,now(),tapAt.x,tapAt.y,false,'mouse')"));
+  assert.ok(html.includes("heldKey=e.code===settings.key1?'k1':'k2'"));
+  assert.ok(html.includes('state.difficulty.alternate||state.difficulty.singleTap'));
 });

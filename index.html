@@ -187,7 +187,7 @@ const wantSong=new URLSearchParams(location.search).get('song');
 if(wantSong){const wi=maps.findIndex(e=>e.passSong?.id===wantSong);if(wi>=0)selected=wi}
 let mods=new Set(),skin=null,audio=null,state=null,map=maps[selected].map;
 let mode='standard',startAt=0,pausedAt=0,pauseTotal=0,lastFrame=0;
-let cursor={x:256,y:192},target={...cursor},held=false,bindTarget=null,editObjects=[];
+let cursor={x:256,y:192},target={...cursor},held=false,heldKey=null,bindTarget=null,editObjects=[];
 // custom mode state
 let bubbles=[],notes=[],custom=null,maniaInput=createManiaInputTracker(),activePointers=new Set(),particles=[],trail=[],lastJudgeAt=-9999,lastCombo=0,shakeUntil=0,countdownEnd=0,lastBurstCount=0;
 try{JSON.parse(localStorage.getItem('paw-rhythm-imported')||'[]').forEach((m,i)=>{
@@ -303,7 +303,7 @@ function start(){
  const diff=applyMods(map.difficulty,effectiveMods);
  custom={score:0,combo:0,maxCombo:0,hp:100,judge:'',diff,failed:false,lives:diff.mods.includes('EZ')?2:0,
   counts:{n300:0,n100:0,n50:0,nMiss:0,dropletMiss:0,perfect:0,great:0,good:0,ok:0,meh:0,miss:0},
-  catcherX:256,catcherTarget:256,hyper:1,hyperTargetX:null,keys:new Set(),pressedAt:{},taikoSpecialHits:0};maniaInput.clear();activePointers.clear();held=false;
+  catcherX:256,catcherTarget:256,hyper:1,hyperTargetX:null,keys:new Set(),pressedAt:{},taikoSpecialHits:0};maniaInput.clear();activePointers.clear();held=false;heldKey=null;
  if(mode==='taiko')notes=taikoNotes(map,diff.swap); // SW don/kat flip
  if(mode==='catch')notes=catchObjects(map);
  if(mode==='mania')notes=maniaNotes(map,settings.maniaKeys,diff.mirror,
@@ -629,6 +629,23 @@ function draw(){
   gBl=x.createLinearGradient(0,botBl-edgeBl,0,botBl);
   gBl.addColorStop(0,'rgba(0,0,0,0)');gBl.addColorStop(1,'rgba(0,0,0,.97)');
   x.fillStyle=gBl;x.fillRect(0,botBl-edgeBl,512,edgeBl)}
+ // Alternate / Single Tap: three channel boxes (key1, key2, mouse)
+ // at the bottom centre. Green may judge the next tap, dim red may
+ // not: AL dims the previous judged channel, SG dims every channel
+ // except the locked first one (all green before the first tap).
+ if(mode==='standard'&&(state.difficulty.alternate||state.difficulty.singleTap)){
+  const chans=[['k1',settings.key1.replace('Key','')],['k2',settings.key2.replace('Key','')],['mouse','M']];
+  x.save();x.textAlign='center';x.font='800 13px system-ui';
+  chans.forEach(([id,label],i)=>{
+   const bx=256+(i-1)*44-18,by=384-34;
+   const ok=state.difficulty.alternate?state.lastKeyChannel!==id
+    :!state.singleTapChannel||state.singleTapChannel===id;
+   x.fillStyle=ok?'rgba(46,204,113,.85)':'rgba(120,40,60,.55)';
+   x.beginPath();x.roundRect(bx,by,36,24,7);x.fill();
+   x.fillStyle='#fff';x.fillText(label,bx+18,by+16)});
+  x.fillStyle='rgba(255,255,255,.85)';x.font='800 11px system-ui';
+  x.fillText(state.difficulty.alternate?'ALTERNATE':'SINGLE TAP',256,384-40);
+  x.restore()}
  // particles, judgement, countdown overlays for every mode
  const nowMs=performance.now();
  particles=particles.filter(pt=>nowMs-(pt.born||nowMs)<540);
@@ -674,7 +691,7 @@ function loop(){
  const t=now();
  if(mode==='standard'){cursor=state.difficulty.barrelRoll
    ?barrelRollPoint(target,-barrelRollAngle(t)):{...target};
-  rhythmMove(state,t,cursor.x,cursor.y,held);rhythmUpdate(state,t);if(state.difficulty.autopilot||state.difficulty.autoplay)cursor={...state.cursor};
+  rhythmMove(state,t,cursor.x,cursor.y,held,heldKey);rhythmUpdate(state,t);if(state.difficulty.autopilot||state.difficulty.autoplay)cursor={...state.cursor};
   if(state.finished||state.failed){draw();return finish()}}
  else if(mode==='taiko'){
   for(const n of notes){if(n.done)continue;
@@ -751,19 +768,19 @@ function pos(e){return clientToPlayfield(e.clientX,e.clientY,$('cv').getBounding
 function maniaColumnAt(px){const keys=notes[0]?.keys||4,laneW=Math.min(72,420/keys),left=(512-laneW*keys)/2;
  return Math.max(0,Math.min(keys-1,Math.floor((px-left)/laneW)))}
 $('cv').addEventListener('pointermove',e=>{target=pos(e);if(custom)custom.catcherTarget=target.x});
-$('cv').addEventListener('pointerdown',e=>{target=pos(e);activePointers.add(e.pointerId);held=true;if(custom)custom.catcherTarget=target.x;
+$('cv').addEventListener('pointerdown',e=>{target=pos(e);activePointers.add(e.pointerId);held=true;heldKey='mouse';if(custom)custom.catcherTarget=target.x;
  if(mode!=='catch'&&!(mode==='standard'&&state?.difficulty.barrelRoll)&&!insidePlayfield(target.x,target.y))return;
  if(mode==='taiko')hitTaiko(target.x>256);
  else if(mode==='mania'){const col=maniaColumnAt(target.x);if(maniaInput.press('pointer:'+e.pointerId,col))maniaPress(col)}
  else if(mode==='standard'){const before=state.combo;
   const tapAt=state.difficulty.barrelRoll
    ?barrelRollPoint(target,-barrelRollAngle(now())):target;
-  const j=rhythmTap(state,now(),tapAt.x,tapAt.y);if(j&&j!=='MISS')hit('normal');else if(before>0&&state.combo===0)hit('combobreak')}});
+  const j=rhythmTap(state,now(),tapAt.x,tapAt.y,false,'mouse');if(j&&j!=='MISS')hit('normal');else if(before>0&&state.combo===0)hit('combobreak')}});
 // Per-pointer release: lifting one finger releases only its own mania
 // column (and only when no other finger or key still holds it), never
 // every lane. pointercancel (browser takes the touch over, call comes
 // in) releases the same way so a lane cannot stick down.
-function pointerDone(e){activePointers.delete(e.pointerId);if(!activePointers.size)held=false;
+function pointerDone(e){activePointers.delete(e.pointerId);if(!activePointers.size){held=false;if(heldKey==='mouse')heldKey=null}
  if(mode==='mania'&&custom){const col=maniaInput.release('pointer:'+e.pointerId);if(col!==null)maniaRelease(col)}}
 addEventListener('pointerup',pointerDone);
 addEventListener('pointercancel',pointerDone);
@@ -776,9 +793,9 @@ addEventListener('keydown',e=>{
   if(e.code==='ShiftLeft'||e.code==='ShiftRight')custom.keys.add('dash')}
  if(mode==='taiko'&&(e.code===settings.donKey||e.code===settings.katKey)&&!e.repeat)hitTaiko(e.code===settings.katKey);
  if(mode==='mania'&&!e.repeat){const keys=notes[0]?.keys||4,idx=maniaKeys(keys).indexOf(e.code);if(idx>=0&&maniaInput.press('key:'+e.code,idx))maniaPress(idx)}
- if(mode==='standard'&&state&&(e.code===settings.key1||e.code===settings.key2)&&!e.repeat){held=true;const j=rhythmTap(state,now(),cursor.x,cursor.y);if(j&&j!=='MISS')hit('normal')}});
+ if(mode==='standard'&&state&&(e.code===settings.key1||e.code===settings.key2)&&!e.repeat){held=true;heldKey=e.code===settings.key1?'k1':'k2';const j=rhythmTap(state,now(),cursor.x,cursor.y,false,heldKey);if(j&&j!=='MISS')hit('normal')}});
 addEventListener('keyup',e=>{
- if(e.code===settings.key1||e.code===settings.key2)held=false;
+ if(e.code===settings.key1||e.code===settings.key2){held=false;heldKey=null}
  if(!custom)return;
  if(mode==='catch'){if(e.code==='ArrowLeft'||e.code==='KeyZ')custom.keys.delete('left');
   if(e.code==='ArrowRight'||e.code==='KeyX')custom.keys.delete('right');

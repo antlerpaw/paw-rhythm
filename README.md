@@ -15,6 +15,23 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Alternate and Single Tap mods. AL and SG used to be
+  missing, so any key could judge any tap. Both now sit beside SI in
+  song select at 1.00x. In Standard every judged tap records its
+  input channel (key 1, key 2 or mouse): AL blocks repeating the
+  previous judged channel, SG locks the whole play to the first
+  judged channel, and a blocked press judges nothing so the correct
+  key can still land inside the same hit window. Three channel boxes
+  at the bottom centre show green for may-judge and dim red for
+  blocked. AL excludes SG and RX, SG excludes RX, AT and CN exclude
+  both, AP stacks with both; in the other three modes only the
+  1.00x multiplier applies. Deep links can preselect them, for
+  example ?mods=AL&play=1. PL: AL wymusza zmiane kanalu (klawisz 1,
+  klawisz 2, mysz) przy kazdym ocenianym tapie, SG blokuje gre na
+  pierwszy uzyty kanal, pudelka kanalow na dole pokazuja co moze
+  oceniac, 1.00x, wykluczenia AL/SG/RX i AT/CN nad oboma.
+  Tests 125/125.
+
 - 2026-12-28: Spin In mod. SI used to be missing, so approach circles
   were the only timing read. SI now sits beside BL in song select at
   1.00x: in Standard there are no approach circles, each hit circle
