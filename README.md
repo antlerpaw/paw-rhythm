@@ -15,6 +15,22 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Depth mod. DP used to be missing, so objects always
+  appeared at full size and full opacity. DP now sits beside WG in
+  song select at 1.00x here: in Standard every circle and slider
+  head is drawn at 0.35x circle size and 0.25 alpha when it
+  appears, then scales and fades linearly to full size and full
+  alpha exactly at its hit time, approaching from far away beside
+  the approach circle, which still shrinks to the full judged
+  radius. Unlike Grow and Deflate the judged radius stays nomod
+  full size the whole way, only the drawing is distant. Sliders
+  gain depth up to their head time, then track nomod. DP excludes
+  GR and DF; in the other three modes only the 1.00x multiplier
+  applies. Deep links can preselect it, for example ?mods=DP&play=1.
+  PL: DP standard 1.00x, obiekty rosna i jasnieja od 0.35x i 0.25
+  alfa do pelni na czas trafienia, promien trafienia nomod,
+  wyklucza GR DF. Tests 118/118.
+
 - 2026-12-28: Wiggle mod. WG used to be missing, so objects always
   sat still at their charted position. WG now sits beside TC in
   song select at 1.00x here: in Standard every circle and slider
@@ -672,7 +688,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW SV FR BU GR DF TC WG, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW SV FR BU GR DF TC WG DP, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 

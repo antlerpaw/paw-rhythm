@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -530,14 +530,16 @@ function draw(){
    const appearAt=o.appearAt??o.time-pre; // FR: whole combo at once
    if(o.state==='done'||t<appearAt||t>o.endTime+300)continue;
    const col=o.color||SKIN.comboColors[0];
+   const dep=state.difficulty.depth?depthState(t,o.time,pre)
+    :{scale:1,alpha:1}; // DP distant drawing, judged radius nomod
    const gr=state.difficulty.grow?growScale(t,o.time,pre)
-    :state.difficulty.deflate?deflateScale(t,o.time,pre):1;
+    :state.difficulty.deflate?deflateScale(t,o.time,pre):dep.scale;
    const ap=approachState(t,o.time,pre);
    const wo=state.difficulty.wiggle?wiggleOffset(t,o):{x:0,y:0}; // WG rigid sway
    const fade=state.difficulty.hidden?Math.max(0,1-(t-(o.time-pre))/(pre*.6))
     :Math.min(1,Math.max(0,(t-appearAt)/(pre*.4)));
    if(o.kind==='slider'){
-    drawSliderBody(x,o.curve.points.map(p=>({x:p.x+wo.x,y:p.y+wo.y})),r*gr,o.broken?'#8a8a96':col,Math.max(.25,fade));
+    drawSliderBody(x,o.curve.points.map(p=>({x:p.x+wo.x,y:p.y+wo.y})),r*gr,o.broken?'#8a8a96':col,Math.max(.25,fade)*dep.alpha);
     const end=o.curve.points[o.curve.points.length-1];
     if(o.slides>1)drawReverseArrow(x,end.x+wo.x,end.y+wo.y,r,
      Math.atan2(o.curve.points[o.curve.points.length-2].y-end.y,
@@ -548,7 +550,7 @@ function draw(){
     x.save();x.globalAlpha=Math.max(.25,fade);x.beginPath();
     x.arc(tail.x+wo.x,tail.y+wo.y,r*gr*.62,0,7);x.fillStyle='#141024';x.fill();
     x.lineWidth=3;x.strokeStyle=o.tailHit?'#88ee55':col;x.stroke();x.restore();
-    drawHitCircle(x,o.curve.points[0].x+wo.x,o.curve.points[0].y+wo.y,r*gr,col,o.number,traceableCircleAlpha(state.difficulty.traceable,fade));
+    drawHitCircle(x,o.curve.points[0].x+wo.x,o.curve.points[0].y+wo.y,r*gr,col,o.number,traceableCircleAlpha(state.difficulty.traceable,fade*dep.alpha));
     if(!state.difficulty.grow&&!state.difficulty.deflate&&t<o.time&&t>=o.time-pre)drawApproach(x,o.curve.points[0].x+wo.x,o.curve.points[0].y+wo.y,r,col,ap.scale,fade);
     if(t>=o.time&&t<=o.endTime){const b=sliderBallAt(o,t);
      // follow circle: green while tracking, grey when released or outside
@@ -565,7 +567,7 @@ function draw(){
     x.fillText(Math.round(o.spinRpm||0)+' RPM'+(o.spins>=o.requiredSpins?' CLEAR +1100':''),256,332)}
    else if(o.kind==='hold')continue;
    else{
-    drawHitCircle(x,o.x+wo.x,o.y+wo.y,r*gr,col,o.number,traceableCircleAlpha(state.difficulty.traceable,fade));
+    drawHitCircle(x,o.x+wo.x,o.y+wo.y,r*gr,col,o.number,traceableCircleAlpha(state.difficulty.traceable,fade*dep.alpha));
     if(!state.difficulty.grow&&!state.difficulty.deflate&&t<o.time&&t>=o.time-pre)drawApproach(x,o.x+wo.x,o.y+wo.y,r,col,ap.scale,fade)}}
   if(rollAngle)x.restore();
   // hit bursts -> particles + judgement pop + miss shake

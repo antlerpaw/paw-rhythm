@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1158,7 +1158,7 @@ test('traceable: circles invisible, approach only, judged radius nomod, excludes
   assert.equal(f2.state,'pending');
   assert.notEqual(rhythmTap(st2,f2.time,f2.x+r-1,f2.y),'');
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-  assert.ok(html.includes('traceableCircleAlpha(state.difficulty.traceable,fade)'));
+  assert.ok(html.includes('traceableCircleAlpha(state.difficulty.traceable,fade*dep.alpha)'));
   assert.ok(html.includes('state.difficulty.traceable?[]'));
   // approach circles still drawn under TC: no traceable gate on them
   assert.ok(!html.includes('!state.difficulty.traceable&&t<o.time'));
@@ -1218,4 +1218,36 @@ test('wiggle: objects sway rigidly, drawn position is judged, excludes autoplay,
   assert.ok(html.includes('wiggleOffset(t,o)'));
   assert.ok(html.includes('o.x+wo.x,o.y+wo.y'));
   assert.ok(html.includes('p.x+wo.x'));
+});
+
+test('depth: objects scale and fade in from far, judged radius nomod, excludes grow/deflate, 1.00x',()=>{
+  const base={hp:5,cs:5,od:5,ar:5,sliderMultiplier:1.4,sliderTickRate:1};
+  const dp=applyMods(base,['DP']);
+  assert.equal(dp.depth,true);assert.equal(MODS.DP.name,'Depth');
+  assert.equal(dp.scoreMultiplier,1,'DP is 1.00x here');
+  assert.equal(applyMods(base,[]).depth,false);
+  assert.ok(Math.abs(applyMods(base,['HD','DP']).scoreMultiplier-1.06)<1e-9);
+  const noSize=applyMods(base,['GR','DF','DP']);
+  assert.equal(noSize.depth,true);assert.equal(noSize.grow,false);
+  assert.equal(noSize.deflate,false,'DP wins over GR and DF');
+  // distant at appear, full exactly at hit time, clamped after
+  const pre=1200,t0=5000;
+  assert.deepEqual(depthState(t0-pre,t0,pre),
+    {scale:DEPTH_START_SCALE,alpha:DEPTH_START_ALPHA});
+  assert.deepEqual(depthState(t0,t0,pre),{scale:1,alpha:1});
+  assert.deepEqual(depthState(t0+400,t0,pre),{scale:1,alpha:1});
+  const mid=depthState(t0-pre/2,t0,pre);
+  assert.ok(mid.scale>DEPTH_START_SCALE&&mid.scale<1);
+  assert.ok(mid.alpha>DEPTH_START_ALPHA&&mid.alpha<1);
+  assert.deepEqual(depthState(t0,t0,0),{scale:1,alpha:1});
+  // judged radius is nomod full size even while drawn small: a tap
+  // near the edge of the full circle at hit time still judges 300
+  const st=createRhythmState(builtinMap(),{mods:['DP']});
+  const first=st.objects[0],r=circleRadius(st.difficulty.cs);
+  assert.equal(rhythmTap(st,first.time,first.x+r-1,first.y),'300');
+  // index draws depth scale and alpha, approach circle ungated
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('depthState(t,o.time,pre)'));
+  assert.ok(html.includes('fade*dep.alpha'));
+  assert.ok(!html.includes('!state.difficulty.depth&&t<o.time'));
 });

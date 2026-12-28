@@ -196,6 +196,7 @@ export const MODS={
   FR:{name:'Freeze Frame',score:1},BU:{name:'Bubbles',score:1},
   GR:{name:'Grow',score:1},DF:{name:'Deflate',score:1},
   TC:{name:'Traceable',score:1.02},WG:{name:'Wiggle',score:1},
+  DP:{name:'Depth',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -244,6 +245,9 @@ export function applyMods(difficulty,mods=[]){
   // Wiggle moves the objects themselves, so Autoplay cannot also
   // drive the play; the wiki lists AT incompatible. WG wins anyway.
   if(set.has('WG'))set.delete('AT')
+  // Depth scales and fades objects in from far away, so it cannot
+  // stack with the other size mods Grow and Deflate. DP wins anyway.
+  if(set.has('DP')){set.delete('GR');set.delete('DF')}
   let{hp,cs,od,ar}=difficulty;
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
@@ -267,7 +271,7 @@ export function applyMods(difficulty,mods=[]){
     barrelRoll:set.has('BR'),strictTracking:set.has('ST'),
     swap:set.has('SW'),scoreV2:set.has('SV'),freezeFrame:set.has('FR'),
     bubbles:set.has('BU'),grow:set.has('GR'),deflate:set.has('DF'),
-    traceable:set.has('TC'),wiggle:set.has('WG')};
+    traceable:set.has('TC'),wiggle:set.has('WG'),depth:set.has('DP')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -427,6 +431,24 @@ export function wiggleOffset(time,o){
 export function wigglePos(time,o,wiggle=true){
   const off=wiggle?wiggleOffset(time,o):{x:0,y:0};
   return{x:o.x+off.x,y:o.y+off.y};
+}
+// Depth (DP, 1.00x here, Standard only, unranked in lazer): hit
+// objects approach from far away. A circle or slider head is drawn
+// at 0.35x circle size and 0.25 alpha when it appears, then scales
+// and fades linearly to full size and full alpha exactly at its hit
+// time, so depth itself carries the timing beside the approach
+// circle, which still shrinks to the full judged radius. Unlike
+// Grow and Deflate the judged radius stays nomod full size the
+// whole way: only the drawing is distant, never the target.
+// Sliders gain depth up to their head time, then track nomod.
+// Timing and judgements are untouched; other modes only get 1.00x.
+// Incompatible with GR and DF, see applyMods.
+export const DEPTH_START_SCALE=.35,DEPTH_START_ALPHA=.25;
+export function depthState(time,objectTime,preempt){
+  if(!(preempt>0))return{scale:1,alpha:1};
+  const f=clamp(1-(objectTime-time)/preempt,0,1);
+  return{scale:DEPTH_START_SCALE+(1-DEPTH_START_SCALE)*f,
+    alpha:DEPTH_START_ALPHA+(1-DEPTH_START_ALPHA)*f};
 }
 // Spun Out: spinners spin themselves at a fixed 287 RPM (the wiki rate,
 // slower than the 477 RPM manual cap), no cursor input read. Full spins
