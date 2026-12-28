@@ -121,7 +121,7 @@ export function gradeFor(counts){
 // Silver grades: an S or SS earned with Hidden (or Flashlight, or Fade
 // In in mania) is the same grade marked silver, stored as SH / SSH the
 // way the osu! API names them. Only S and SS have a silver variant, so
-// an A with HD stays a plain A and a fail stays F. FI is mania only, so
+// an A with HD stays a plain A and a fail stays F. FI works in every mode, so
 // the caller drops it from the mod list outside mania before asking.
 export function silverGrade(grade,mods=[]){
   const set=new Set(mods);
@@ -244,7 +244,7 @@ export function applyMods(difficulty,mods=[],adjust=null){
   // holds sliders and spins, so it cannot stack with RX, AP or SO.
   // AT wins if a caller passes them together anyway.
   if(set.has('AT')){set.delete('RX');set.delete('AP');set.delete('SO')}
-  // Fade In is the mania inverse of Hidden: notes start invisible and
+  // Fade In is the inverse of Hidden: notes start invisible and
   // fade in on the way to the judgement line instead of fading out.
   // The two cannot stack; FI wins if a caller passes both anyway.
   if(set.has('FI'))set.delete('HD')
@@ -430,7 +430,7 @@ export function bloomScale(combo=0){
   const c=Number.isFinite(combo)?Math.max(0,combo):0;
   return 1+(BLOOM_MAX_SCALE-1)*Math.min(1,c/100);
 }
-// Fade In (mania only, 1.00x): a note is fully invisible for the top
+// Fade In (every mode, 1.00x): a note is fully invisible for the top
 // 35 percent of its fall toward the judgement line, then fades in
 // linearly and is fully opaque at the line, so reading time is cut
 // without hiding the receptor or the moment of the hit itself. Past
@@ -438,6 +438,16 @@ export function bloomScale(combo=0){
 export function fadeInAlpha(y,lineY){
   if(!(lineY>0))return 1;
   return clamp((y-lineY*.35)/(lineY*.65),0,1);
+}
+// Fade In outside Mania: Standard objects, taiko beats and catch
+// fruit stay invisible while more than 65 percent of the approach
+// window is left (the mania top 35 percent of the fall), then fade
+// in linearly and are fully opaque at the hit moment, staying
+// opaque past it. Timing and judgements are nomod; FI wins over
+// HD and CO excludes FI, see applyMods.
+export function fadeInWindowAlpha(timeLeftMs,windowMs){
+  if(!Number.isFinite(timeLeftMs)||!(windowMs>0))return 1;
+  return clamp((.65-timeLeftMs/windowMs)/.65,0,1);
 }
 // Hidden outside Standard (HD, 1.06x): mania keys, taiko beats and
 // catch fruit fade out on the way in, the same curve Standard uses:

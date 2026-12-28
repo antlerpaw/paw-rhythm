@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -493,7 +493,8 @@ function draw(){
  const cursorScreen=rollAngle?barrelRollPoint(cursor,rollAngle):cursor;
  if(mode==='taiko'){x.fillStyle='#2a2147';x.fillRect(0,150,512,90);x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(90,195,42,0,7);x.stroke();
   for(const n of notes){if(n.done)continue;const px=90+(n.time-t)*.35;
-   x.globalAlpha=custom.diff.hidden?hiddenAlpha(n.time-t,1286):1;
+   x.globalAlpha=custom.diff.fadeIn?fadeInWindowAlpha(n.time-t,1286)
+   :custom.diff.hidden?hiddenAlpha(n.time-t,1286):1;
    if(n.kind==='drumroll'){const ex=90+(n.endTime-t)*.35;if(ex<40||px>540)continue;
     x.fillStyle='#ffd23f';x.beginPath();x.roundRect(Math.max(px,48),177,Math.max(0,ex-Math.max(px,48)),36,18);x.fill();
     x.fillStyle='#7a4d00';for(const tick of n.ticks){const tx=90+(tick-t)*.35;
@@ -509,12 +510,14 @@ function draw(){
     x.fillText(active?n.hits+'/'+n.required:'SWELL',cx,201)}
    else{if(px<40||px>540)continue;const r=n.large?40:28;
     x.fillStyle=n.kat?'#55bbff':'#ff5544';x.beginPath();x.arc(px,195,r,0,7);x.fill();
-    x.strokeStyle='#fff';x.lineWidth=n.large?5:3;x.beginPath();x.arc(px,195,r-2,0,7);x.stroke()}}}
+    x.strokeStyle='#fff';x.lineWidth=n.large?5:3;x.beginPath();x.arc(px,195,r-2,0,7);x.stroke()}}
+  x.globalAlpha=1}
  else if(mode==='catch'){
   const pre=preemptMs(custom.diff.ar),plateY=340,w=catchWidth(custom.diff.cs);
   for(const n of notes){if(n.done||t<n.time-pre||t>n.time+200)continue;
    const y=plateY-(n.time-t)/pre*plateY;
-   x.globalAlpha=custom.diff.hidden?hiddenAlpha(n.time-t,pre):1;
+   x.globalAlpha=custom.diff.fadeIn?fadeInWindowAlpha(n.time-t,pre)
+   :custom.diff.hidden?hiddenAlpha(n.time-t,pre):1;
    x.fillStyle=n.hyper?'#ff2222':n.color||'#ff66aa';
    const r=n.kind==='banana'?16:n.kind==='droplet'?(n.large?11:6):18;
    x.beginPath();x.arc(n.x,y,r,0,7);x.fill();
@@ -591,10 +594,11 @@ function draw(){
    const rOff=state.difficulty.repel?repelOffset(o,cursor)
     :state.difficulty.magnetised?magnetisedOffset(o,cursor):{x:0,y:0};
    const wo={x:wOff.x+rOff.x,y:wOff.y+rOff.y}; // WG sway + RP push / MG pull, drawn = judged
-   const fade=state.difficulty.hidden?Math.max(0,1-(t-(o.time-pre))/(pre*.6))
+   const fade=state.difficulty.fadeIn?fadeInWindowAlpha(o.time-t,pre)
+    :state.difficulty.hidden?Math.max(0,1-(t-(o.time-pre))/(pre*.6))
     :Math.min(1,Math.max(0,(t-appearAt)/(pre*.4)));
    if(o.kind==='slider'){
-    drawSliderBody(x,o.curve.points.map(p=>({x:p.x+wo.x,y:p.y+wo.y})),r*gr,o.broken?'#8a8a96':col,Math.max(.25,fade)*dep.alpha);
+    drawSliderBody(x,o.curve.points.map(p=>({x:p.x+wo.x,y:p.y+wo.y})),r*gr,o.broken?'#8a8a96':col,Math.max(state.difficulty.fadeIn?0:.25,fade)*dep.alpha);
     const end=o.curve.points[o.curve.points.length-1];
     if(o.slides>1)drawReverseArrow(x,end.x+wo.x,end.y+wo.y,r,
      Math.atan2(o.curve.points[o.curve.points.length-2].y-end.y,
@@ -602,7 +606,7 @@ function draw(){
     // tail cap at the real end position: the tail is its own combo part,
     // missing it withholds that combo but never breaks it
     const tail=o.endPos||end;
-    x.save();x.globalAlpha=Math.max(.25,fade);x.beginPath();
+    x.save();x.globalAlpha=Math.max(state.difficulty.fadeIn?0:.25,fade);x.beginPath();
     x.arc(tail.x+wo.x,tail.y+wo.y,r*gr*.62,0,7);x.fillStyle='#141024';x.fill();
     x.lineWidth=3;x.strokeStyle=o.tailHit?'#88ee55':col;x.stroke();x.restore();
     const siS=state.difficulty.spinIn?spinInState(t,o.time,pre):null;
@@ -707,6 +711,7 @@ function draw(){
   ||(mode==='standard'&&state.difficulty.bloom)
   ||(mode==='standard'?state.difficulty:custom.diff).difficultyAdjust
   ||(mode!=='standard'&&custom.diff.hidden)
+  ||(mode==='standard'?state.difficulty:custom.diff).fadeIn
   ||flDiff.blinds||flDiff.flashlight){
   const diff2=mode==='standard'?state.difficulty:custom.diff;
   const t2=now();x.save();x.textAlign='center';
@@ -715,6 +720,7 @@ function draw(){
    ?'DA AR'+diff2.ar.toFixed(1)+' OD'+diff2.od.toFixed(1)
     +' CS'+diff2.cs.toFixed(1)+' HP'+diff2.hp.toFixed(1)
    :diff2.hidden&&mode!=='standard'?'HIDDEN'
+   :diff2.fadeIn?'FADE IN'
    :diff2.bloom
    ?'BLOOM '+bloomScale(state.combo).toFixed(2)+'x'
    :diff2.adaptiveSpeed

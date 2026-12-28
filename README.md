@@ -15,6 +15,17 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Fade In in every mode. FI used to fade notes only in
+  Mania; in Standard, Taiko and Catch it changed nothing but the
+  1.00x multiplier. Objects, beats and fruit now stay invisible
+  while more than 65 percent of the approach window is left, then
+  fade in linearly to fully opaque at the hit moment, shown live
+  as FADE IN. Timing and judgements are untouched, FI still wins
+  over HD and CO excludes it. Deep links can preselect it, for
+  example ?mode=taiko&mods=FI&play=1. PL: FI 1.00x, nuty pojawiaja
+  sie pozno takze w standard taiko catch, wyklucza HD CO.
+  Tests 141/141.
+
 - 2026-12-28: Blinds in every mode. BL used to shutter only
   Standard; in Mania, Taiko and Catch it changed nothing but the
   1.12x multiplier. The shutters now leave a lit band on the same
