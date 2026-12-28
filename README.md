@@ -15,6 +15,19 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Sudden Death mod. SD used to be missing, so a play
+  could not fail on the first miss the wiki way. SD now sits in
+  song select in all four modes at 1.00x score: a missed circle or
+  spinner, a missed slider tick or repeat, a taiko or mania MISS and
+  a missed catch fruit or large droplet empty the HP bar at once,
+  while a missed slider tail, small droplet or banana never does.
+  EZ extra lives absorb SD misses in every mode, and SD and NF
+  replace each other in the mod toggle, with NF winning in
+  `applyMods` so Practice stays fail free. PL: SD to fail na
+  pierwszym missie i ticku slidera, 1.00x, ogon slidera i mala
+  kropla nie failuja, zycia EZ chronia, NF wyklucza SD.
+  Tests 89/89.
+
 - 2026-12-28: Nightcore mod. NC used to be missing, so the pitch
   shifted Double Time variant could not be picked at all. NC now sits
   beside DT in song select in all four modes: same 1.5x speed, same
@@ -346,7 +359,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT HR DT NC HD, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT HR DT NC HD SD, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 

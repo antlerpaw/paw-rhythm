@@ -147,7 +147,7 @@ export const MODS={
   HT:{name:'Half Time',score:.3,speed:.75},HR:{name:'Hard Rock',score:1.06},
   DT:{name:'Double Time',score:1.12,speed:1.5},
   NC:{name:'Nightcore',score:1.12,speed:1.5,pitchShift:true},
-  HD:{name:'Hidden',score:1.06},
+  HD:{name:'Hidden',score:1.06},SD:{name:'Sudden Death',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -159,6 +159,9 @@ export function applyMods(difficulty,mods=[]){
   // 1.12 score multiplier apply once, with pitchShift as the only
   // difference from DT.
   if(set.has('NC')){set.delete('DT');set.delete('HT')}
+  // Sudden Death and No Fail contradict each other: NF wins, which
+  // also keeps Practice (forced NF) from failing a new player out.
+  if(set.has('NF'))set.delete('SD')
   let{hp,cs,od,ar}=difficulty;
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
@@ -172,7 +175,8 @@ export function applyMods(difficulty,mods=[]){
   for(const m of set)if(MODS[m])scoreMultiplier*=MODS[m].score;
   return{...difficulty,hp,cs,od,ar,speed,scoreMultiplier,
     mods:[...set],noFail:set.has('NF'),hidden:set.has('HD'),
-    nightcore:set.has('NC'),pitchShift:set.has('NC')};
+    nightcore:set.has('NC'),pitchShift:set.has('NC'),
+    suddenDeath:set.has('SD')};
 }
 
 // ---- slider curve geometry ----------------------------------------------
@@ -605,7 +609,11 @@ function award(st,value,time,opts={}){
     st.hp=clamp(st.hp+hpGain(value),0,100);
   }else{
     st.combo=0;
-    st.hp=clamp(st.hp-hpMissLoss(st.difficulty.hp),0,100);
+    // Sudden Death: a miss empties the bar at once (an EZ extra life
+    // can still revive). A slider final MISS is only a sliderbreak
+    // when its ticks were collected, so it opts out via opts.
+    st.hp=st.difficulty.suddenDeath&&opts.suddenDeath!==false?0
+      :clamp(st.hp-hpMissLoss(st.difficulty.hp),0,100);
   }
   st.judge=value?String(value):'MISS';st.judgeAt=time;
   st.bursts.push({label:st.judge,at:time});
@@ -617,6 +625,14 @@ export function checkFail(st){
   st.failed=true;
 }
 function comboUp(st){st.combo++;st.maxCombo=Math.max(st.maxCombo,st.combo)}
+// Missing a slider tick or repeat is a combo break, and under Sudden
+// Death it fails the play; missing the tail never does either.
+function sliderPartMiss(st,o){
+  o.broken=true;st.combo=0;
+  st.hp=st.difficulty.suddenDeath?0
+    :clamp(st.hp-hpTickMissLoss(st.difficulty.hp),0,100);
+  checkFail(st);
+}
 
 // The earliest object that can still be judged: osu! notelock means you
 // cannot hit a later circle before the earlier one is resolved.
@@ -700,13 +716,13 @@ export function rhythmUpdate(st,time){
       while(o.tickIdx<(o.ticks||[]).length&&time>=o.ticks[o.tickIdx].time){
         if(tracking(o.ticks[o.tickIdx].time)){o.partsHit++;addScore(st,10);comboUp(st);
           st.hp=clamp(st.hp+1.5,0,100)}
-        else{o.broken=true;st.combo=0;st.hp=clamp(st.hp-hpTickMissLoss(d.hp),0,100)}
+        else sliderPartMiss(st,o);
         o.tickIdx++;
       }
       while(o.repeatIdx<(o.repeats||[]).length&&time>=o.repeats[o.repeatIdx]){
         if(tracking(o.repeats[o.repeatIdx])){o.partsHit++;addScore(st,30);comboUp(st);
           st.hp=clamp(st.hp+2,0,100)}
-        else{o.broken=true;st.combo=0;st.hp=clamp(st.hp-hpTickMissLoss(d.hp),0,100)}
+        else sliderPartMiss(st,o);
         o.repeatIdx++;
       }
       if(time>=o.endTime){
@@ -717,7 +733,8 @@ export function rhythmUpdate(st,time){
         if(o.tailHit){o.partsHit++;addScore(st,30);comboUp(st);
           st.hp=clamp(st.hp+2,0,100)}
         o.state='done';
-        award(st,sliderJudge(o.partsHit,o.partsTotal),time,{combo:false});
+        award(st,sliderJudge(o.partsHit,o.partsTotal),time,
+          {combo:false,suddenDeath:false});
       }
     }
     if(o.kind==='spinner'&&o.state==='pending'&&time>=o.endTime){

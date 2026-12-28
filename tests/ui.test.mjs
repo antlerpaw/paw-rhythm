@@ -12,7 +12,7 @@ test('osu ui helpers format score, length, stars and results',()=>{
   assert.ok(difficultyStars(builtinMap('Hard'))>difficultyStars(builtinMap('Easy')));
   assert.deepEqual(resultRows({n300:25,n100:2,n50:1,nMiss:3}).map(r=>r.value),
     [25,2,1,3]);
-  assert.deepEqual(RHYTHM_MODS.map(m=>m.id),['EZ','NF','HT','HR','DT','NC','HD']);
+  assert.deepEqual(RHYTHM_MODS.map(m=>m.id),['EZ','NF','HT','HR','DT','NC','HD','SD']);
 });
 
 test('builtin difficulties and song select filtering',()=>{
@@ -35,6 +35,10 @@ test('mods toggle with osu conflicts',()=>{
   assert.deepEqual([...toggleMod(new Set(['NC']),'DT')],['DT']);
   assert.deepEqual([...toggleMod(new Set(['NC']),'HT')],['HT']);
   assert.deepEqual([...toggleMod(new Set(['NC','HD']),'NC')],['HD']);
+  // Sudden Death and No Fail contradict: picking one drops the other.
+  assert.deepEqual([...toggleMod(new Set(['NF']),'SD')],['SD']);
+  assert.deepEqual([...toggleMod(new Set(['SD']),'NF')],['NF']);
+  assert.deepEqual([...toggleMod(new Set(['SD','HD']),'SD')],['HD']);
 });
 
 test('index ships song select, four modes, HUD, pause and results',()=>{

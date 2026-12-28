@@ -43,7 +43,7 @@ is why no music plays on a cold page load.
 | Standard | Circle radius 54.4-4.48*CS, slider follow circle 2.4x | same |
 | Standard | Slider curves B, C, P, L, arc length, ticks, repeats, spinner required spins | same formulas |
 | Standard | Spinner max 477 RPM, direction reversal unwinds partial rotation, release stops reading, 100 per full spin and 1100 after clear | same signed rotation tracker, HUD shows RPM and CLEAR |
-| Standard | ScoreV1, accuracy, grades, mods EZ NF HT HR DT NC HD | same stable set, NC is DT with pitch raised, never stacks with DT or HT |
+| Standard | ScoreV1, accuracy, grades, mods EZ NF HT HR DT NC HD SD | same stable set, NC is DT with pitch raised and never stacks with DT or HT, SD fails on a miss or slider tick at 1.00x, tail miss never fails, EZ lives absorb, NF excludes SD |
 | Taiko | GREAT 50-3*OD, OK and MISS piecewise by OD | same, don and kat, hit before MISS window does nothing, unhit note misses at MISS edge, effective OD with mods |
 | Taiko | kat from whistle or clap bit, large from finish bit, slider is a drumroll, spinner is a swell | same objects, large pays double on one hit, alternating roll and swell hits 300, swell clear bonus 1100 |
 | Catch | Catcher base size 106.75, allowed catch range 0.8, scale 1-0.7*(CS-5)/5 | same catch width |

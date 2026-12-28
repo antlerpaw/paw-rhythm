@@ -27,3 +27,4 @@ c+PR Grade=S/T:PropStrict,C:Acc98/94/90/85,M:Acc95/90/80/70,D=1;CatchAcc=Caught/
 c+PR Grade=HD:SS>SSH,S>SH Silver; A+HD=A,F=F;LifeBuckets=SSH,SHOwn;FL,FI=RuleOnly,Mod=0
 c+PR MusicPass K=Song3,Trail,Banner,Wrap,Style,Emote,Skin;Eq>ComboCol+Cursor;XP>Pass;Lock=Visible
 c+PR Mod=NC;Spd1.5;Score1.12;PitchUp;DT/HT excl;Stack=0
+c+PR Mod=SD;Score1.00;Miss/TickMiss>Fail;TailMiss/SmallDrop/Banana=0;EZLivesAbsorb;NF excl SD

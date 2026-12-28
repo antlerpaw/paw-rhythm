@@ -301,7 +301,7 @@ function start(){
  const effectiveMods=practiceRun?[...new Set([...mods,'NF'])]:[...mods];
  state=createRhythmState(map,{mods:effectiveMods,skinColors:skin?.comboColors?.length?skin.comboColors:passComboColors(readPawverseSave(localStorage),SKIN.comboColors)});
  const diff=applyMods(map.difficulty,effectiveMods);
- custom={score:0,combo:0,maxCombo:0,hp:100,judge:'',diff,failed:false,
+ custom={score:0,combo:0,maxCombo:0,hp:100,judge:'',diff,failed:false,lives:diff.mods.includes('EZ')?2:0,
   counts:{n300:0,n100:0,n50:0,nMiss:0,dropletMiss:0,perfect:0,great:0,good:0,ok:0,meh:0,miss:0},
   catcherX:256,catcherTarget:256,hyper:1,hyperTargetX:null,keys:new Set(),pressedAt:{},taikoSpecialHits:0};maniaInput.clear();activePointers.clear();held=false;
  if(mode==='taiko')notes=taikoNotes(map);
@@ -358,8 +358,14 @@ function customAward(value,comboDelta,countsKey){lastJudgeAt=performance.now();
  if(countsKey)custom.counts[countsKey]++;
  custom.score+=value;
  if(comboDelta>0){custom.combo++;custom.maxCombo=Math.max(custom.maxCombo,custom.combo);custom.hp=Math.min(100,custom.hp+2)}
- else if(comboDelta<0){custom.combo=0;custom.hp=Math.max(0,custom.hp-8)}
- if(custom.hp<=0&&!custom.diff.noFail)custom.failed=true}
+ else if(comboDelta<0){custom.combo=0;
+  // Sudden Death: a combo-breaking miss (taiko/mania MISS, catch fruit
+  // or large droplet) empties the bar; small droplets and bananas
+  // have comboDelta 0 and never trigger it.
+  custom.hp=custom.diff.suddenDeath?0:Math.max(0,custom.hp-8)}
+ if(custom.hp<=0&&!custom.diff.noFail){
+  if(custom.lives>0){custom.lives--;custom.hp=80;custom.judge='LIFE'}
+  else custom.failed=true}}
 function draw(){
  const c=$('cv'),x=c.getContext('2d');
  // fit 512x384 playfield into the real canvas box, letterboxed, so
