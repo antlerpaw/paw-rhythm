@@ -356,15 +356,35 @@ export function maniaColumn(x,keys){return clamp(Math.floor(x/512*keys),0,keys-1
 export function mirrorColumn(column,keys){
   return clamp(keys-1-column,0,keys-1);
 }
-export function maniaNotes(map,override=0,mirror=false){
+// Random (mania only, 1.00x): columns are shuffled by a seeded
+// permutation, so every original column lands on one new column for
+// the whole play. Chords stay chords, holds move whole and timing is
+// untouched; only the pattern reading changes. Same seed, same chart,
+// so a shuffle is reproducible in tests. A shuffle that would leave
+// every column in place rotates by one instead, 1K excepted.
+export function randomPermutation(keys,seed=0){
+  const n=clamp(Math.round(keys)||1,1,18);
+  const perm=Array.from({length:n},(_,i)=>i);
+  let s=(Math.floor(Math.abs(seed||0))>>>0)||0x9e3779b9;
+  const next=()=>{s^=s<<13;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296};
+  for(let i=n-1;i>0;i--){const j=Math.floor(next()*(i+1));
+    [perm[i],perm[j]]=[perm[j],perm[i]]}
+  if(n>1&&perm.every((c,i)=>c===i))perm.push(perm.shift());
+  return perm;
+}
+export function maniaNotes(map,override=0,mirror=false,randomSeed=null){
   const keys=maniaKeyCount(map,override);
+  const perm=randomSeed===null||randomSeed===undefined?null
+    :randomPermutation(keys,randomSeed);
   const notes=[];
   for(const o of map.objects||[]){
     if(o.kind==='spinner')continue; // spinners do not convert to mania notes
     const hold=o.kind==='hold'||o.kind==='slider';
-    const column=maniaColumn(o.x,keys);
+    let column=maniaColumn(o.x,keys);
+    if(mirror)column=mirrorColumn(column,keys);
+    if(perm)column=perm[column];
     notes.push({time:o.time,endTime:hold?o.endTime:o.time,
-      column:mirror?mirrorColumn(column,keys):column,hold,keys,color:o.color,
+      column,hold,keys,color:o.color,
       done:false,holding:false,headError:null,headMissed:false,broke:false});
   }
   return notes.sort((a,b)=>a.time-b.time||a.column-b.column);

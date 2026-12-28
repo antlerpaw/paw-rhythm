@@ -7,7 +7,7 @@ import {catchObjects,catchWidth,catcherScale,catchJudge,catchAccuracy,catchGrade
   hyperDashModifier,maniaWindows,judgeMania,judgeManiaHold,maniaNotes,
   maniaKeyCount,maniaColumn,maniaAccuracy,maniaKeys,GAME_MODES,
   createManiaInputTracker,taikoNotes,taikoNoteScore,taikoSpecialHit,taikoNoteHit,taikoNoteUpdate,
-  maniaNotePress,maniaNoteRelease,maniaNoteUpdate,accuracyProgress,mirrorColumn} from '../modes.js';
+  maniaNotePress,maniaNoteRelease,maniaNoteUpdate,accuracyProgress,mirrorColumn,randomPermutation} from '../modes.js';
 
 test('four game modes catalog',()=>{
   assert.deepEqual(GAME_MODES.map(m=>m.id),['standard','taiko','catch','mania']);
@@ -380,4 +380,41 @@ test('mirror mod flips mania columns, centre and holds included',()=>{
   // builtin convert: mirrored columns are the flip of plain ones
   const b=maniaNotes(builtinMap()),bm=maniaNotes(builtinMap(),0,true);
   assert.deepEqual(bm.map(n=>n.column),b.map(n=>3-n.column));
+});
+
+test('random mod shuffles mania columns by seeded permutation',()=>{
+  for(const k of[1,4,5,7,10])for(const seed of[0,1,42,2147483646]){
+    const p=randomPermutation(k,seed);
+    assert.deepEqual([...p].sort((a,b)=>a-b),
+      Array.from({length:k},(_,i)=>i),'permutation of columns');
+    assert.deepEqual(randomPermutation(k,seed),p,'same seed, same shuffle');
+    if(k>1)assert.ok(p.some((c,i)=>c!==i),'never identity above 1K');
+  }
+  assert.deepEqual(randomPermutation(1,42),[0]);
+  // different seeds give different charts on a wide layout
+  const seeds=new Set(Array.from({length:20},(_,s)=>
+    randomPermutation(7,s+1).join(',')));
+  assert.ok(seeds.size>10);
+  const map={mode:3,difficulty:{cs:4},objects:[
+    {kind:'circle',x:64,time:1000,endTime:1000},
+    {kind:'circle',x:448,time:1000,endTime:1000},
+    {kind:'hold',x:192,time:1500,endTime:2500},
+    {kind:'circle',x:64,time:3000,endTime:3000},
+    {kind:'spinner',x:256,time:4000,endTime:5000}]};
+  const plain=maniaNotes(map),rd=maniaNotes(map,0,false,42);
+  const perm=randomPermutation(4,42);
+  // chord at 1000 stays a chord, same column maps consistently
+  assert.deepEqual(rd.filter(n=>n.time===1000).map(n=>n.column).sort(),
+    [perm[0],perm[3]].sort());
+  assert.equal(rd.find(n=>n.time===3000).column,perm[0]);
+  assert.equal(rd.find(n=>n.hold).column,perm[1]);
+  // timing, hold span and count untouched, spinner still skipped
+  assert.deepEqual(rd.map(n=>[n.time,n.endTime,n.hold]),
+    plain.map(n=>[n.time,n.endTime,n.hold]));
+  // MR then RD composes: flip first, then permute
+  const both=maniaNotes(map,0,true,42);
+  assert.equal(both.find(n=>n.time===3000).column,perm[3]);
+  // builtin convert keeps note count under RD
+  assert.equal(maniaNotes(builtinMap(),0,false,7).length,
+    maniaNotes(builtinMap()).length);
 });

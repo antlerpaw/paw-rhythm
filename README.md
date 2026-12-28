@@ -15,6 +15,17 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Random mod. RD used to be missing, so a mania chart
+  could not be shuffled the osu way. RD now sits beside MR in song
+  select at 1.00x score: in Mania a seeded column permutation moves
+  every original column to one new column for the whole play, with a
+  fresh seed each play, so chords stay chords, holds move whole,
+  timing is untouched and the shuffle is never identity above 1K.
+  RD stacks with MR, FI and speed mods and has no conflicts; in the
+  other three modes only the 1.00x multiplier applies. PL: RD to
+  mania shuffle kolumn 1.00x, seed co gre, akordy i holdy w calosci,
+  czas bez zmian, nigdy identity powyzej 1K. Tests 102/102.
+
 - 2026-12-28: Mirror mod. MR used to be missing, so a mania chart
   could not be flipped the osu way. MR now sits beside AC in song
   select at 1.00x score: in Mania every note flips to the mirrored

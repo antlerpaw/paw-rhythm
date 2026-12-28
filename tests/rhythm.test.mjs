@@ -803,5 +803,20 @@ test('mirror mod: 1.00x mania flag, stacks, index wires the flip',()=>{
   assert.equal(stack.scoreMultiplier,1.12);
   assert.equal(stack.mirror,true);assert.equal(stack.fadeIn,true);
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-  assert.ok(html.includes('maniaNotes(map,settings.maniaKeys,diff.mirror)'));
+  assert.ok(html.includes('maniaNotes(map,settings.maniaKeys,diff.mirror,'));
+});
+
+test('random mod: 1.00x mania flag, stacks, index seeds each play',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const rd=applyMods(base,['RD']);
+  assert.equal(rd.random,true);
+  assert.equal(MODS.RD.name,'Random');
+  assert.equal(rd.scoreMultiplier,1,'RD is 1.00x');
+  assert.equal(applyMods(base,[]).random,false);
+  const stack=applyMods(base,['RD','MR','DT','FI']);
+  assert.deepEqual(stack.mods,['RD','MR','DT','FI']);
+  assert.equal(stack.scoreMultiplier,1.12);
+  assert.equal(stack.random,true);assert.equal(stack.mirror,true);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('diff.random?Math.floor(Math.random()*2147483647):null'));
 });
