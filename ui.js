@@ -8,7 +8,7 @@
 export const RHYTHM_MODS=[
   {id:'EZ',label:'Easy'},{id:'NF',label:'No Fail'},
   {id:'HT',label:'Half Time'},{id:'HR',label:'Hard Rock'},
-  {id:'DT',label:'Double Time'},{id:'HD',label:'Hidden'},
+  {id:'DT',label:'Double Time'},{id:'NC',label:'Nightcore'},{id:'HD',label:'Hidden'},
 ];
 export function formatScore(score){
   return String(Math.max(0,Math.floor(score||0))).padStart(8,'0');
@@ -51,8 +51,9 @@ export function toggleMod(mods,mod){
   const next=new Set(mods);
   if(next.has(mod))next.delete(mod);
   else{
-    if(mod==='DT')next.delete('HT');
-    if(mod==='HT')next.delete('DT');
+    if(mod==='DT'){next.delete('HT');next.delete('NC')}
+    if(mod==='NC'){next.delete('HT');next.delete('DT')}
+    if(mod==='HT'){next.delete('DT');next.delete('NC')}
     if(mod==='HR')next.delete('EZ');
     if(mod==='EZ')next.delete('HR');
     next.add(mod);

@@ -145,18 +145,25 @@ export function scoreV1Hit(hitValue,comboBefore,diffMult,modMult=1){
 export const MODS={
   EZ:{name:'Easy',score:.5},NF:{name:'No Fail',score:.5},
   HT:{name:'Half Time',score:.3,speed:.75},HR:{name:'Hard Rock',score:1.06},
-  DT:{name:'Double Time',score:1.12,speed:1.5},HD:{name:'Hidden',score:1.06},
+  DT:{name:'Double Time',score:1.12,speed:1.5},
+  NC:{name:'Nightcore',score:1.12,speed:1.5,pitchShift:true},
+  HD:{name:'Hidden',score:1.06},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
 // through the preempt and hit-window formulas.
 export function applyMods(difficulty,mods=[]){
   const set=new Set(mods);
+  // Nightcore is the pitch shifted Double Time variant, not a second
+  // speed mod stacked on it: NC wins over DT and HT, so speed and the
+  // 1.12 score multiplier apply once, with pitchShift as the only
+  // difference from DT.
+  if(set.has('NC')){set.delete('DT');set.delete('HT')}
   let{hp,cs,od,ar}=difficulty;
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
   if(set.has('EZ')){cs/=2;ar/=2;od/=2;hp/=2}
-  const speed=set.has('DT')?1.5:set.has('HT')?.75:1;
+  const speed=(set.has('DT')||set.has('NC'))?1.5:set.has('HT')?.75:1;
   if(speed!==1){
     ar=clamp(arFromPreempt(preemptMs(ar)/speed),0,11);
     od=clamp((80-hitWindows(od).great/speed)/6,0,11);
@@ -164,7 +171,8 @@ export function applyMods(difficulty,mods=[]){
   let scoreMultiplier=1;
   for(const m of set)if(MODS[m])scoreMultiplier*=MODS[m].score;
   return{...difficulty,hp,cs,od,ar,speed,scoreMultiplier,
-    mods:[...set],noFail:set.has('NF'),hidden:set.has('HD')};
+    mods:[...set],noFail:set.has('NF'),hidden:set.has('HD'),
+    nightcore:set.has('NC'),pitchShift:set.has('NC')};
 }
 
 // ---- slider curve geometry ----------------------------------------------

@@ -15,6 +15,18 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Nightcore mod. NC used to be missing, so the pitch
+  shifted Double Time variant could not be picked at all. NC now sits
+  beside DT in song select in all four modes: same 1.5x speed, same
+  effective AR and OD, same 1.12 score multiplier, and pitch raised
+  with the tempo as the only difference. Imported audio plays with
+  pitch preservation off, the builtin synth melody and bass shift up
+  by the speed factor, and previews reset pitch preservation. NC
+  replaces DT and HT in the mod toggle and never stacks with them in
+  `applyMods`, so speed and score apply once. PL: NC to DT z
+  podniesionym tonem, 1.5x i 1.12 jak DT, nie laczy sie z DT ani HT.
+  Tests 88/88.
+
 - 2026-12-27: Music Pass songs and cosmetics work in Paw Rhythm.
   Paw Night, Mofumofu Rave and Aurora Anthem are original synth
   charts that unlock from the shared Pawverse save on the same
@@ -334,7 +346,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT HR DT HD, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT HR DT NC HD, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 

@@ -72,3 +72,16 @@ test('audio unlocks on first gesture and resumes interrupted context',async()=>{
   assert.match(html,/pawAudio\.unlock\(\)/);
   assert.match(html,/audioUnlocked=ok/);
 });
+test('nightcore pitch shifts builtin music, DT speed alone does not',async()=>{
+  const {PawAudio}=await import('../audio.js');
+  const firstFreq=(speed,pitchShift)=>{
+    const a=new PawAudio(),freqs=[];
+    a.ensure=()=>true;a.tone=f=>freqs.push(f);
+    a.startBuiltin('Normal',speed,pitchShift);a.stopBuiltin();
+    return freqs[0];
+  };
+  const base=builtinMelody('Normal')[0];
+  assert.equal(firstFreq(1.5,false),base,'DT keeps pitch');
+  assert.equal(firstFreq(1.5,true),base*1.5,'NC raises pitch with tempo');
+  assert.equal(firstFreq(1,false),base);
+});

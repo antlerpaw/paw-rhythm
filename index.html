@@ -202,7 +202,7 @@ function startMenuMusic(){
  if(!settings.musicOn)return;
  pawAudio.setVolumes(settings.volume,settings.volume);
  if(audio&&maps[selected]?.source==='imported'){pawAudio.stopBuiltin();
-  audio.volume=settings.volume;audio.playbackRate=1;
+  audio.volume=settings.volume;audio.playbackRate=1;audio.preservesPitch=true;
   audio.currentTime=previewStartMs(map)/1000;audio.play().catch(()=>{});
   $('nowPlaying').textContent='Now playing preview: '+map.title}
  else{audio?.pause();pawAudio.startBuiltin(map?.version||'Normal',1);
@@ -211,7 +211,7 @@ function startPreview(){
  if(!settings.musicOn){$('status').textContent='Music is off in Settings.';return}
  audioStarted=true;pawAudio.ensure();pawAudio.setVolumes(settings.volume,settings.volume);
  if(audio&&maps[selected]?.source==='imported'){pawAudio.stopBuiltin();
-  audio.volume=settings.volume;audio.playbackRate=1;
+  audio.volume=settings.volume;audio.playbackRate=1;audio.preservesPitch=true;
   audio.currentTime=previewStartMs(map)/1000;
   audio.play().then(()=>{$('status').textContent='Preview playing from '+Math.round(previewStartMs(map)/1000)+'s, imported audio stays local.'})
    .catch(()=>{$('status').textContent='Preview blocked, tap Preview music again.'});
@@ -311,8 +311,8 @@ function start(){
  cursor={x:256,y:192};target={...cursor};particles=[];trail=[];lastBurstCount=0;lastCombo=0;countdownEnd=performance.now()+900;pauseTotal=0;pausedAt=0;lastFrame=performance.now();
  startAt=performance.now()+state.leadIn/state.speed;
  clearTimeout(previewTimer);
- if(settings.musicOn&&audio&&maps[selected]?.source==='imported'){pawAudio.stopBuiltin();audio.volume=settings.volume;audio.playbackRate=state.speed;audio.currentTime=0;audio.play().catch(()=>{})}
- else if(settings.musicOn&&audioStarted){audio?.pause();pawAudio.setVolumes(settings.volume,settings.volume);pawAudio.startBuiltin(map.version,state.speed)}
+ if(settings.musicOn&&audio&&maps[selected]?.source==='imported'){pawAudio.stopBuiltin();audio.volume=settings.volume;audio.playbackRate=state.speed;audio.preservesPitch=!diff.pitchShift;if('webkitPreservesPitch' in audio)audio.webkitPreservesPitch=!diff.pitchShift;audio.currentTime=0;audio.play().catch(()=>{})}
+ else if(settings.musicOn&&audioStarted){audio?.pause();pawAudio.setVolumes(settings.volume,settings.volume);pawAudio.startBuiltin(map.version,state.speed,diff.pitchShift)}
  $('modeLabel').textContent=(practiceRun?'Practice · ':'')+GAME_MODES.find(m=>m.id===mode).label;$('help').textContent=HELP[mode];$('pauseBtn').textContent='Pause';
  show('game');requestAnimationFrame(loop)}
 function saveScore(score,acc,grade,maxCombo){
@@ -658,7 +658,7 @@ addEventListener('keyup',e=>{
   if(e.code==='ArrowRight'||e.code==='KeyX')custom.keys.delete('right');
   if(e.code==='ShiftLeft'||e.code==='ShiftRight')custom.keys.delete('dash')}
  if(mode==='mania'){const col=maniaInput.release('key:'+e.code);if(col!==null)maniaRelease(col)}});
-function pause(){if(pausedAt){pauseTotal+=performance.now()-pausedAt;pausedAt=0;lastFrame=performance.now();if(settings.musicOn&&audio&&maps[selected]?.source==='imported')audio.play().catch(()=>{});else if(settings.musicOn&&audioStarted)pawAudio.startBuiltin(map.version,state.speed);requestAnimationFrame(loop);$('pauseBtn').textContent='Pause';document.body.classList.remove('paused')}
+function pause(){if(pausedAt){pauseTotal+=performance.now()-pausedAt;pausedAt=0;lastFrame=performance.now();if(settings.musicOn&&audio&&maps[selected]?.source==='imported')audio.play().catch(()=>{});else if(settings.musicOn&&audioStarted)pawAudio.startBuiltin(map.version,state.speed,mods.has('NC'));requestAnimationFrame(loop);$('pauseBtn').textContent='Pause';document.body.classList.remove('paused')}
  else{pausedAt=performance.now();audio?.pause();pawAudio.stopBuiltin();$('pauseBtn').textContent='Resume';document.body.classList.add('paused');draw()}}
 $('pauseBtn').onclick=pause;$('retryBtn').onclick=start;$('quitBtn').onclick=()=>{pawAudio.stopBuiltin();audio?.pause();show('select');if(audioStarted)startPreview()};
 $('againBtn').onclick=start;

@@ -105,17 +105,19 @@ export class PawAudio{
   }
   // Builtin original music loop. Browsers require a user gesture before
   // audio can start, so callers invoke this from clicks and key presses.
-  startBuiltin(version='Normal',speed=1){
+  startBuiltin(version='Normal',speed=1,pitchShift=false){
     if(!this.ensure())return false;
     this.stopBuiltin();this.version=version;this.speed=speed;this.step=0;this.playing=true;
     const melody=builtinMelody(version);
     const song=MUSIC_PASS_SONGS.find(x=>x.version===version);
     const stepMs=(song?song.step:60000/BUILTIN_BPM/2)/speed;
+    // Nightcore raises pitch with tempo; DT and HT keep pitch.
+    const pitch=pitchShift?speed:1;
     const playStep=()=>{
-      const freq=melody[this.step%melody.length];
+      const freq=melody[this.step%melody.length]*pitch;
       if(freq)this.tone(freq,freq,stepMs/1000*.9,'triangle',.35,this.musicGain);
-      if(this.step%4===0)this.tone(130.81,65.4,.18,'sine',.5,this.musicGain);
-      if(this.step%8===4)this.tone(196,98,.12,'sine',.35,this.musicGain);
+      if(this.step%4===0)this.tone(130.81*pitch,65.4*pitch,.18,'sine',.5,this.musicGain);
+      if(this.step%8===4)this.tone(196*pitch,98*pitch,.12,'sine',.35,this.musicGain);
       this.step++;
     };
     playStep();this.timer=setInterval(playStep,stepMs);return true;
