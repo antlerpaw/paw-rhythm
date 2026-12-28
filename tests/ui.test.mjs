@@ -12,7 +12,7 @@ test('osu ui helpers format score, length, stars and results',()=>{
   assert.ok(difficultyStars(builtinMap('Hard'))>difficultyStars(builtinMap('Easy')));
   assert.deepEqual(resultRows({n300:25,n100:2,n50:1,nMiss:3}).map(r=>r.value),
     [25,2,1,3]);
-  assert.deepEqual(RHYTHM_MODS.map(m=>m.id),['EZ','NF','HT','HR','DT','NC','HD','SD']);
+  assert.deepEqual(RHYTHM_MODS.map(m=>m.id),['EZ','NF','HT','HR','DT','NC','HD','SD','PF']);
 });
 
 test('builtin difficulties and song select filtering',()=>{
@@ -39,6 +39,13 @@ test('mods toggle with osu conflicts',()=>{
   assert.deepEqual([...toggleMod(new Set(['NF']),'SD')],['SD']);
   assert.deepEqual([...toggleMod(new Set(['SD']),'NF')],['NF']);
   assert.deepEqual([...toggleMod(new Set(['SD','HD']),'SD')],['HD']);
+  // Perfect is the stricter SD variant: it replaces SD and NF, and
+  // picking SD or NF drops it back off.
+  assert.deepEqual([...toggleMod(new Set(['SD']),'PF')],['PF']);
+  assert.deepEqual([...toggleMod(new Set(['NF']),'PF')],['PF']);
+  assert.deepEqual([...toggleMod(new Set(['PF']),'SD')],['SD']);
+  assert.deepEqual([...toggleMod(new Set(['PF']),'NF')],['NF']);
+  assert.deepEqual([...toggleMod(new Set(['PF','HD']),'PF')],['HD']);
 });
 
 test('index ships song select, four modes, HUD, pause and results',()=>{

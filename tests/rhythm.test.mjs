@@ -407,3 +407,56 @@ test('sudden death: miss fails, tick fails, tail miss does not',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('custom.diff.suddenDeath'));
 });
+
+test('perfect: SS or quit, non-300 fails, EZ lives absorb',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const pf=applyMods(base,['PF']);
+  assert.equal(pf.perfect,true);assert.equal(pf.suddenDeath,false);
+  assert.ok(Math.abs(pf.scoreMultiplier-1)<1e-9,'PF is 1.00x');
+  // PF replaces SD, NF wins over PF so Practice never perfect-fails
+  assert.deepEqual(applyMods(base,['SD','PF']).mods,['PF']);
+  const nf=applyMods(base,['PF','NF']);
+  assert.equal(nf.perfect,false);assert.deepEqual(nf.mods,['NF']);
+  // a 300 keeps playing, a 100 fails at once (SD would not)
+  {const st=createRhythmState(practiceMap(),{mods:['PF']});
+   const o=st.objects[0];
+   assert.equal(rhythmTap(st,o.time,o.x,o.y),'300');
+   assert.equal(st.failed,false);}
+  {const st=createRhythmState(practiceMap(),{mods:['PF']});
+   const o=st.objects[0];
+   assert.equal(rhythmTap(st,o.time+100,o.x,o.y),'100');
+   assert.equal(st.failed,true);assert.equal(st.hp,0);}
+  // EZ extra lives absorb PF failures, then the play really fails
+  const ez=createRhythmState(practiceMap(),{mods:['EZ','PF']});
+  for(let i=0;i<3;i++){
+    rhythmUpdate(ez,ez.objects[i].time+250);
+    if(i<2){assert.equal(ez.failed,false);assert.equal(ez.lives,1-i)}
+  }
+  assert.equal(ez.failed,true);assert.equal(ez.lives,0);
+  // slider tick miss and head miss fail PF, tail miss alone also
+  // fails PF through the under-300 final judgement (SD spares it)
+  const mk=()=>{
+    const s=createRhythmState(practiceMap(),{mods:['PF']});
+    const slider=s.objects.find(o=>o.kind==='slider');
+    for(const o of s.objects)if(o.time<slider.time)o.state='done';
+    return{s,slider};
+  };
+  {const{s,slider}=mk();rhythmTap(s,slider.time,slider.x,slider.y);
+   const tick=slider.ticks[0];
+   rhythmMove(s,tick.time,0,0,true);rhythmUpdate(s,tick.time);
+   assert.equal(s.failed,true,'tick miss fails PF');}
+  {const{s,slider}=mk();rhythmUpdate(s,slider.time+250);
+   assert.equal(s.failed,true,'head miss fails PF');}
+  {const{s,slider}=mk();rhythmTap(s,slider.time,slider.x,slider.y);
+   for(let t=slider.time;t<=slider.endTime-100;t+=25){
+     const ball=sliderBallAt(slider,t);
+     rhythmMove(s,t,ball.x,ball.y,true);rhythmUpdate(s,t);
+   }
+   rhythmMove(s,slider.endTime+25,0,0,false);
+   rhythmUpdate(s,slider.endTime+25);
+   assert.equal(slider.tailHit,false);
+   assert.equal(s.failed,true,'tail miss fails PF');}
+  // custom modes share the rule through customAward in index.html
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('custom.diff.perfect'));
+});

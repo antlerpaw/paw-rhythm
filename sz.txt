@@ -28,3 +28,4 @@ c+PR Grade=HD:SS>SSH,S>SH Silver; A+HD=A,F=F;LifeBuckets=SSH,SHOwn;FL,FI=RuleOnl
 c+PR MusicPass K=Song3,Trail,Banner,Wrap,Style,Emote,Skin;Eq>ComboCol+Cursor;XP>Pass;Lock=Visible
 c+PR Mod=NC;Spd1.5;Score1.12;PitchUp;DT/HT excl;Stack=0
 c+PR Mod=SD;Score1.00;Miss/TickMiss>Fail;TailMiss/SmallDrop/Banana=0;EZLivesAbsorb;NF excl SD
+c+PR Mod=PF;Score1.00;SSorQuit;NonMax>Fail;SliderHead/TailMiss>Fail;TaikoOK/Mania<PERFECT/SmallDropMiss>Fail;Banana=0;EZLivesAbsorb;NF/SD excl PF

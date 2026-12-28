@@ -148,6 +148,7 @@ export const MODS={
   DT:{name:'Double Time',score:1.12,speed:1.5},
   NC:{name:'Nightcore',score:1.12,speed:1.5,pitchShift:true},
   HD:{name:'Hidden',score:1.06},SD:{name:'Sudden Death',score:1},
+  PF:{name:'Perfect',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -161,7 +162,10 @@ export function applyMods(difficulty,mods=[]){
   if(set.has('NC')){set.delete('DT');set.delete('HT')}
   // Sudden Death and No Fail contradict each other: NF wins, which
   // also keeps Practice (forced NF) from failing a new player out.
-  if(set.has('NF'))set.delete('SD')
+  // Perfect is the stricter Sudden Death variant (SS or quit), so it
+  // replaces SD and NF wins over it the same way.
+  if(set.has('NF')){set.delete('SD');set.delete('PF')}
+  if(set.has('PF'))set.delete('SD')
   let{hp,cs,od,ar}=difficulty;
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
@@ -176,7 +180,7 @@ export function applyMods(difficulty,mods=[]){
   return{...difficulty,hp,cs,od,ar,speed,scoreMultiplier,
     mods:[...set],noFail:set.has('NF'),hidden:set.has('HD'),
     nightcore:set.has('NC'),pitchShift:set.has('NC'),
-    suddenDeath:set.has('SD')};
+    suddenDeath:set.has('SD'),perfect:set.has('PF')};
 }
 
 // ---- slider curve geometry ----------------------------------------------
@@ -615,6 +619,10 @@ function award(st,value,time,opts={}){
     st.hp=st.difficulty.suddenDeath&&opts.suddenDeath!==false?0
       :clamp(st.hp-hpMissLoss(st.difficulty.hp),0,100);
   }
+  // Perfect: SS or quit, any judgement under 300 empties the bar,
+  // slider final included (a tail miss alone judges under 300 here).
+  // EZ extra lives can still revive, same as Sudden Death.
+  if(st.difficulty.perfect&&value<300)st.hp=0;
   st.judge=value?String(value):'MISS';st.judgeAt=time;
   st.bursts.push({label:st.judge,at:time});
   checkFail(st);
@@ -626,10 +634,11 @@ export function checkFail(st){
 }
 function comboUp(st){st.combo++;st.maxCombo=Math.max(st.maxCombo,st.combo)}
 // Missing a slider tick or repeat is a combo break, and under Sudden
-// Death it fails the play; missing the tail never does either.
+// Death or Perfect it fails the play; missing the tail only fails
+// Perfect, through the under-300 slider final judgement in award.
 function sliderPartMiss(st,o){
   o.broken=true;st.combo=0;
-  st.hp=st.difficulty.suddenDeath?0
+  st.hp=st.difficulty.suddenDeath||st.difficulty.perfect?0
     :clamp(st.hp-hpTickMissLoss(st.difficulty.hp),0,100);
   checkFail(st);
 }
@@ -703,8 +712,10 @@ export function rhythmUpdate(st,time){
     }
     if(o.state==='pending'&&o.kind==='slider'&&time>o.time+w.meh){
       // head missed: a break, not a MISS, ticks and tail can still salvage
+      // under Sudden Death, but Perfect cannot reach SS any more
       o.state='sliding';o.headHit=false;o.broken=true;st.combo=0;
       st.judge='MISS';st.judgeAt=time;
+      if(d.perfect){st.hp=0;checkFail(st)}
     }
     if(o.state==='sliding'){
       // tracking is read live from cursor and held state at each part's

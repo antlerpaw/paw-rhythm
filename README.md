@@ -15,6 +15,19 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Perfect mod. PF used to be missing, so an SS-or-quit
+  play could not be picked at all. PF now sits beside SD in song
+  select in all four modes at 1.00x score: any non-max judgement
+  empties the HP bar at once, a Standard 100 or 50, a slider tick,
+  head or tail miss through the under-300 final, a Taiko OK, a
+  Mania judgement under PERFECT and a missed Catch small droplet,
+  while caught Catch drops are max for their object and bananas
+  never enter accuracy. EZ extra lives absorb PF failures in every
+  mode, PF replaces SD and NF in the mod toggle, and NF wins in
+  `applyMods` so Practice stays fail free. PL: PF to SS albo fail,
+  1.00x, kazdy nie-max failuje, zycia EZ chronia, NF wyklucza PF.
+  Tests 90/90.
+
 - 2026-12-28: Sudden Death mod. SD used to be missing, so a play
   could not fail on the first miss the wiki way. SD now sits in
   song select in all four modes at 1.00x score: a missed circle or
@@ -359,7 +372,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT HR DT NC HD SD, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT HR DT NC HD SD PF, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 
