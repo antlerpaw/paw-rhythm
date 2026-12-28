@@ -196,7 +196,7 @@ export const MODS={
   FR:{name:'Freeze Frame',score:1},BU:{name:'Bubbles',score:1},
   GR:{name:'Grow',score:1},DF:{name:'Deflate',score:1},
   TC:{name:'Traceable',score:1.02},WG:{name:'Wiggle',score:1},
-  DP:{name:'Depth',score:1},
+  DP:{name:'Depth',score:1},RP:{name:'Repel',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -248,6 +248,10 @@ export function applyMods(difficulty,mods=[]){
   // Depth scales and fades objects in from far away, so it cannot
   // stack with the other size mods Grow and Deflate. DP wins anyway.
   if(set.has('DP')){set.delete('GR');set.delete('DF')}
+  // Repel pushes objects away from the cursor itself, so Autoplay
+  // cannot also drive the play; the wiki lists AT incompatible.
+  // RP wins anyway, same as Wiggle.
+  if(set.has('RP'))set.delete('AT')
   let{hp,cs,od,ar}=difficulty;
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
@@ -271,7 +275,8 @@ export function applyMods(difficulty,mods=[]){
     barrelRoll:set.has('BR'),strictTracking:set.has('ST'),
     swap:set.has('SW'),scoreV2:set.has('SV'),freezeFrame:set.has('FR'),
     bubbles:set.has('BU'),grow:set.has('GR'),deflate:set.has('DF'),
-    traceable:set.has('TC'),wiggle:set.has('WG'),depth:set.has('DP')};
+    traceable:set.has('TC'),wiggle:set.has('WG'),depth:set.has('DP'),
+    repel:set.has('RP')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -449,6 +454,50 @@ export function depthState(time,objectTime,preempt){
   const f=clamp(1-(objectTime-time)/preempt,0,1);
   return{scale:DEPTH_START_SCALE+(1-DEPTH_START_SCALE)*f,
     alpha:DEPTH_START_ALPHA+(1-DEPTH_START_ALPHA)*f};
+}
+
+// Repel (RP, 1.00x here, Standard only, unranked in lazer): hit
+// objects flee the cursor. Within 180 osu!pixels of the charted
+// centre an object is pushed directly away from the cursor by
+// (1 - d/180) * 48 px, so the push is strongest up close, 48 px
+// with the cursor dead on the centre (deterministically +x there,
+// since away has no direction), and fades to nothing at 180 px.
+// A circle or slider moves as one rigid body by its head offset.
+// The drawn position is the judged position: taps and slider
+// tracking read the same offset the drawing used, so the target
+// is the repelled centre, never the charted one. The autopilot
+// cursor aims at that repelled centre (+x, as drawn with the
+// cursor on the charted centre).
+// Spinners stay centred; timing, radius and judgements are nomod.
+// Incompatible with AT; other modes only get the 1.00x multiplier.
+export const REPEL_RADIUS=180,REPEL_MAX_PUSH=48;
+export function repelOffset(o,cursor){
+  if(!o||o.kind==='spinner'||!cursor
+    ||!Number.isFinite(o.x)||!Number.isFinite(o.y)
+    ||!Number.isFinite(cursor.x)||!Number.isFinite(cursor.y))
+    return{x:0,y:0};
+  const dx=o.x-cursor.x,dy=o.y-cursor.y,d=Math.hypot(dx,dy);
+  if(d>=REPEL_RADIUS)return{x:0,y:0};
+  const push=(1-d/REPEL_RADIUS)*REPEL_MAX_PUSH;
+  if(d===0)return{x:push,y:0};
+  return{x:dx/d*push,y:dy/d*push};
+}
+export function repelPos(o,cursor,repel=true){
+  const off=repel?repelOffset(o,cursor):{x:0,y:0};
+  return{x:o.x+off.x,y:o.y+off.y};
+}
+// Combined drawn offset for an object: Wiggle sway plus Repel push,
+// each gated by its own mod, so WG and RP stack as one rigid shift
+// and every reader (drawing, taps, tracking, autopilot, bursts)
+// agrees on where the object is.
+function objectOffset(time,o,d,cursor){
+  const w=d.wiggle?wiggleOffset(time,o):{x:0,y:0};
+  const r=d.repel?repelOffset(o,cursor):{x:0,y:0};
+  return{x:w.x+r.x,y:w.y+r.y};
+}
+function objectPos(time,o,d,cursor){
+  const off=objectOffset(time,o,d,cursor);
+  return{x:o.x+off.x,y:o.y+off.y};
 }
 // Spun Out: spinners spin themselves at a fixed 287 RPM (the wiki rate,
 // slower than the 477 RPM manual cap), no cursor input read. Full spins
@@ -843,8 +892,13 @@ export const AUTOPILOT_SPINNER_RPM=477;
 export function autopilotCursor(st,time){
   const sliding=st.objects.find(o=>o.state==='sliding');
   if(sliding){const b=sliderBallAt(sliding,Math.min(time,sliding.endTime));
-    if(!st.difficulty.wiggle)return b;
-    const off=wiggleOffset(time,sliding);return{x:b.x+off.x,y:b.y+off.y}}
+    const d=st.difficulty;
+    if(!d.wiggle&&!d.repel)return b;
+    const w=d.wiggle?wiggleOffset(time,sliding):{x:0,y:0};
+    // Repel: aim at the repelled ball, +x as drawn with the cursor
+    // on the slider head, same deterministic centre as circles.
+    const r=d.repel?repelOffset(sliding,sliding):{x:0,y:0};
+    return{x:b.x+w.x+r.x,y:b.y+w.y+r.y}}
   const next=st.objects.find(o=>o.state==='pending');
   if(!next){
     const last=st.objects[st.objects.length-1];
@@ -856,8 +910,13 @@ export function autopilotCursor(st,time){
     const a=-Math.PI/2-(time-next.time)/1000*AUTOPILOT_SPINNER_RPM/60*2*Math.PI;
     return{x:256+80*Math.cos(a),y:192+80*Math.sin(a)};
   }
-  const target=next.kind==='spinner'?{x:256,y:192}
+  let target=next.kind==='spinner'?{x:256,y:192}
     :wigglePos(time,next,st.difficulty.wiggle);
+  // Repel: aim at the repelled centre, +x as drawn with the cursor
+  // on the charted centre, so AP chases where the object fled to.
+  if(next.kind!=='spinner'&&st.difficulty.repel){
+    const off=repelOffset(next,next);
+    target={x:target.x+off.x,y:target.y+off.y}}
   const arrive=next.kind==='spinner'?next.time
     :next.time-hitWindows(st.difficulty.od).meh;
   if(time>=arrive)return target;
@@ -985,7 +1044,7 @@ function award(st,value,time,opts={}){
   st.judge=value?String(value):'MISS';st.judgeAt=time;
   const bo=opts.object;
   const boPos=bo&&bo.kind!=='spinner'
-    ?wigglePos(time,bo,st.difficulty.wiggle):null;
+    ?objectPos(time,bo,st.difficulty,st.cursor):null;
   st.bursts.push({label:st.judge,at:time,
     x:bo?(bo.kind==='spinner'?256:boPos.x):256,
     y:bo?(bo.kind==='spinner'?192:boPos.y):192,
@@ -1052,14 +1111,13 @@ export function rhythmTap(st,time,x,y,auto=false){
   if(time<o.time-w.meh||time>o.time+w.meh)return'';
   const judgedR=d.grow?r*growScale(time,o.time,preemptMs(d.ar))
     :d.deflate?r*deflateScale(time,o.time,preemptMs(d.ar)):r;
-  const centre=wigglePos(time,o,d.wiggle);
+  const centre=objectPos(time,o,d,{x,y});
   if(Math.hypot(x-centre.x,y-centre.y)>judgedR)return'';
   const j=judgeCircle(time-o.time,d.od);
   if(o.kind==='circle'){o.state='done';award(st,j.great,time,{object:o});return j.label}
   o.state='sliding';o.headHit=j.great>0;st.held=true;
-  const off=wiggleOffset(time,o);
-  o.following=sliderFollowing(o,time,d.wiggle?x-off.x:x,
-    d.wiggle?y-off.y:y,true,d.cs);
+  const off=objectOffset(time,o,d,{x,y});
+  o.following=sliderFollowing(o,time,x-off.x,y-off.y,true,d.cs);
   if(o.headHit){o.partsHit++;comboUp(st);
     st.hp=clamp(st.hp+1.5,0,100)}
   else st.combo=0;
@@ -1084,14 +1142,14 @@ export function rhythmMove(st,time,x,y,held){
     const from=d.relax?o?.time:o&&o.time-hitWindows(d.od).great;
     if(o&&(o.kind==='circle'||o.kind==='slider')
       &&time>=from&&time<=o.time+hitWindows(d.od).meh
-      &&Math.hypot(x-wigglePos(time,o,d.wiggle).x,
-        y-wigglePos(time,o,d.wiggle).y)<=r){
+      &&Math.hypot(x-objectPos(time,o,d,{x,y}).x,
+        y-objectPos(time,o,d,{x,y}).y)<=r){
       rhythmTap(st,time,x,y,d.relax);
     }
   }
   for(const o of st.objects){
     if(o.state==='sliding'){
-      const off=d.wiggle?wiggleOffset(time,o):{x:0,y:0};
+      const off=objectOffset(time,o,d,{x,y});
       o.following=sliderFollowing(o,time,x-off.x,y-off.y,
         held||d.relax||d.autoplay,d.cs);
       strictTrackingCheck(st,o,time,o.following&&!o.strictBroken);
@@ -1120,8 +1178,8 @@ export function rhythmUpdate(st,time){
     // Relax: cursor already on the object when its time arrives is a
     // click at that time, even if this frame lands past the window.
     if(d.relax&&o.state==='pending'&&(o.kind==='circle'||o.kind==='slider')
-      &&time>=o.time&&Math.hypot(st.cursor.x-wigglePos(o.time,o,d.wiggle).x,
-        st.cursor.y-wigglePos(o.time,o,d.wiggle).y)<=circleRadius(d.cs))
+      &&time>=o.time&&Math.hypot(st.cursor.x-objectPos(o.time,o,d,st.cursor).x,
+        st.cursor.y-objectPos(o.time,o,d,st.cursor).y)<=circleRadius(d.cs))
       rhythmTap(st,o.time,st.cursor.x,st.cursor.y,true);
     // Autoplay clicks each head exactly on its time, even when this
     // frame lands past the window, so a demo play is a perfect play.
@@ -1146,7 +1204,7 @@ export function rhythmUpdate(st,time){
       const tracking=t=>{if(o.strictBroken)return false;
         const c=d.autopilot||d.autoplay
           ?autopilotCursor(st,t):st.cursor;
-        const off=d.wiggle?wiggleOffset(t,o):{x:0,y:0};
+        const off=objectOffset(t,o,d,c);
         return sliderFollowing(o,t,c.x-off.x,c.y-off.y,
           st.held||d.relax||d.autoplay,d.cs)};
       o.following=tracking(Math.min(time,o.endTime));

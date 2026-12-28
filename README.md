@@ -15,6 +15,21 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Repel mod. RP used to be missing, so objects never
+  fled the cursor. RP now sits beside DP in song select at 1.00x
+  here: in Standard every circle and slider is pushed directly
+  away from the cursor within 180 osu!pixels, by
+  (1 - d/180) * 48 px, strongest up close and fading to nothing
+  at 180 px, moving as one rigid body by its head offset. The
+  drawn position is the judged position for taps and slider
+  tracking, autopilot aims at the repelled centre, spinners stay
+  centred, and timing, radius and judgements are nomod. RP
+  excludes AT; in the other three modes only the 1.00x multiplier
+  applies. Deep links can preselect it, for example ?mods=RP&play=1.
+  PL: RP standard 1.00x, kola i slidery uciekaja od kursora do
+  48px w promieniu 180px, pozycja rysowana to pozycja trafienia,
+  spinner w centrum, wyklucza AT. Tests 119/119.
+
 - 2026-12-28: Depth mod. DP used to be missing, so objects always
   appeared at full size and full opacity. DP now sits beside WG in
   song select at 1.00x here: in Standard every circle and slider
@@ -688,7 +703,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW SV FR BU GR DF TC WG DP, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW SV FR BU GR DF TC WG DP RP, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 

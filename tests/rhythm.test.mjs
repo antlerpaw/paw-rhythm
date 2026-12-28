@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1250,4 +1250,61 @@ test('depth: objects scale and fade in from far, judged radius nomod, excludes g
   assert.ok(html.includes('depthState(t,o.time,pre)'));
   assert.ok(html.includes('fade*dep.alpha'));
   assert.ok(!html.includes('!state.difficulty.depth&&t<o.time'));
+});
+
+test('repel: objects flee the cursor, drawn position is judged, excludes autoplay, 1.00x',()=>{
+  const base={hp:5,cs:5,od:5,ar:5,sliderMultiplier:1.4,sliderTickRate:1};
+  const rp=applyMods(base,['RP']);
+  assert.equal(rp.repel,true);assert.equal(MODS.RP.name,'Repel');
+  assert.equal(rp.scoreMultiplier,1,'RP is 1.00x here');
+  assert.equal(applyMods(base,[]).repel,false);
+  assert.ok(Math.abs(applyMods(base,['HD','RP']).scoreMultiplier-1.06)<1e-9);
+  const noAt=applyMods(base,['AT','RP']);
+  assert.equal(noAt.repel,true);assert.equal(noAt.autoplay,false,'RP wins over AT');
+  assert.equal(noAt.mods.includes('AT'),false);
+  // pure helper: no cursor, far cursor and spinner never move
+  const o={kind:'circle',x:200,y:192};
+  assert.deepEqual(repelOffset(o,null),{x:0,y:0});
+  assert.deepEqual(repelOffset(o,{x:NaN,y:192}),{x:0,y:0});
+  assert.deepEqual(repelOffset(o,{x:200-REPEL_RADIUS,y:192}),{x:0,y:0});
+  assert.deepEqual(repelOffset(o,{x:-200,y:192}),{x:0,y:0});
+  assert.deepEqual(repelOffset({kind:'spinner',x:256,y:192},{x:256,y:192}),
+    {x:0,y:0},'spinner stays centred');
+  // dead on the centre pushes the full 48 px, deterministically +x
+  assert.deepEqual(repelOffset(o,{x:200,y:192}),{x:REPEL_MAX_PUSH,y:0});
+  // halfway into the radius pushes half as hard, directly away
+  assert.deepEqual(repelOffset(o,{x:110,y:192}),{x:24,y:0});
+  assert.deepEqual(repelOffset(o,{x:200,y:282}),{x:0,y:-24});
+  const diag=repelOffset(o,{x:200-54,y:192-72}); // d=90, away is (0.6,0.8)
+  assert.ok(Math.abs(diag.x-14.4)<1e-9&&Math.abs(diag.y-19.2)<1e-9);
+  assert.deepEqual(repelPos(o,{x:200,y:192},false),{x:200,y:192});
+  // judged centre is the repelled centre: tapping the charted centre
+  // pushes it 48 px away, past this radius, so nothing judges
+  const st=createRhythmState(builtinMap(),{mods:['RP']});
+  const first=st.objects[0];
+  assert.equal(rhythmTap(st,first.time,first.x,first.y),'');
+  assert.equal(first.state,'pending');
+  // with a big enough circle (CS0, radius 54.4) that same tap on
+  // the charted centre lands inside the repelled circle: judged
+  // centre really is the drawn repelled centre, 48 px off
+  const big=builtinMap();big.difficulty={...big.difficulty,cs:0};
+  const stb=createRhythmState(big,{mods:['RP']});
+  const fb=stb.objects[0];
+  assert.equal(rhythmTap(stb,fb.time,fb.x,fb.y),'300');
+  // autopilot aims at the repelled centre (+x from charted) and
+  // follows the repelled ball the same way
+  const st2=createRhythmState(builtinMap(),{mods:['AP','RP']});
+  const f2=st2.objects[0],aim=autopilotCursor(st2,f2.time);
+  assert.deepEqual(aim,{x:f2.x+REPEL_MAX_PUSH,y:f2.y},
+    'AP aims at the repelled centre');
+  const slider=st2.objects.find(q=>q.kind==='slider');
+  slider.state='sliding';
+  const sc=autopilotCursor(st2,slider.time+500);
+  const ball=sliderBallAt(slider,slider.time+500);
+  assert.deepEqual(sc,{x:ball.x+REPEL_MAX_PUSH,y:ball.y},
+    'AP follows the repelled ball');
+  // index draws circles, sliders and follow points at the repel offset
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('repelOffset(o,cursor)'));
+  assert.ok(html.includes('repelOffset(a,cursor)'));
 });
