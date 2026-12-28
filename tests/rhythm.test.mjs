@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,withTouchDevice,touchDeviceReadout,TOUCH_DEVICE_EXCLUDES,rottenFruitsReadout,classicReadout,targetPracticeJudge,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,FLOATING_FRUITS_AMPLITUDE,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,withTouchDevice,touchDeviceReadout,TOUCH_DEVICE_EXCLUDES,rottenFruitsReadout,classicReadout,targetPracticeJudge,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,FLOATING_FRUITS_AMPLITUDE,movingFastDash,movingFastReadout,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -2058,4 +2058,35 @@ test('floating fruits bob shifts catch judgement, 1.00x, no excludes',()=>{
   const ui=fs.readFileSync(new URL('../ui.js',import.meta.url),'utf8');
   assert.ok(ui.includes("{id:'FF',label:'Floating Fruits'}"),
     'hand-pickable in song select');
+});
+
+test('moving fast dashes by default, dash held walks, 1.00x, excludes',()=>{
+  const base={hp:5,cs:4,od:5,ar:5};
+  const mf=applyMods(base,['MF']);
+  assert.equal(mf.movingFast,true);assert.equal(mf.scoreMultiplier,1);
+  assert.equal(MODS.MF.name,'Moving Fast');
+  assert.equal(applyMods(base,[]).movingFast,false);
+  // nomod: dash only while held; MF inverts both states
+  assert.equal(movingFastDash(false,false),false);
+  assert.equal(movingFastDash(true,false),true);
+  assert.equal(movingFastDash(false,true),true,'dash by default');
+  assert.equal(movingFastDash(true,true),false,'held dash slows');
+  assert.equal(movingFastReadout(true),'MOVING FAST DASH');
+  assert.equal(movingFastReadout(false),'MOVING FAST WALK');
+  for(const m of['AT','CN','RX']){
+    const both=applyMods(base,['MF',m]);
+    assert.ok(both.mods.includes('MF')&&!both.mods.includes(m),'MF wins '+m);
+  }
+  for(const m of['FF','RF','NF','HD'])
+    assert.ok(applyMods(base,['MF',m]).mods.includes('MF'),'MF stacks '+m);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes("movingFastDash(held||custom.keys.has('dash'),custom.diff.movingFast)"),
+    'catch speed uses inverted dash');
+  assert.ok(html.includes('diff2.movingFast?movingFastReadout('),
+    'MOVING FAST readout in play');
+  const ui=fs.readFileSync(new URL('../ui.js',import.meta.url),'utf8');
+  assert.ok(ui.includes("{id:'MF',label:'Moving Fast'}"),
+    'hand-pickable in song select');
+  assert.ok(ui.includes("if(['AT','CN','RX'].includes(mod))next.delete('MF')"),
+    'toggleMod excludes both ways');
 });

@@ -46,6 +46,7 @@ export const RHYTHM_MODS=[
   {id:'CL',label:'Classic'},
   {id:'TP',label:'Target Practice'},
   {id:'FF',label:'Floating Fruits'},
+  {id:'MF',label:'Moving Fast'},
 ];
 // Active mods as a short HUD label in song-select order, so a play
 // screenshot proves which mods ran (NS, DT HD, ...). Unknown ids and
@@ -121,6 +122,8 @@ export function toggleMod(mods,mod){
     if(mod==='MG'){next.delete('AT');next.delete('RP');next.delete('CN')}
     if(mod==='CN'){next.delete('AT');next.delete('RX');next.delete('AP');next.delete('SO');next.delete('WG');next.delete('RP');next.delete('MG');next.delete('TD');next.delete('RF')}
     if(mod==='RF'){next.delete('AT');next.delete('CN')}
+    if(mod==='MF'){next.delete('AT');next.delete('CN');next.delete('RX')}
+    if(['AT','CN','RX'].includes(mod))next.delete('MF');
     if(mod==='CL')next.delete('ST');
     if(mod==='ST')next.delete('CL');
     if(mod==='TP'){next.delete('SD');next.delete('DA');next.delete('RD');next.delete('AT');next.delete('CN')}

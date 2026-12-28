@@ -15,6 +15,19 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Moving Fast mod. MF used to be missing, so the Catch
+  catcher always walked by default and dashed only while Shift was
+  held. MF now sits beside FF in song select at 1.00x with a live
+  MOVING FAST DASH/WALK readout: the catcher dashes by default at
+  twice walk speed and holding dash slows it to walk speed for
+  fine placement, hyperdash still multiplying on top. In the other
+  three modes only the 1.00x multiplier and the readout apply. MF
+  is incompatible with AT, CN and RX. Deep links can preselect it,
+  for example ?mode=catch&mods=MF,NF&play=1.
+  PL: MF 1.00x, dash domyslnie, trzymany dash zwalnia do walk,
+  readout MOVING FAST DASH/WALK, wyklucza AT CN RX.
+  Tests 152/152.
+
 - 2026-12-28: Floating Fruits mod. FF used to be missing, so Catch
   fruit always fell on the nomod line and judged at the object
   time. FF now sits beside TP in song select at 1.00x with a live

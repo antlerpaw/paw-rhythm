@@ -216,6 +216,7 @@ export const MODS={
   CL:{name:'Classic',score:1},
   TP:{name:'Target Practice',score:1},
   FF:{name:'Floating Fruits',score:1},
+  MF:{name:'Moving Fast',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -370,6 +371,11 @@ export function applyMods(difficulty,mods=[],adjust=null){
   // for you (AT, CN) would centre every target. TP wins anyway.
   if(set.has('TP')){set.delete('SD');set.delete('DA');set.delete('RD');
     set.delete('AT');set.delete('CN')}
+  // Moving Fast inverts Catch dash: dashing is the default and
+  // holding dash slows to walk speed, so a cursor driven for you
+  // (AT, CN) or mouse-follow Relax cannot play it; the wiki lists
+  // all three incompatible. MF wins if passed together anyway.
+  if(set.has('MF')){set.delete('AT');set.delete('CN');set.delete('RX')}
   const keyMods=['4K','5K','6K','7K'].filter(k=>set.has(k));
   keyMods.slice(0,-1).forEach(k=>set.delete(k));
   let{hp,cs,od,ar}=difficulty;
@@ -411,7 +417,8 @@ export function applyMods(difficulty,mods=[],adjust=null){
     adaptiveSpeed:set.has('AS'),bloom:set.has('BM'),
     difficultyAdjust:set.has('DA'),touchDevice:set.has('TD'),
     rottenFruits:set.has('RF'),classic:set.has('CL'),
-    targetPractice:set.has('TP'),floatingFruits:set.has('FF')};
+    targetPractice:set.has('TP'),floatingFruits:set.has('FF'),
+    movingFast:set.has('MF')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -561,6 +568,19 @@ export function floatingFruitsShiftMs(tMs,x,preempt,plateY=340){
 }
 export function floatingFruitsReadout(){
   return 'FLOATING FRUITS';
+}
+// Moving Fast (MF, 1.00x, Catch only, unranked in lazer): dashing
+// by default, slow down. The catcher moves at dash speed (twice
+// walk speed) with no input held, and holding the dash key or
+// pointer slows it to walk speed for fine placement, the exact
+// inverse of nomod. Hyperdash still multiplies on top. In the
+// other three modes only the 1.00x multiplier and the readout
+// apply. Incompatible with AT, CN and RX.
+export function movingFastDash(dashHeld,movingFast){
+  return movingFast?!dashHeld:!!dashHeld;
+}
+export function movingFastReadout(dashing){
+  return 'MOVING FAST '+(dashing?'DASH':'WALK');
 }
 // Fade In (every mode, 1.00x): a note is fully invisible for the top
 // 35 percent of its fall toward the judgement line, then fades in
