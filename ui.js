@@ -32,7 +32,7 @@ export const RHYTHM_MODS=[
   {id:'SI',label:'Spin In'},
   {id:'AL',label:'Alternate'},{id:'SG',label:'Single Tap'},
   {id:'IN',label:'Invert'},{id:'NR',label:'No Release'},
-  {id:'CO',label:'Cover'},{id:'NS',label:'No Spin'},
+  {id:'CO',label:'Cover'},{id:'NP',label:'No Spin'},
   {id:'1K',label:'1 Key'},{id:'2K',label:'2 Keys'},
   {id:'3K',label:'3 Keys'},{id:'4K',label:'4 Keys'},
   {id:'5K',label:'5 Keys'},{id:'6K',label:'6 Keys'},
@@ -52,6 +52,7 @@ export const RHYTHM_MODS=[
   {id:'MF',label:'Moving Fast'},
   {id:'SR',label:'Simplified Rhythm'},
   {id:'CS',label:'Constant Speed'},
+  {id:'NS',label:'No Scope'},
 ];
 // Active mods as a short HUD label in song-select order, so a play
 // screenshot proves which mods ran (NS, DT HD, ...). Unknown ids and
@@ -146,8 +147,10 @@ export function toggleMod(mods,mod){
     if(mod==='HO'){next.delete('IN');next.delete('NR')}
     if(mod==='NR'){next.delete('HO');next.delete('IN')}
     if(mod==='CO'){next.delete('FI');next.delete('HD');next.delete('FL')}
-    if(mod==='NS')next.delete('SO');
-    if(mod==='SO')next.delete('NS');
+    if(mod==='NP')next.delete('SO');
+    if(mod==='SO')next.delete('NP');
+    if(mod==='NS')next.delete('BM');
+    if(mod==='BM')next.delete('NS');
     if(mod==='AD'){next.delete('HD');next.delete('TC');next.delete('GR');next.delete('DF');next.delete('SI')}
     if(['HD','TC','GR','DF','SI'].includes(mod))next.delete('AD');
     if(mod==='WU'){next.delete('DT');next.delete('NC');next.delete('HT');next.delete('DC');next.delete('WD')}

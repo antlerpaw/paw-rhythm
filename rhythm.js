@@ -202,7 +202,7 @@ export const MODS={
   BL:{name:'Blinds',score:1.12},SI:{name:'Spin In',score:1},
   AL:{name:'Alternate',score:1},SG:{name:'Single Tap',score:1},
   IN:{name:'Invert',score:1},NR:{name:'No Release',score:.9},
-  CO:{name:'Cover',score:1},NS:{name:'No Spin',score:.9},
+  CO:{name:'Cover',score:1},NP:{name:'No Spin',score:.9},
   '1K':{name:'1 Key',score:1},'2K':{name:'2 Keys',score:1},
   '3K':{name:'3 Keys',score:1},'4K':{name:'4 Keys',score:1},
   '5K':{name:'5 Keys',score:1},'6K':{name:'6 Keys',score:1},
@@ -222,6 +222,7 @@ export const MODS={
   MF:{name:'Moving Fast',score:1},
   SR:{name:'Simplified Rhythm',score:.6},
   CS:{name:'Constant Speed',score:1},
+  NS:{name:'No Scope',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -326,8 +327,9 @@ export function applyMods(difficulty,mods=[],adjust=null){
   // and the wiki lists all three incompatible. CO wins anyway.
   if(set.has('CO')){set.delete('FI');set.delete('HD');set.delete('FL')}
   // No Spin auto-completes spinners with no bonus, so it cannot stack
-  // with Spun Out, which auto-spins them for bonus. NS wins anyway.
-  if(set.has('NS'))set.delete('SO')
+  // with Spun Out, which auto-spins them for bonus. NP wins anyway.
+  // NP is a local code: in lazer NS is No Scope, added below.
+  if(set.has('NP'))set.delete('SO')
   // Mania key mods (1K to 9K) force the column count for this play,
   // overriding the settings selector; only one count can apply, the
   // last one a caller passes wins if several arrive anyway. In the
@@ -357,6 +359,10 @@ export function applyMods(difficulty,mods=[],adjust=null){
   // it, the opposite obfuscation to Flashlight shrinking the lit
   // area around it; the wiki lists the two incompatible. BM wins.
   if(set.has('BM'))set.delete('FL')
+  // No Scope hides the cursor or catcher as combo grows, the exact
+  // opposite of Bloom growing it; the wiki lists Bloom incompatible
+  // with No Scope. NS wins if a caller passes both anyway.
+  if(set.has('NS'))set.delete('BM')
   // Difficulty Adjust replaces the map difficulty values with the
   // player's own AR, OD, CS and HP, so it cannot stack with HR or
   // EZ, which scale those same values. DA wins if passed together.
@@ -418,7 +424,7 @@ export function applyMods(difficulty,mods=[],adjust=null){
     repel:set.has('RP'),magnetised:set.has('MG'),synesthesia:set.has('SY'),
     blinds:set.has('BL'),spinIn:set.has('SI'),
     alternate:set.has('AL'),singleTap:set.has('SG'),invert:set.has('IN'),
-    noRelease:set.has('NR'),cover:set.has('CO'),noSpin:set.has('NS'),
+    noRelease:set.has('NR'),cover:set.has('CO'),noSpin:set.has('NP'),
     maniaKeys:keyMods.length?+keyMods[keyMods.length-1][0]:0,
     approachDifferent:set.has('AD'),windUp:set.has('WU'),windDown:set.has('WD'),
     adaptiveSpeed:set.has('AS'),bloom:set.has('BM'),
@@ -426,7 +432,7 @@ export function applyMods(difficulty,mods=[],adjust=null){
     rottenFruits:set.has('RF'),classic:set.has('CL'),
     targetPractice:set.has('TP'),floatingFruits:set.has('FF'),
     movingFast:set.has('MF'),simplifiedRhythm:set.has('SR'),
-    constantSpeed:set.has('CS')};
+    constantSpeed:set.has('CS'),noScope:set.has('NS')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -482,6 +488,29 @@ export function bloomScale(combo=0){
 // combo-break shrink are visible as they happen.
 export function bloomReadout(combo=0){
   return 'BLOOM '+bloomScale(combo).toFixed(2)+'x';
+}
+// No Scope (NS, 1.00x, Standard and Catch in lazer): the cursor or
+// catcher fades out progressively as combo grows and is fully hidden
+// at the hidden-at combo (lazer customisation 0 to 50, default 10).
+// Breaking combo restores full visibility at once because combo is
+// back to 0, and visibility is temporarily restored during breaks.
+// Judgement, positions and timing never move, only the drawing
+// fades. In Taiko and Mania only the 1.00x multiplier and the
+// readout apply. Incompatible with Bloom, see applyMods.
+export const NO_SCOPE_HIDDEN_AT=10;
+export function noScopeAlpha(combo=0,hiddenAt=NO_SCOPE_HIDDEN_AT,inBreak=false){
+  if(inBreak)return 1;
+  const c=Number.isFinite(combo)?Math.max(0,combo):0;
+  const h=Number.isFinite(hiddenAt)?Math.min(50,Math.max(0,hiddenAt)):NO_SCOPE_HIDDEN_AT;
+  if(h===0)return 0;
+  return 1-Math.min(1,c/h);
+}
+// Live readout at the playfield top in every mode, like BLOOM: the
+// name plus the current cursor visibility percent, so the fade, the
+// combo-break restore and the break restore are visible as they
+// happen.
+export function noScopeReadout(combo=0,inBreak=false){
+  return 'NO SCOPE '+Math.round(noScopeAlpha(combo,NO_SCOPE_HIDDEN_AT,inBreak)*100)+'%';
 }
 // Touch Device (TD, 1.00x, System, every mode): lazer awards it
 // automatically when a play is made on a touch device, so the score

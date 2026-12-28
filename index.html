@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,classicReadout,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,movingFastDash,movingFastReadout,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,classicReadout,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,movingFastDash,movingFastReadout,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,noScopeAlpha,noScopeReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -542,9 +542,13 @@ function draw(){
   // the Standard curve and cover fruit near the plate; the judged
   // catch width w is untouched, only the drawing blooms.
   const cbs=custom.diff.bloom?bloomScale(custom.combo):1;
+  // No Scope: the catcher fades out as combo grows, fully hidden at
+  // 10 combo, restored by a combo break; judging width untouched.
+  x.globalAlpha=custom.diff.noScope?noScopeAlpha(custom.combo):1;
   x.fillStyle=custom.hyper>1?'#ff4444':held?'#ffe082':'#fff';
   x.beginPath();x.ellipse(custom.catcherX,plateY+14,w/2*cbs,14*cbs,0,0,7);x.fill();
-  x.fillStyle='#ff66aa';x.beginPath();x.arc(custom.catcherX,plateY+34,16*cbs,0,7);x.fill()}
+  x.fillStyle='#ff66aa';x.beginPath();x.arc(custom.catcherX,plateY+34,16*cbs,0,7);x.fill();
+  x.globalAlpha=1}
  else if(mode==='mania'){
   const keys=notes[0]?.keys||4,laneW=Math.min(72,420/keys),left=(512-laneW*keys)/2,lineY=330;
   const fallMs=24000/settings.maniaSpeed;
@@ -679,7 +683,12 @@ function draw(){
     lastJudgeAt=performance.now()}
    lastBurstCount=state.bursts.length}
   trail.push({...cursorScreen});if(trail.length>14)trail.shift();
-  drawCursor(x,cursorScreen.x,cursorScreen.y,trail,held,state.difficulty.bloom?bloomScale(state.combo):1)}
+  // No Scope: cursor and trail fade out as combo grows, fully
+  // hidden at 10 combo, restored by a combo break or a break gap.
+  x.save();x.globalAlpha=state.difficulty.noScope
+   ?noScopeAlpha(state.combo,10,!state.objects.some(o=>o.state!=='done'&&Math.abs(o.time-now())<2500)):1;
+  drawCursor(x,cursorScreen.x,cursorScreen.y,trail,held,state.difficulty.bloom?bloomScale(state.combo):1);
+  x.restore()}
  if(rollAngle&&mode!=='standard')x.restore();
  // Flashlight: black out the playfield outside a soft lit circle on
  // the focus point (cursor, catcher, taiko hit point, mania centre).
@@ -750,6 +759,7 @@ function draw(){
   ||(mode==='standard'?state.difficulty:custom.diff).movingFast
   ||(mode==='standard'?state.difficulty:custom.diff).simplifiedRhythm
   ||(mode==='standard'?state.difficulty:custom.diff).constantSpeed
+  ||(mode==='standard'?state.difficulty:custom.diff).noScope
   ||(mode==='standard'?state.difficulty:custom.diff).classic
   ||(mode==='standard'?state.difficulty:custom.diff).targetPractice
   ||(mode!=='standard'&&custom.diff.hidden)
@@ -772,6 +782,7 @@ function draw(){
    :diff2.movingFast?movingFastReadout(movingFastDash(held||custom.keys.has('dash'),true))
    :diff2.simplifiedRhythm?simplifiedRhythmReadout()
    :diff2.constantSpeed?constantSpeedReadout()
+   :diff2.noScope?noScopeReadout(mode==='standard'?state.combo:custom.combo)
    :diff2.floatingFruits?floatingFruitsReadout()
    :diff2.bloom
    ?bloomReadout(mode==='standard'?state.combo:custom.combo)

@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,withTouchDevice,touchDeviceReadout,TOUCH_DEVICE_EXCLUDES,rottenFruitsReadout,classicReadout,targetPracticeJudge,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,FLOATING_FRUITS_AMPLITUDE,movingFastDash,movingFastReadout,simplifiedRhythmTime,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,withTouchDevice,touchDeviceReadout,TOUCH_DEVICE_EXCLUDES,rottenFruitsReadout,classicReadout,targetPracticeJudge,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,FLOATING_FRUITS_AMPLITUDE,movingFastDash,movingFastReadout,simplifiedRhythmTime,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,noScopeAlpha,noScopeReadout,NO_SCOPE_HIDDEN_AT,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -569,22 +569,22 @@ test('spun out: 0.90x, spinner auto spins at 287 RPM, no input',()=>{
 
 test('no spin: 0.90x, spinner auto-completes 300, no bonus, excludes SO',()=>{
   const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
-  const ns=applyMods(base,['NS']);
-  assert.equal(ns.noSpin,true);assert.equal(MODS.NS.name,'No Spin');
-  assert.ok(Math.abs(ns.scoreMultiplier-.9)<1e-9,'NS is 0.90x');
+  const ns=applyMods(base,['NP']);
+  assert.equal(ns.noSpin,true);assert.equal(MODS.NP.name,'No Spin');
+  assert.ok(Math.abs(ns.scoreMultiplier-.9)<1e-9,'NP is 0.90x');
   assert.equal(applyMods(base,[]).noSpin,false);
-  const both=applyMods(base,['NS','SO']);
+  const both=applyMods(base,['NP','SO']);
   assert.equal(both.noSpin,true);assert.equal(both.spunOut,false);
   // no input at all: still 300 at the end, zero spins, no spin bonus
-  const st=createRhythmState(practiceMap(),{mods:['NS','NF']});
+  const st=createRhythmState(practiceMap(),{mods:['NP','NF']});
   const spin=st.objects.find(o=>o.kind==='spinner');
   const before=st.score;
   rhythmUpdate(st,spin.endTime);
   assert.equal(spin.state,'done');assert.equal(spin.spins||0,0);
   assert.equal(st.judge,'300');assert.ok(st.counts.n300>=1);
   assert.equal(st.score-before,300,'award only, no spin bonus');
-  // circling by hand under NS earns nothing either
-  const st2=createRhythmState(practiceMap(),{mods:['NS','NF']});
+  // circling by hand under NP earns nothing either
+  const st2=createRhythmState(practiceMap(),{mods:['NP','NF']});
   const spin2=st2.objects.find(o=>o.kind==='spinner');
   for(let i=0;i<60;i++)
     rhythmMove(st2,spin2.time+10+i*10,256+10*Math.cos(i),192+10*Math.sin(i),true);
@@ -2171,4 +2171,35 @@ test('mania key mods 1K to 9K force columns at 1.00x, last wins',()=>{
   const ui=fs.readFileSync(new URL('../ui.js',import.meta.url),'utf8');
   for(const k of['1K','2K','3K','8K','9K'])
     assert.ok(ui.includes("{id:'"+k+"'"),k+' hand-pickable in song select');
+});
+
+test('no scope: NS 1.00x cursor fades to hidden at 10 combo, excludes BM',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const ns=applyMods(base,['NS']);
+  assert.equal(ns.noScope,true);assert.equal(MODS.NS.name,'No Scope');
+  assert.equal(ns.scoreMultiplier,1,'NS is 1.00x');
+  assert.equal(applyMods(base,[]).noScope,false);
+  // NS is not No Spin any more: spinners still need spinning
+  assert.equal(ns.noSpin,false);
+  // Bloom incompatible both ways, NS wins in applyMods
+  const both=applyMods(base,['NS','BM']);
+  assert.equal(both.noScope,true);assert.equal(both.bloom,false);
+  assert.equal(applyMods(base,['BM','NS']).bloom,false);
+  // fade curve: full at 0, half at 5, hidden at 10 and beyond
+  assert.equal(NO_SCOPE_HIDDEN_AT,10);
+  assert.equal(noScopeAlpha(0),1);assert.equal(noScopeAlpha(5),.5);
+  assert.equal(noScopeAlpha(10),0);assert.equal(noScopeAlpha(99),0);
+  assert.equal(noScopeAlpha(-3),1);assert.equal(noScopeAlpha(NaN),1);
+  // customisation range 0-50, break restores visibility
+  assert.equal(noScopeAlpha(0,0),0,'hidden-at 0 hides at once');
+  assert.equal(noScopeAlpha(25,50),.5);
+  assert.equal(noScopeAlpha(99,10,true),1,'break restores');
+  assert.equal(noScopeReadout(0),'NO SCOPE 100%');
+  assert.equal(noScopeReadout(5),'NO SCOPE 50%');
+  assert.equal(noScopeReadout(10),'NO SCOPE 0%');
+  // wired into the live drawing: standard cursor and catch catcher
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('noScopeAlpha(state.combo'),'cursor fades in play');
+  assert.ok(html.includes('noScopeAlpha(custom.combo)'),'catcher fades in play');
+  assert.ok(html.includes('noScopeReadout('),'live readout drawn');
 });

@@ -15,10 +15,30 @@ uploaded.
 
 ## News
 
+- 2026-12-29: No Scope mod. NS used to mean the local No Spin
+  here, but in lazer NS is No Scope and it was missing, so the
+  cursor and catcher never hid. NS now sits beside CS in song
+  select at 1.00x: the Standard cursor and trail and the Catch
+  catcher fade out progressively as combo grows, fully hidden at
+  10 combo (the lazer default hidden-at value), restored at once
+  by a combo break and temporarily during breaks, with a live
+  NO SCOPE visibility readout. Judgement, positions and timing
+  never move, only the drawing fades. NS excludes Bloom in
+  toggleMod and applyMods, the wiki incompatibility. In Taiko
+  and Mania only the 1.00x multiplier and the readout apply.
+  No Spin keeps its spinner auto-complete behaviour under the
+  local code NP beside CO at 0.90x, still excluding Spun Out.
+  Deep links can preselect it, for example ?mods=NS,NF&play=1.
+  PL: NS to No Scope 1.00x, kursor i catcher znikaja do 10 combo,
+  readout NO SCOPE, wyklucza BM; No Spin teraz NP 0.90x.
+  SZ: c!NS 1.00x kursor/catcher gaśnie do 10x, readout, BM out;
+  No Spin=NP 0.90x.
+  Tests 158/158.
+
 - 2026-12-29: Mania key mods completed. Only 4K to 7K could be
   picked as mods, so 1K, 2K, 3K, 8K and 9K plays were impossible
   even though the key layouts already existed. The full 1K to 9K
-  set now sits beside NS in song select in key order at 1.00x:
+  set now sits beside NP in song select in key order at 1.00x:
   the picked count forces that many mania columns for the play,
   overriding settings, key mods exclude each other in the toggle,
   and if several reach applyMods anyway the last one wins. The
