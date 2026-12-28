@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,BLOOM_MAX_SCALE,hiddenAlpha} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,BLOOM_MAX_SCALE,hiddenAlpha} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1479,10 +1479,21 @@ test('blinds: shutters leave a band on the cursor, 1.12x, excludes FL',()=>{
   assert.equal(blindsHalfHeight(0,true),192,'break opens fully');
   assert.equal(blindsHalfHeight(500,true),192);
   assert.equal(blindsHalfHeight(NaN),120);
-  // index draws the shutters only under BL in Standard
+  // live readout in every mode: name plus current half-height
+  assert.equal(blindsReadout(0),'BLINDS 120');
+  assert.equal(blindsReadout(100),'BLINDS 90');
+  assert.equal(blindsReadout(200),'BLINDS 60');
+  assert.equal(blindsReadout(0,true),'BLINDS 192');
+  // index draws the shutters under BL in every mode, focus per mode
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-  assert.ok(html.includes("mode==='standard'&&state.difficulty.blinds"));
-  assert.ok(html.includes('blindsHalfHeight(state.combo,inBreakBl)'));
+  assert.ok(html.includes('if(flDiff.blinds)'));
+  assert.ok(html.includes("mode==='catch'?340"));
+  assert.ok(html.includes(":mode==='taiko'?195:330"));
+  assert.ok(html.includes('blindsHalfHeight(comboBl,inBreakBl)'));
+  assert.ok(html.includes('blText=blindsReadout(comboBl,inBreakBl)'));
+  assert.ok(html.includes('||flDiff.blinds||flDiff.flashlight'));
+  assert.ok(html.includes(':blText?blText:flText'),
+    'BLINDS readout sits above FLASHLIGHT, below DA/HD/BM/AS/WU/WD');
 });
 
 test('spin in: circles spin and scale in, no approach, 1.00x, excludes HD TC GR DF DP',()=>{

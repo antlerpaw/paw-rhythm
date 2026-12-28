@@ -15,6 +15,18 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Blinds in every mode. BL used to shutter only
+  Standard; in Mania, Taiko and Catch it changed nothing but the
+  1.12x multiplier. The shutters now leave a lit band on the same
+  focus point Flashlight uses (cursor, taiko hit point, catcher,
+  mania judgement line): half-height 120, 90 at 100x combo, 60 at
+  200x, opening to 192 during breaks, shown live as BLINDS 120.
+  Timing and judgements are untouched and BL still excludes FL.
+  Deep links can preselect it, for example
+  ?mode=mania&mods=BL,NF&play=1. PL: BL 1.12x, zaluzje takze w
+  mania taiko catch, pas 120, 90 przy 100x, 60 przy 200x, 192 w
+  przerwie, wyklucza FL. Tests 140/140.
+
 - 2026-12-28: Flashlight live readout. FL already darkened every
   mode outside the lit circle, but nothing on screen said so or
   showed the current radius. The playfield top now reads

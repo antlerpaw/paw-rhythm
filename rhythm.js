@@ -399,18 +399,24 @@ export function flashlightRadius(combo=0,inBreak=false){
 export function flashlightReadout(combo=0,inBreak=false){
   return 'FLASHLIGHT '+flashlightRadius(combo,inBreak);
 }
-// Blinds (BL, 1.12x, Standard only, ranked in lazer): shutters cover
-// the playfield above and below the cursor, leaving a horizontal lit
-// band centred on the cursor. The band half-height is 120 osu!pixels,
+// Blinds (BL, 1.12x, ranked in lazer): shutters cover the playfield
+// above and below the focus point in every mode (cursor, taiko hit
+// point, catcher, mania judgement line), leaving a horizontal lit
+// band centred on it. The band half-height is 120 osu!pixels,
 // shrinks to 90 at 100x combo and 60 at 200x like Flashlight, returns
 // to full when the combo breaks and opens to the whole 384 tall
 // playfield (half-height 192) during a break. Timing, positions and
-// judgements are untouched; incompatible with FL, see applyMods. In
-// the other three modes only the 1.12x multiplier applies.
+// judgements are untouched; incompatible with FL, see applyMods.
 export function blindsHalfHeight(combo=0,inBreak=false){
   if(inBreak)return 192;
   const c=Number.isFinite(combo)?Math.max(0,combo):0;
   return c>=200?60:c>=100?90:120;
+}
+// Live readout at the playfield top in every mode, like FLASHLIGHT:
+// the name plus the current band half-height, so the combo tiers
+// and the break opening are visible as they happen.
+export function blindsReadout(combo=0,inBreak=false){
+  return 'BLINDS '+blindsHalfHeight(combo,inBreak);
 }
 // Bloom (BM, 1.00x, Standard only): the cursor blooms into a larger
 // cursor as combo grows, 1.00x at 0 combo rising linearly to 3.00x
