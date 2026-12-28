@@ -39,6 +39,7 @@ export const RHYTHM_MODS=[
   {id:'WU',label:'Wind Up'},
   {id:'WD',label:'Wind Down'},
   {id:'AS',label:'Adaptive Speed'},
+  {id:'BM',label:'Bloom'},
 ];
 // Active mods as a short HUD label in song-select order, so a play
 // screenshot proves which mods ran (NS, DT HD, ...). Unknown ids and
@@ -113,7 +114,8 @@ export function toggleMod(mods,mod){
     if(mod==='MG'){next.delete('AT');next.delete('RP');next.delete('CN')}
     if(mod==='CN'){next.delete('AT');next.delete('RX');next.delete('AP');next.delete('SO');next.delete('WG');next.delete('RP');next.delete('MG')}
     if(mod==='BL')next.delete('FL');
-    if(mod==='FL'){next.delete('BL');next.delete('CO')}
+    if(mod==='FL'){next.delete('BL');next.delete('CO');next.delete('BM')}
+    if(mod==='BM')next.delete('FL');
     if(mod==='SI'){next.delete('HD');next.delete('TC');next.delete('GR');next.delete('DF');next.delete('DP')}
     if(['HD','TC','GR','DF','DP'].includes(mod))next.delete('SI');
     if(mod==='AL'){next.delete('SG');next.delete('RX');next.delete('AT');next.delete('CN')}

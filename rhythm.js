@@ -209,6 +209,7 @@ export const MODS={
   WU:{name:'Wind Up',score:1},
   WD:{name:'Wind Down',score:1},
   AS:{name:'Adaptive Speed',score:1},
+  BM:{name:'Bloom',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -331,6 +332,10 @@ export function applyMods(difficulty,mods=[]){
   if(set.has('AS')){set.delete('DT');set.delete('NC');
     set.delete('HT');set.delete('DC');set.delete('WU');
     set.delete('WD');set.delete('AT');set.delete('CN')}
+  // Bloom grows the cursor itself until it covers the objects under
+  // it, the opposite obfuscation to Flashlight shrinking the lit
+  // area around it; the wiki lists the two incompatible. BM wins.
+  if(set.has('BM'))set.delete('FL')
   const keyMods=['4K','5K','6K','7K'].filter(k=>set.has(k));
   keyMods.slice(0,-1).forEach(k=>set.delete(k));
   let{hp,cs,od,ar}=difficulty;
@@ -363,7 +368,7 @@ export function applyMods(difficulty,mods=[]){
     noRelease:set.has('NR'),cover:set.has('CO'),noSpin:set.has('NS'),
     maniaKeys:keyMods.length?+keyMods[keyMods.length-1][0]:0,
     approachDifferent:set.has('AD'),windUp:set.has('WU'),windDown:set.has('WD'),
-    adaptiveSpeed:set.has('AS')};
+    adaptiveSpeed:set.has('AS'),bloom:set.has('BM')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -386,6 +391,18 @@ export function blindsHalfHeight(combo=0,inBreak=false){
   if(inBreak)return 192;
   const c=Number.isFinite(combo)?Math.max(0,combo):0;
   return c>=200?60:c>=100?90:120;
+}
+// Bloom (BM, 1.00x, Standard only): the cursor blooms into a larger
+// cursor as combo grows, 1.00x at 0 combo rising linearly to 3.00x
+// at 100 combo and staying there, so a long combo hides the objects
+// under the cursor itself. A combo break shrinks it back at once;
+// timing, positions and judgements are untouched, only the drawn
+// cursor (ring, trail and core) scales. Incompatible with FL, see
+// applyMods. In the other three modes only the 1.00x applies.
+export const BLOOM_MAX_SCALE=3;
+export function bloomScale(combo=0){
+  const c=Number.isFinite(combo)?Math.max(0,combo):0;
+  return 1+(BLOOM_MAX_SCALE-1)*Math.min(1,c/100);
 }
 // Fade In (mania only, 1.00x): a note is fully invisible for the top
 // 35 percent of its fall toward the judgement line, then fades in

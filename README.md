@@ -15,6 +15,17 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Bloom mod. BM used to be missing, so the cursor never
+  grew. BM now sits beside AS in song select at 1.00x: the cursor
+  blooms with combo, 1.00x at 0 combo rising linearly to 3.00x at
+  100 combo and staying there (ring, trail and core together),
+  shrinking back at once on a combo break, shown live as
+  BLOOM 2.00x. Timing and judgements are untouched. BM excludes
+  FL; in the other three modes only the 1.00x applies. Deep links
+  can preselect it, for example ?mods=BM&play=1. PL: BM 1.00x,
+  kursor rosnie z combo 1.00x do 3.00x przy 100, wyklucza FL.
+  Tests 138/138.
+
 - 2026-12-28: Adaptive Speed mod. AS used to be missing, so rate
   never reacted to how the play was going. AS now sits beside WD
   in song select at 1.00x: rate follows accuracy, 1.00x before the

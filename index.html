@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -618,7 +618,7 @@ function draw(){
     lastJudgeAt=performance.now()}
    lastBurstCount=state.bursts.length}
   trail.push({...cursorScreen});if(trail.length>14)trail.shift();
-  drawCursor(x,cursorScreen.x,cursorScreen.y,trail,held)}
+  drawCursor(x,cursorScreen.x,cursorScreen.y,trail,held,state.difficulty.bloom?bloomScale(state.combo):1)}
  // Flashlight: black out the playfield outside a soft lit circle on
  // the focus point (cursor, catcher, taiko hit point, mania centre).
  // Radius shrinks at 100x/200x combo, resets on break, widens in gaps.
@@ -670,11 +670,14 @@ function draw(){
   x.restore()}
  if((mode==='standard'?state.difficulty:custom.diff).windUp
   ||(mode==='standard'?state.difficulty:custom.diff).windDown
-  ||(mode==='standard'?state.difficulty:custom.diff).adaptiveSpeed){
+  ||(mode==='standard'?state.difficulty:custom.diff).adaptiveSpeed
+  ||(mode==='standard'&&state.difficulty.bloom)){
   const diff2=mode==='standard'?state.difficulty:custom.diff;
   const t2=now();x.save();x.textAlign='center';
   x.font='800 13px system-ui';x.fillStyle='rgba(255,255,255,.9)';
-  x.fillText(diff2.adaptiveSpeed
+  x.fillText(diff2.bloom
+   ?'BLOOM '+bloomScale(state.combo).toFixed(2)+'x'
+   :diff2.adaptiveSpeed
    ?'ADAPTIVE '+adaptiveNow().rate.toFixed(2)+'x'
    :(diff2.windDown?'WIND DOWN ':'WIND UP ')
     +(diff2.windDown?windDownRate(t2,map.durationMs)
