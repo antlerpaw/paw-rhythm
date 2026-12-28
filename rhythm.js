@@ -69,7 +69,7 @@ export function spinnerFullSpinScore(fullSpins,required){
 // Advance one spinner object by a cursor sample. Returns score gained.
 // State lives on the object: spins (full plus partial), fullSpins,
 // partialAngle (signed, toward the next full spin), spinRpm.
-export function updateSpinnerRotation(o,time,x,y,held){
+export function updateSpinnerRotation(o,time,x,y,held,rpmMultiplier=1){
   if(!held||time<o.time||time>o.endTime){
     o.lastAngle=null;o.lastSpinTime=null;o.spinRpm=0;return 0;
   }
@@ -84,7 +84,7 @@ export function updateSpinnerRotation(o,time,x,y,held){
   while(delta>Math.PI)delta-=2*Math.PI;
   while(delta<-Math.PI)delta+=2*Math.PI;
   o.lastAngle=ang;o.lastSpinTime=time;
-  const maxDelta=SPINNER_MAX_RPM/60*2*Math.PI*dt/1000;
+  const maxDelta=SPINNER_MAX_RPM*rpmMultiplier/60*2*Math.PI*dt/1000;
   delta=clamp(delta,-maxDelta,maxDelta);
   o.spinRpm=Math.abs(delta)/(2*Math.PI)/(dt/60000);
   o.partialAngle=(o.partialAngle||0)+delta;
@@ -150,6 +150,7 @@ export const MODS={
   HD:{name:'Hidden',score:1.06},FL:{name:'Flashlight',score:1.12},
   SD:{name:'Sudden Death',score:1},
   PF:{name:'Perfect',score:1},SO:{name:'Spun Out',score:.9},
+  RX:{name:'Relax',score:0},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -182,7 +183,7 @@ export function applyMods(difficulty,mods=[]){
     mods:[...set],noFail:set.has('NF'),hidden:set.has('HD'),
     nightcore:set.has('NC'),pitchShift:set.has('NC'),
     suddenDeath:set.has('SD'),perfect:set.has('PF'),
-    flashlight:set.has('FL'),spunOut:set.has('SO')};
+    flashlight:set.has('FL'),spunOut:set.has('SO'),relax:set.has('RX')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -630,12 +631,15 @@ export function createRhythmState(map,options={}){
       od:difficulty.od,objectCount:map.objects.length,
       drainSeconds:map.durationMs/1000})};
 }
-function addScore(st,points){st.score+=points} // ticks/repeats/spins are flat in ScoreV1
+// Relax is unranked at 0.00x: combo, counts and HP still play out,
+// but no score of any kind is earned, flat tick and spin points too.
+function addScore(st,points){if(!st.difficulty.relax)st.score+=points}
 function award(st,value,time,opts={}){
   if(value===300)st.counts.n300++;else if(value===100)st.counts.n100++;
   else if(value===50)st.counts.n50++;else st.counts.nMiss++;
   if(value>0){
-    st.score+=scoreV1Hit(value,st.combo,st.diffMult,st.scoreMultiplier);
+    if(!st.difficulty.relax)
+      st.score+=scoreV1Hit(value,st.combo,st.diffMult,st.scoreMultiplier);
     // a slider final judgement adds no combo of its own: head, ticks,
     // repeats and tail already gave theirs, a missed tail gives none
     if(opts.combo!==false){st.combo++;st.maxCombo=Math.max(st.maxCombo,st.combo)}
@@ -680,8 +684,10 @@ export function nextObject(st){
 // Tap in playfield coordinates (the cursor position). Judges only
 // the earliest pending circle or slider head, only inside its hit window,
 // only when the head is inside the circle.
-export function rhythmTap(st,time,x,y){
+export function rhythmTap(st,time,x,y,auto=false){
   st.cursor={x,y};
+  // Relax clicks for you: a manual tap or key press does nothing.
+  if(st.difficulty.relax&&!auto)return'';
   if(st.failed||st.finished)return'';
   const d=st.difficulty,r=circleRadius(d.cs),w=hitWindows(d.od);
   const o=st.objects.find(q=>q.state==='pending');
@@ -708,20 +714,25 @@ export function rhythmMove(st,time,x,y,held){
   st.cursor={x,y};st.held=!!held;
   if(st.failed)return;
   const d=st.difficulty,r=circleRadius(d.cs);
-  if(held){
+  if(held||d.relax){
     const o=st.objects.find(q=>q.state==='pending');
+    // Relax auto-clicks the moment the cursor is on the object at or
+    // after its time, no button held; hovering early never clicks
+    // early, and arriving late still judges by the arrival time.
+    const from=d.relax?o?.time:o&&o.time-hitWindows(d.od).great;
     if(o&&(o.kind==='circle'||o.kind==='slider')
-      &&time>=o.time-hitWindows(d.od).great&&time<=o.time+hitWindows(d.od).meh
+      &&time>=from&&time<=o.time+hitWindows(d.od).meh
       &&Math.hypot(x-o.x,y-o.y)<=r){
-      rhythmTap(st,time,x,y);
+      rhythmTap(st,time,x,y,d.relax);
     }
   }
   for(const o of st.objects){
     if(o.state==='sliding'){
-      o.following=sliderFollowing(o,time,x,y,held,d.cs);
+      o.following=sliderFollowing(o,time,x,y,held||d.relax,d.cs);
     }
     if(o.kind==='spinner'&&o.state==='pending'&&!st.difficulty.spunOut)
-      addScore(st,updateSpinnerRotation(o,time,x,y,held));
+      // Relax holds the spinner for you and doubles its SPM.
+      addScore(st,updateSpinnerRotation(o,time,x,y,held||d.relax,d.relax?2:1));
   }
 }
 export function rhythmUpdate(st,time){
@@ -736,6 +747,11 @@ export function rhythmUpdate(st,time){
   }
   st.lastTime=time;
   for(const o of st.objects){
+    // Relax: cursor already on the object when its time arrives is a
+    // click at that time, even if this frame lands past the window.
+    if(d.relax&&o.state==='pending'&&(o.kind==='circle'||o.kind==='slider')
+      &&time>=o.time&&Math.hypot(st.cursor.x-o.x,st.cursor.y-o.y)<=circleRadius(d.cs))
+      rhythmTap(st,o.time,st.cursor.x,st.cursor.y,true);
     if(o.state==='pending'&&o.kind==='circle'&&time>o.time+w.meh){
       o.state='done';award(st,0,time);
     }
@@ -751,7 +767,7 @@ export function rhythmUpdate(st,time){
       // own time, never from a stale last move: holding still follows,
       // releasing or leaving the follow circle before a part misses it,
       // and re-entering held before the next part salvages that part
-      const tracking=t=>sliderFollowing(o,t,st.cursor.x,st.cursor.y,st.held,d.cs);
+      const tracking=t=>sliderFollowing(o,t,st.cursor.x,st.cursor.y,st.held||d.relax,d.cs);
       o.following=tracking(Math.min(time,o.endTime));
       while(o.tickIdx<(o.ticks||[]).length&&time>=o.ticks[o.tickIdx].time){
         if(tracking(o.ticks[o.tickIdx].time)){o.partsHit++;addScore(st,10);comboUp(st);

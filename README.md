@@ -15,6 +15,19 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Relax mod. RX used to be missing, so aim-only play
+  could not be picked at all. RX now sits beside SO in song select
+  at 0.00x score, unranked like in osu: in Standard the game clicks
+  for you the moment your cursor is on a circle or slider head at
+  or after its time, hovering early never clicks early, arriving
+  late judges by arrival, and aiming elsewhere still misses.
+  Sliders need aim only, no hold, spinners are held for you with
+  doubled SPM, and manual taps do nothing. Combo, counts and HP
+  play out but no score is earned. In Taiko, Catch and Mania only
+  the 0.00x multiplier applies for now. PL: RX to auto-klik 0.00x,
+  celujesz sam, slider bez trzymania, spinner SPM x2, score 0.
+  Tests 93/93.
+
 - 2026-12-28: Spun Out mod. SO used to be missing, so a spinner
   always had to be circled by hand. SO now sits beside PF in song
   select at 0.90x score: Standard spinners spin themselves at the
@@ -395,7 +408,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT HR DT NC HD FL SD PF SO, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT HR DT NC HD FL SD PF SO RX, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 

@@ -536,3 +536,51 @@ test('spun out: 0.90x, spinner auto spins at 287 RPM, no input',()=>{
   // helper is a no-op before the spinner starts
   assert.equal(updateSpunOut({time:5000,endTime:8000,spins:0,fullSpins:0,requiredSpins:5},4000),0);
 });
+
+test('relax: 0.00x, game clicks, aim still required, spinner SPM x2',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const rx=applyMods(base,['RX']);
+  assert.equal(rx.relax,true);assert.equal(MODS.RX.name,'Relax');
+  assert.equal(rx.scoreMultiplier,0,'RX is 0.00x unranked');
+  assert.equal(applyMods(base,['HD','RX']).scoreMultiplier,0);
+  assert.equal(applyMods(base,[]).relax,false);
+  // hover the first circle, never press: auto click at its time, 300,
+  // combo counts but score stays 0
+  const st=createRhythmState(practiceMap(),{mods:['RX','NF']});
+  const first=st.objects[0];
+  rhythmMove(st,first.time-500,first.x,first.y,false);
+  assert.equal(first.state,'pending','hovering early never clicks early');
+  assert.equal(rhythmTap(st,first.time,first.x,first.y),'','manual tap ignored');
+  rhythmUpdate(st,first.time+10);
+  assert.equal(first.state,'done');assert.equal(st.counts.n300,1);
+  assert.equal(st.combo,1);assert.equal(st.score,0);
+  // aim is still yours: cursor elsewhere at the time is a miss
+  const st2=createRhythmState(practiceMap(),{mods:['RX','NF']});
+  rhythmMove(st2,0,0,0,false);
+  rhythmUpdate(st2,st2.objects[0].time+200);
+  assert.equal(st2.counts.nMiss,1);assert.equal(st2.score,0);
+  // arriving late inside the window clicks on arrival, judged late
+  const st3=createRhythmState(practiceMap(),{mods:['RX','NF']});
+  const o3=st3.objects[0],w=hitWindows(st3.difficulty.od);
+  rhythmMove(st3,o3.time+w.meh-10,o3.x,o3.y,false);
+  assert.equal(o3.state,'done');assert.equal(st3.counts.n50,1);
+  // slider: head auto clicks and tracking needs aim only, no hold
+  const st4=createRhythmState(practiceMap(),{mods:['RX','NF']});
+  const slider=st4.objects.find(o=>o.kind==='slider');
+  for(const o of st4.objects.filter(q=>q.time<slider.time)){
+    rhythmMove(st4,o.time,o.x,o.y,false);rhythmUpdate(st4,o.time)}
+  rhythmMove(st4,slider.time,slider.x,slider.y,false);
+  assert.equal(slider.state,'sliding');assert.equal(slider.headHit,true);
+  for(let t=slider.time;t<=slider.endTime;t+=50){
+    const b=sliderBallAt(slider,t);rhythmMove(st4,t,b.x,b.y,false);rhythmUpdate(st4,t)}
+  assert.equal(slider.state,'done');assert.equal(slider.tailHit,true);
+  assert.equal(st4.counts.nMiss,0);assert.equal(st4.score,0);
+  // spinner: no hold needed and SPM is doubled past the 477 cap
+  const st5=createRhythmState(practiceMap(),{mods:['RX','NF']});
+  const spin=st5.objects.find(o=>o.kind==='spinner');
+  for(let i=0;i<=100;i++){const a=i*.9;
+    rhythmMove(st5,spin.time+i*10,256+80*Math.cos(a),192+80*Math.sin(a),false)}
+  assert.ok(spin.spins>10,'fast circling unheld: '+spin.spins);
+  assert.ok(spin.spinRpm>477,'SPM doubled past cap: '+spin.spinRpm);
+  assert.equal(st5.score,0);
+});
