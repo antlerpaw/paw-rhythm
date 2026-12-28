@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,fadeInAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -647,6 +647,7 @@ function draw(){
  // the focus point (cursor, catcher, taiko hit point, mania centre).
  // Radius shrinks at 100x/200x combo, resets on break, widens in gaps.
  const flDiff=mode==='standard'?state.difficulty:custom.diff;
+ let flText='';
  if(flDiff.flashlight){
   const focus=mode==='standard'?cursorScreen:mode==='catch'
    ?{x:custom.catcherX,y:340}:mode==='taiko'?{x:90,y:195}:{x:256,y:330};
@@ -655,6 +656,7 @@ function draw(){
   const inBreak=!objs.some(o=>!(o.state==='done'||o.done)
    &&o.time<t+1500&&(o.endTime||o.time)>t-500);
   const rFl=flashlightRadius(comboFl,inBreak);
+  flText=flashlightReadout(comboFl,inBreak);
   const grad=x.createRadialGradient(focus.x,focus.y,rFl*.55,focus.x,focus.y,rFl);
   grad.addColorStop(0,'rgba(0,0,0,0)');
   grad.addColorStop(1,'rgba(0,0,0,.97)');
@@ -697,7 +699,8 @@ function draw(){
   ||(mode==='standard'?state.difficulty:custom.diff).adaptiveSpeed
   ||(mode==='standard'&&state.difficulty.bloom)
   ||(mode==='standard'?state.difficulty:custom.diff).difficultyAdjust
-  ||(mode!=='standard'&&custom.diff.hidden)){
+  ||(mode!=='standard'&&custom.diff.hidden)
+  ||flDiff.flashlight){
   const diff2=mode==='standard'?state.difficulty:custom.diff;
   const t2=now();x.save();x.textAlign='center';
   x.font='800 13px system-ui';x.fillStyle='rgba(255,255,255,.9)';
@@ -709,9 +712,11 @@ function draw(){
    ?'BLOOM '+bloomScale(state.combo).toFixed(2)+'x'
    :diff2.adaptiveSpeed
    ?'ADAPTIVE '+adaptiveNow().rate.toFixed(2)+'x'
-   :(diff2.windDown?'WIND DOWN ':'WIND UP ')
+   :diff2.windUp||diff2.windDown
+   ?(diff2.windDown?'WIND DOWN ':'WIND UP ')
     +(diff2.windDown?windDownRate(t2,map.durationMs)
-      :windUpRate(t2,map.durationMs)).toFixed(2)+'x',256,22);
+      :windUpRate(t2,map.durationMs)).toFixed(2)+'x'
+   :flText,256,22);
   x.restore()}
  // particles, judgement, countdown overlays for every mode
  const nowMs=performance.now();

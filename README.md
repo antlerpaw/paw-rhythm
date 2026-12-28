@@ -15,6 +15,18 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Flashlight live readout. FL already darkened every
+  mode outside the lit circle, but nothing on screen said so or
+  showed the current radius. The playfield top now reads
+  FLASHLIGHT 175, dropping to 130 at 100x combo and 95 at 200x,
+  back to 175 on a combo break and widening to 340 during breaks,
+  in Standard, Mania, Taiko and Catch alike. It is the lowest
+  priority readout: DA, HIDDEN, BLOOM, ADAPTIVE and WIND UP or
+  DOWN still win when stacked. Deep links can preselect it, for
+  example ?mode=mania&mods=FL,NF&play=1. PL: FL pokazuje na zywo
+  FLASHLIGHT i promien 175, 130 przy 100x, 95 przy 200x, 340 w
+  przerwie, kazdy tryb. Tests 140/140.
+
 - 2026-12-28: Hidden in every mode. HD used to fade objects only in
   Standard; in Mania, Taiko and Catch it changed nothing but the
   1.06x multiplier. Keys, beats and fruit now fade out on the way

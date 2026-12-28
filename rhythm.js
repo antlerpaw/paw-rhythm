@@ -393,6 +393,12 @@ export function flashlightRadius(combo=0,inBreak=false){
   if(inBreak)return 340;
   return combo>=200?95:combo>=100?130:175;
 }
+// Live readout drawn at the top of the playfield in every mode, like
+// HIDDEN and BLOOM: the name plus the current lit radius, so the
+// combo tiers and the break widening are visible as they happen.
+export function flashlightReadout(combo=0,inBreak=false){
+  return 'FLASHLIGHT '+flashlightRadius(combo,inBreak);
+}
 // Blinds (BL, 1.12x, Standard only, ranked in lazer): shutters cover
 // the playfield above and below the cursor, leaving a horizontal lit
 // band centred on the cursor. The band half-height is 120 osu!pixels,
