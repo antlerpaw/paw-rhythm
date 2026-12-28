@@ -307,7 +307,7 @@ function start(){
  if(mode==='taiko')notes=taikoNotes(map);
  if(mode==='catch')notes=catchObjects(map);
  if(mode==='mania')notes=maniaNotes(map,settings.maniaKeys,diff.mirror,
-  diff.random?Math.floor(Math.random()*2147483647):null); // MR flip, RD seeded shuffle
+  diff.random?Math.floor(Math.random()*2147483647):null,diff.holdOff); // MR flip, RD shuffle, HO taps
  // Accuracy Challenge denominator: judgeable objects only, taiko
  // drumrolls and swells and catch bananas never enter accuracy.
  custom.judgeable=mode==='taiko'?notes.filter(n=>n.kind==='note').length

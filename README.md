@@ -15,6 +15,19 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Hold Off mod. HO used to be missing, so a mania chart
+  full of long notes could not be played taps only the lazer way.
+  HO now sits beside RD in song select at 0.90x score: in Mania
+  every hold, native long notes and sliders converted to holds
+  alike, becomes a plain tap at its head time, with column, head
+  timing and note count untouched. There is no body to hold and no
+  tail release to time, the press judges at once, and an unhit note
+  misses at the head OK edge instead of the old tail. HO stacks
+  with MR, RD, FI and speed mods and has no conflicts here; in the
+  other three modes only the 0.90x multiplier applies. PL: HO to
+  mania 0.90x, holdy i slider-holdy jako tap na glowie, kolumna,
+  czas i liczba bez zmian, bez taila, miss na head OK. Tests 104/104.
+
 - 2026-12-28: Random mod. RD used to be missing, so a mania chart
   could not be shuffled the osu way. RD now sits beside MR in song
   select at 1.00x score: in Mania a seeded column permutation moves

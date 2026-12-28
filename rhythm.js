@@ -155,6 +155,7 @@ export const MODS={
   AT:{name:'Autoplay',score:0},FI:{name:'Fade In',score:1},
   AC:{name:'Accuracy Challenge',score:1},
   MR:{name:'Mirror',score:1},RD:{name:'Random',score:1},
+  HO:{name:'Hold Off',score:.9},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -211,7 +212,7 @@ export function applyMods(difficulty,mods=[]){
     flashlight:set.has('FL'),spunOut:set.has('SO'),relax:set.has('RX'),
     autopilot:set.has('AP'),autoplay:set.has('AT'),fadeIn:set.has('FI'),
     accuracyChallenge:set.has('AC'),mirror:set.has('MR'),
-    random:set.has('RD')};
+    random:set.has('RD'),holdOff:set.has('HO')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,

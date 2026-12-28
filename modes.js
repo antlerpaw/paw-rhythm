@@ -372,14 +372,20 @@ export function randomPermutation(keys,seed=0){
   if(n>1&&perm.every((c,i)=>c===i))perm.push(perm.shift());
   return perm;
 }
-export function maniaNotes(map,override=0,mirror=false,randomSeed=null){
+// Hold Off (mania only, 0.90x): every hold note, native long notes
+// and sliders converted to holds alike, becomes a plain tap note at
+// its head time. Column, head timing and note count are untouched;
+// there is no body to hold and no tail release to time, so the press
+// judges it at once and an unhit note misses at the head OK edge,
+// not at the old tail. Stacks with MR, RD, FI and speed mods.
+export function maniaNotes(map,override=0,mirror=false,randomSeed=null,holdOff=false){
   const keys=maniaKeyCount(map,override);
   const perm=randomSeed===null||randomSeed===undefined?null
     :randomPermutation(keys,randomSeed);
   const notes=[];
   for(const o of map.objects||[]){
     if(o.kind==='spinner')continue; // spinners do not convert to mania notes
-    const hold=o.kind==='hold'||o.kind==='slider';
+    const hold=!holdOff&&(o.kind==='hold'||o.kind==='slider');
     let column=maniaColumn(o.x,keys);
     if(mirror)column=mirrorColumn(column,keys);
     if(perm)column=perm[column];

@@ -418,3 +418,35 @@ test('random mod shuffles mania columns by seeded permutation',()=>{
   assert.equal(maniaNotes(builtinMap(),0,false,7).length,
     maniaNotes(builtinMap()).length);
 });
+
+test('hold off mod turns mania holds into head taps',()=>{
+  const map={mode:3,difficulty:{cs:4},objects:[
+    {kind:'circle',x:64,time:1000,endTime:1000},
+    {kind:'hold',x:192,time:1500,endTime:2500},
+    {kind:'slider',x:320,time:3000,endTime:4000},
+    {kind:'spinner',x:256,time:5000,endTime:6000}]};
+  const plain=maniaNotes(map),ho=maniaNotes(map,0,false,null,true);
+  assert.equal(plain.filter(n=>n.hold).length,2,'native hold + slider hold');
+  assert.equal(ho.length,plain.length,'note count untouched, spinner skipped');
+  assert.ok(ho.every(n=>!n.hold&&n.endTime===n.time),'no bodies, no tails');
+  assert.deepEqual(ho.map(n=>[n.time,n.column]),
+    plain.map(n=>[n.time,n.column]),'head timing and columns untouched');
+  // press judges the converted hold at once, release adds nothing
+  const tap=ho.find(n=>n.time===1500);
+  const r=maniaNotePress(tap,1500,8);
+  assert.equal(r.action,'judge');assert.equal(r.judgement.label,'PERFECT');
+  assert.deepEqual(maniaNoteRelease(tap,2500,8),{action:'none'});
+  // unhit converted hold misses at the head OK edge, not the old tail
+  const late=maniaNotes(map,0,false,null,true).find(n=>n.time===3000);
+  assert.equal(maniaNoteUpdate(late,3000+maniaWindows(8).ok,8).action,'none');
+  const miss=maniaNoteUpdate(late,3000+maniaWindows(8).ok+1,8);
+  assert.equal(miss.action,'judge');assert.equal(miss.judgement.label,'MISS');
+  // composes with MR flip and RD shuffle, still taps only
+  const both=maniaNotes(map,0,true,42,true);
+  assert.ok(both.every(n=>!n.hold));
+  assert.deepEqual(both.map(n=>n.time),ho.map(n=>n.time));
+  // builtin convert: every slider hold becomes a tap, count kept
+  const b=maniaNotes(builtinMap(),0,false,null,true);
+  assert.equal(b.length,maniaNotes(builtinMap()).length);
+  assert.ok(b.every(n=>!n.hold));
+});

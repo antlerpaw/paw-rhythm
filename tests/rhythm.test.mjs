@@ -820,3 +820,18 @@ test('random mod: 1.00x mania flag, stacks, index seeds each play',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('diff.random?Math.floor(Math.random()*2147483647):null'));
 });
+
+test('hold off mod: 0.90x mania flag, stacks, index wires the taps',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const ho=applyMods(base,['HO']);
+  assert.equal(ho.holdOff,true);
+  assert.equal(MODS.HO.name,'Hold Off');
+  assert.equal(ho.scoreMultiplier,.9,'HO is 0.90x');
+  assert.equal(applyMods(base,[]).holdOff,false);
+  const stack=applyMods(base,['HO','RD','MR','DT','FI']);
+  assert.deepEqual(stack.mods,['HO','RD','MR','DT','FI']);
+  assert.ok(Math.abs(stack.scoreMultiplier-.9*1.12)<1e-9);
+  assert.equal(stack.holdOff,true);assert.equal(stack.random,true);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('diff.holdOff'));
+});
