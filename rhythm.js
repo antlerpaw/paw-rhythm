@@ -486,14 +486,17 @@ export function mutedMusicFactor(combo=0){
   const c=Number.isFinite(combo)?Math.max(0,combo):0;
   return clamp(1-c/100,0,1);
 }
-// Barrel Roll (1.00x, Standard only, unranked in lazer): the whole
+// Barrel Roll (1.00x, every mode, unranked in lazer): the whole
 // playfield sits on a wheel and turns one full revolution every
 // 10 seconds of song time around the playfield centre, objects,
-// sliders, spinner and follow points together. The cursor stays in
-// screen space, so a screen point is inverse-rotated into playfield
-// coordinates for taps and slider tracking, and the logical cursor
-// is rotated back out for drawing. Timing, positions in the chart
-// and judgements are untouched; only where things appear moves.
+// sliders, spinner and follow points together, and in taiko,
+// catch and mania the lane, fruit, catcher and columns turn the
+// same way. The cursor stays in screen space, so a screen point
+// is inverse-rotated into playfield coordinates for taps, slider
+// tracking, catcher target, mania column and taiko side, and the
+// logical cursor is rotated back out for drawing. Keys judge as
+// nomod. Timing, positions in the chart and judgements are
+// untouched; only where things appear moves.
 export const BARREL_ROLL_PERIOD_MS=10000;
 export function barrelRollAngle(timeMs=0){
   if(!Number.isFinite(timeMs))return 0;
@@ -505,6 +508,12 @@ export function barrelRollPoint(point,angle){
   const dx=point.x-256,dy=point.y-192;
   const c=Math.cos(angle),s=Math.sin(angle);
   return{x:256+dx*c-dy*s,y:192+dx*s+dy*c};
+}
+// Live readout at the playfield top in every mode, like SYNESTHESIA:
+// the name plus the current wheel angle in whole degrees, so the
+// turn is readable even at the upright moment.
+export function barrelRollReadout(timeMs=0){
+  return 'BARREL ROLL '+Math.round(barrelRollAngle(timeMs)*180/Math.PI)%360;
 }
 // Accuracy Challenge (1.00x): fail as soon as the target accuracy
 // is unreachable even if every remaining object is judged max, the

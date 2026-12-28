@@ -15,6 +15,18 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Barrel Roll in every mode. BR used to turn only the
+  Standard playfield; in Mania, Taiko and Catch it changed nothing
+  but the 1.00x multiplier. The lane, fruit, catcher and columns
+  now turn on the same wheel, one revolution every 10 seconds,
+  shown live as BARREL ROLL plus the angle in degrees. Pointer
+  input inverse-rotates, so the catcher target, mania column and
+  taiko side land where things appear; keys judge as nomod and
+  timing and judgements are untouched. Deep links can preselect
+  it, for example ?mode=mania&mods=BR,NF&play=1. PL: BR 1.00x,
+  pole obraca sie takze w mania taiko catch, wskaznik inverse.
+  Tests 142/142.
+
 - 2026-12-28: Synesthesia in every mode. SY used to colour only
   Standard objects by beat snap; in Mania, Taiko and Catch it
   changed nothing but the 1.00x multiplier. Notes, beats and
