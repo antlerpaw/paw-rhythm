@@ -211,6 +211,7 @@ export const MODS={
   AS:{name:'Adaptive Speed',score:1},
   BM:{name:'Bloom',score:1},
   DA:{name:'Difficulty Adjust',score:1},
+  TD:{name:'Touch Device',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -236,6 +237,14 @@ export function applyMods(difficulty,mods=[],adjust=null){
   // with the other fail mods SD and PF either; AC wins over them.
   if(set.has('AC')){set.delete('SD');set.delete('PF')}
   if(set.has('PF'))set.delete('SD')
+  // Touch Device is the System mod lazer awards a play made on a
+  // touch device, 1.00x, no gameplay change. It cannot stack with
+  // the mods that play or aim for you (AT, CN, AP) or with Bloom,
+  // whose cursor growth assumes a pointer; the wiki lists all four
+  // incompatible. TD wins if a caller passes them together anyway;
+  // the live touch award in index.html never adds TD over them.
+  if(set.has('TD')){set.delete('AT');set.delete('CN');
+    set.delete('AP');set.delete('BM')}
   // Autopilot moves the cursor for you and you click: it cannot stack
   // with Relax (that would be full autoplay) or Spun Out, the wiki
   // incompatibilities. AP wins if a caller passes all three anyway.
@@ -382,7 +391,7 @@ export function applyMods(difficulty,mods=[],adjust=null){
     maniaKeys:keyMods.length?+keyMods[keyMods.length-1][0]:0,
     approachDifferent:set.has('AD'),windUp:set.has('WU'),windDown:set.has('WD'),
     adaptiveSpeed:set.has('AS'),bloom:set.has('BM'),
-    difficultyAdjust:set.has('DA')};
+    difficultyAdjust:set.has('DA'),touchDevice:set.has('TD')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -438,6 +447,27 @@ export function bloomScale(combo=0){
 // combo-break shrink are visible as they happen.
 export function bloomReadout(combo=0){
   return 'BLOOM '+bloomScale(combo).toFixed(2)+'x';
+}
+// Touch Device (TD, 1.00x, System, every mode): lazer awards it
+// automatically when a play is made on a touch device, so the score
+// records how it was played; timing, positions and judgements are
+// untouched. A touch pointerdown during a play adds TD to that
+// play's active mods (HUD label plus TOUCH DEVICE readout); mouse,
+// pen and keys never award it, and it never lands over AT, CN, AP
+// or BM, the wiki incompatibilities. Picking TD by hand in song
+// select works too. Returns a new mods array, unchanged when the
+// award does not apply or TD is already there.
+export const TOUCH_DEVICE_EXCLUDES=['AT','CN','AP','BM'];
+export function withTouchDevice(mods=[],pointerType){
+  const list=[...mods];
+  if(pointerType!=='touch'||list.includes('TD')
+    ||TOUCH_DEVICE_EXCLUDES.some(m=>list.includes(m)))return list;
+  return [...list,'TD'];
+}
+// Live readout at the playfield top in every mode, like BLOOM: the
+// name alone, TD has no value to show, it only marks the play.
+export function touchDeviceReadout(){
+  return 'TOUCH DEVICE';
 }
 // Fade In (every mode, 1.00x): a note is fully invisible for the top
 // 35 percent of its fall toward the judgement line, then fades in

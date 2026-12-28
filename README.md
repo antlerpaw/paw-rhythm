@@ -15,6 +15,20 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Touch Device mod. TD used to be missing, so a play
+  made by tapping a phone screen recorded nothing about how it was
+  played. TD now sits beside DA in song select at 1.00x, and like
+  the lazer System mod it also awards itself: the first touch
+  pointerdown during a play adds TD to that play's active mods, in
+  the HUD label and as a live TOUCH DEVICE readout at the playfield
+  top in every mode, and the score saves under TD. Mouse, pen and
+  keys never award it, timing and judgements are untouched, and TD
+  excludes AT, CN, AP and BM both ways, so a touch never lands
+  over them either. Deep links can preselect it, for example
+  ?mods=TD&play=1. PL: TD 1.00x, dotyk w grze sam doklada TD do
+  HUD i readout TOUCH DEVICE, mysz pioro klawisz nie, wyklucza AT
+  CN AP BM. Tests 143/143.
+
 - 2026-12-28: Bloom in every mode. BM used to bloom only the
   Standard cursor; in Mania, Taiko and Catch it changed nothing
   but the 1.00x multiplier. The focus point now blooms on the

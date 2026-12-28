@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,withTouchDevice,touchDeviceReadout,TOUCH_DEVICE_EXCLUDES,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -1794,6 +1794,49 @@ test('bloom grows with combo to 3x in every mode, excludes flashlight',()=>{
     'readout uses the playing mode combo');
   const skin=fs.readFileSync(new URL('../skin.js',import.meta.url),'utf8');
   assert.ok(skin.includes('pressed=false,scale=1'),'drawCursor takes scale');
+});
+
+test('touch device system mod awarded by touch, excludes at cn ap bm',()=>{
+  const base={hp:5,cs:4,od:5,ar:5};
+  const td=applyMods(base,['TD','AT','CN','AP','BM','HD']);
+  assert.equal(td.touchDevice,true);
+  assert.deepEqual(td.mods,['TD','HD'],'TD wins over AT CN AP BM');
+  assert.equal(td.autoplay,false);assert.equal(td.autopilot,false);
+  assert.equal(td.cinema,false);assert.equal(td.bloom,false);
+  assert.equal(applyMods(base,['TD']).scoreMultiplier,1);
+  assert.equal(applyMods(base,[]).touchDevice,false);
+  assert.equal(MODS.TD.name,'Touch Device');assert.equal(MODS.TD.score,1);
+  assert.deepEqual(TOUCH_DEVICE_EXCLUDES,['AT','CN','AP','BM']);
+  // the live award: touch adds TD once, mouse pen and keys never do
+  assert.deepEqual(withTouchDevice([],'touch'),['TD']);
+  assert.deepEqual(withTouchDevice(['NF','HD'],'touch'),['NF','HD','TD']);
+  assert.deepEqual(withTouchDevice(['TD'],'touch'),['TD'],'once only');
+  assert.deepEqual(withTouchDevice([],'mouse'),[],'mouse never awards');
+  assert.deepEqual(withTouchDevice([],'pen'),[],'pen never awards');
+  assert.deepEqual(withTouchDevice(['NF'],undefined),['NF'],'keys never');
+  for(const m of['AT','CN','AP','BM'])
+    assert.deepEqual(withTouchDevice([m],'touch'),[m],
+      'touch never awards TD over '+m);
+  const before=['NF'];
+  assert.deepEqual(withTouchDevice(before,'touch'),['NF','TD']);
+  assert.deepEqual(before,['NF'],'input array untouched');
+  assert.equal(touchDeviceReadout(),'TOUCH DEVICE');
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('awardTouchDevice(e.pointerType)'),
+    'canvas pointerdown awards by pointer type');
+  assert.ok(html.includes('withTouchDevice(activeMods,pointerType)'),
+    'award goes through the tested helper');
+  assert.ok(html.includes("d.touchDevice=true"),
+    'both mode diffs flip so the readout opens mid-play');
+  assert.ok(html.includes('hudModsLabel(activeMods)'),
+    'HUD label re-renders with TD');
+  assert.ok(html.includes("||(mode==='standard'?state.difficulty:custom.diff).touchDevice"),
+    'readout block opens for TD in every mode');
+  assert.ok(html.includes('diff2.touchDevice?touchDeviceReadout()'),
+    'TOUCH DEVICE readout in play');
+  const ui=fs.readFileSync(new URL('../ui.js',import.meta.url),'utf8');
+  assert.ok(ui.includes("{id:'TD',label:'Touch Device'}"),
+    'hand-pickable in song select');
 });
 
 test('difficulty adjust overrides ar od cs hp, excludes hr ez',()=>{

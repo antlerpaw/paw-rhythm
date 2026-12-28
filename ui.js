@@ -41,6 +41,7 @@ export const RHYTHM_MODS=[
   {id:'AS',label:'Adaptive Speed'},
   {id:'BM',label:'Bloom'},
   {id:'DA',label:'Difficulty Adjust'},
+  {id:'TD',label:'Touch Device'},
 ];
 // Active mods as a short HUD label in song-select order, so a play
 // screenshot proves which mods ran (NS, DT HD, ...). Unknown ids and
@@ -98,10 +99,10 @@ export function toggleMod(mods,mod){
     if(mod==='PF'){next.delete('NF');next.delete('SD');next.delete('AC')}
     if(mod==='NF'){next.delete('SD');next.delete('PF');next.delete('AC')}
     if(mod==='AC'){next.delete('NF');next.delete('SD');next.delete('PF')}
-    if(mod==='AP'){next.delete('RX');next.delete('SO');next.delete('AT');next.delete('CN')}
+    if(mod==='AP'){next.delete('RX');next.delete('SO');next.delete('AT');next.delete('CN');next.delete('TD')}
     if(mod==='RX'){next.delete('AP');next.delete('AT');next.delete('CN')}
     if(mod==='SO'){next.delete('AP');next.delete('AT');next.delete('CN')}
-    if(mod==='AT'){next.delete('RX');next.delete('AP');next.delete('SO');next.delete('WG');next.delete('RP');next.delete('MG');next.delete('CN')}
+    if(mod==='AT'){next.delete('RX');next.delete('AP');next.delete('SO');next.delete('WG');next.delete('RP');next.delete('MG');next.delete('CN');next.delete('TD')}
     if(mod==='FI'){next.delete('HD');next.delete('CO')}
     if(mod==='HD'){next.delete('FI');next.delete('TC');next.delete('CO')}
     if(mod==='HR'){next.delete('EZ');next.delete('DA')}
@@ -114,10 +115,11 @@ export function toggleMod(mods,mod){
     if(mod==='DP'){next.delete('GR');next.delete('DF')}
     if(mod==='RP'){next.delete('AT');next.delete('MG');next.delete('CN')}
     if(mod==='MG'){next.delete('AT');next.delete('RP');next.delete('CN')}
-    if(mod==='CN'){next.delete('AT');next.delete('RX');next.delete('AP');next.delete('SO');next.delete('WG');next.delete('RP');next.delete('MG')}
+    if(mod==='CN'){next.delete('AT');next.delete('RX');next.delete('AP');next.delete('SO');next.delete('WG');next.delete('RP');next.delete('MG');next.delete('TD')}
     if(mod==='BL')next.delete('FL');
     if(mod==='FL'){next.delete('BL');next.delete('CO');next.delete('BM')}
-    if(mod==='BM')next.delete('FL');
+    if(mod==='BM'){next.delete('FL');next.delete('TD')}
+    if(mod==='TD'){next.delete('AT');next.delete('CN');next.delete('AP');next.delete('BM')}
     if(mod==='SI'){next.delete('HD');next.delete('TC');next.delete('GR');next.delete('DF');next.delete('DP')}
     if(['HD','TC','GR','DF','DP'].includes(mod))next.delete('SI');
     if(mod==='AL'){next.delete('SG');next.delete('RX');next.delete('AT');next.delete('CN')}

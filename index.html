@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -361,7 +361,7 @@ function start(){
  $('hud').classList.toggle('hidden',!!diff.cinema); // CN: film, no HUD
  show('game');requestAnimationFrame(loop)}
 function saveScore(score,acc,grade,maxCombo){
- const all=JSON.parse(localStorage.getItem(PORT_SCORES_KEY)||'{}'),k=scoreKey(map,[...mods],mode);
+ const all=JSON.parse(localStorage.getItem(PORT_SCORES_KEY)||'{}'),k=scoreKey(map,activeMods.length?activeMods:[...mods],mode);
  all[k]=addLocalScore(all[k],{score,accuracy:acc,grade,maxCombo,date:Date.now()});
  localStorage.setItem(PORT_SCORES_KEY,JSON.stringify(all))}
 function finish(){
@@ -734,6 +734,7 @@ function draw(){
   ||(mode==='standard'?state.difficulty:custom.diff).adaptiveSpeed
   ||(mode==='standard'?state.difficulty:custom.diff).bloom
   ||(mode==='standard'?state.difficulty:custom.diff).difficultyAdjust
+  ||(mode==='standard'?state.difficulty:custom.diff).touchDevice
   ||(mode!=='standard'&&custom.diff.hidden)
   ||(mode==='standard'?state.difficulty:custom.diff).fadeIn
   ||(mode==='standard'?state.difficulty:custom.diff).synesthesia
@@ -745,6 +746,7 @@ function draw(){
   x.fillText(diff2.difficultyAdjust
    ?'DA AR'+diff2.ar.toFixed(1)+' OD'+diff2.od.toFixed(1)
     +' CS'+diff2.cs.toFixed(1)+' HP'+diff2.hp.toFixed(1)
+   :diff2.touchDevice?touchDeviceReadout()
    :diff2.hidden&&mode!=='standard'?'HIDDEN'
    :diff2.fadeIn?'FADE IN'
    :diff2.bloom
@@ -888,7 +890,21 @@ function maniaColumnAt(px){const keys=notes[0]?.keys||4,laneW=Math.min(72,420/ke
 $('cv').addEventListener('pointermove',e=>{target=pos(e);
  if(custom)custom.catcherTarget=custom.diff.barrelRoll
   ?barrelRollPoint(target,-barrelRollAngle(now())).x:target.x});
-$('cv').addEventListener('pointerdown',e=>{target=pos(e);activePointers.add(e.pointerId);held=true;heldKey='mouse';
+// Touch Device (TD, System): the first touch pointerdown of a play
+// awards TD to that play's active mods, HUD label and TOUCH DEVICE
+// readout included, like lazer marking a touch play. Mouse, pen and
+// keys never award it; withTouchDevice also refuses over AT, CN, AP
+// and BM. Manual TD from song select already sits in activeMods.
+function awardTouchDevice(pointerType){
+ const next=withTouchDevice(activeMods,pointerType);
+ if(next.length===activeMods.length)return;
+ activeMods=next;
+ for(const d of[state?.difficulty,custom?.diff])if(d){
+  d.touchDevice=true;if(!d.mods.includes('TD'))d.mods.push('TD')}
+ $('modeLabel').textContent=(practiceRun?'Practice · ':'')
+  +GAME_MODES.find(m=>m.id===mode).label
+  +(hudModsLabel(activeMods)?' · '+hudModsLabel(activeMods):'')}
+$('cv').addEventListener('pointerdown',e=>{awardTouchDevice(e.pointerType);target=pos(e);activePointers.add(e.pointerId);held=true;heldKey='mouse';
  const rollPt=(mode==='standard'?state?.difficulty:custom?.diff)?.barrelRoll
   ?barrelRollPoint(target,-barrelRollAngle(now())):target;
  if(custom)custom.catcherTarget=rollPt.x;
