@@ -550,6 +550,32 @@ test('spun out: 0.90x, spinner auto spins at 287 RPM, no input',()=>{
   assert.equal(updateSpunOut({time:5000,endTime:8000,spins:0,fullSpins:0,requiredSpins:5},4000),0);
 });
 
+test('no spin: 0.90x, spinner auto-completes 300, no bonus, excludes SO',()=>{
+  const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
+  const ns=applyMods(base,['NS']);
+  assert.equal(ns.noSpin,true);assert.equal(MODS.NS.name,'No Spin');
+  assert.ok(Math.abs(ns.scoreMultiplier-.9)<1e-9,'NS is 0.90x');
+  assert.equal(applyMods(base,[]).noSpin,false);
+  const both=applyMods(base,['NS','SO']);
+  assert.equal(both.noSpin,true);assert.equal(both.spunOut,false);
+  // no input at all: still 300 at the end, zero spins, no spin bonus
+  const st=createRhythmState(practiceMap(),{mods:['NS','NF']});
+  const spin=st.objects.find(o=>o.kind==='spinner');
+  const before=st.score;
+  rhythmUpdate(st,spin.endTime);
+  assert.equal(spin.state,'done');assert.equal(spin.spins||0,0);
+  assert.equal(st.judge,'300');assert.ok(st.counts.n300>=1);
+  assert.equal(st.score-before,300,'award only, no spin bonus');
+  // circling by hand under NS earns nothing either
+  const st2=createRhythmState(practiceMap(),{mods:['NS','NF']});
+  const spin2=st2.objects.find(o=>o.kind==='spinner');
+  for(let i=0;i<60;i++)
+    rhythmMove(st2,spin2.time+10+i*10,256+10*Math.cos(i),192+10*Math.sin(i),true);
+  assert.equal(spin2.spins||0,0);
+  rhythmUpdate(st2,spin2.endTime);
+  assert.equal(st2.judge,'300');assert.equal(spin2.spins||0,0);
+});
+
 test('relax: 0.00x, game clicks, aim still required, spinner SPM x2',()=>{
   const base={hp:5,cs:4,od:6,ar:8,sliderMultiplier:1.4,sliderTickRate:1};
   const rx=applyMods(base,['RX']);

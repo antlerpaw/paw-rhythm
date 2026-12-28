@@ -32,7 +32,7 @@ export const RHYTHM_MODS=[
   {id:'SI',label:'Spin In'},
   {id:'AL',label:'Alternate'},{id:'SG',label:'Single Tap'},
   {id:'IN',label:'Invert'},{id:'NR',label:'No Release'},
-  {id:'CO',label:'Cover'},
+  {id:'CO',label:'Cover'},{id:'NS',label:'No Spin'},
 ];
 export function formatScore(score){
   return String(Math.max(0,Math.floor(score||0))).padStart(8,'0');
@@ -110,6 +110,8 @@ export function toggleMod(mods,mod){
     if(mod==='HO'){next.delete('IN');next.delete('NR')}
     if(mod==='NR'){next.delete('HO');next.delete('IN')}
     if(mod==='CO'){next.delete('FI');next.delete('HD');next.delete('FL')}
+    if(mod==='NS')next.delete('SO');
+    if(mod==='SO')next.delete('NS');
     next.add(mod);
   }
   return next;

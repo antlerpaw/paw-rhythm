@@ -202,7 +202,7 @@ export const MODS={
   BL:{name:'Blinds',score:1.12},SI:{name:'Spin In',score:1},
   AL:{name:'Alternate',score:1},SG:{name:'Single Tap',score:1},
   IN:{name:'Invert',score:1},NR:{name:'No Release',score:.9},
-  CO:{name:'Cover',score:1},
+  CO:{name:'Cover',score:1},NS:{name:'No Spin',score:.9},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -298,6 +298,9 @@ export function applyMods(difficulty,mods=[]){
   // the same reading-area family as Fade In, Hidden and Flashlight,
   // and the wiki lists all three incompatible. CO wins anyway.
   if(set.has('CO')){set.delete('FI');set.delete('HD');set.delete('FL')}
+  // No Spin auto-completes spinners with no bonus, so it cannot stack
+  // with Spun Out, which auto-spins them for bonus. NS wins anyway.
+  if(set.has('NS'))set.delete('SO')
   let{hp,cs,od,ar}=difficulty;
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
@@ -325,7 +328,7 @@ export function applyMods(difficulty,mods=[]){
     repel:set.has('RP'),magnetised:set.has('MG'),synesthesia:set.has('SY'),
     blinds:set.has('BL'),spinIn:set.has('SI'),
     alternate:set.has('AL'),singleTap:set.has('SG'),invert:set.has('IN'),
-    noRelease:set.has('NR'),cover:set.has('CO')};
+    noRelease:set.has('NR'),cover:set.has('CO'),noSpin:set.has('NS')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -1314,7 +1317,7 @@ export function rhythmMove(st,time,x,y,held,key=null){
       strictTrackingCheck(st,o,time,o.following&&!o.strictBroken);
       if(o.strictBroken)o.following=false;
     }
-    if(o.kind==='spinner'&&o.state==='pending'&&!st.difficulty.spunOut)
+    if(o.kind==='spinner'&&o.state==='pending'&&!st.difficulty.spunOut&&!st.difficulty.noSpin)
       // Relax holds the spinner for you and doubles its SPM; Autoplay
       // holds its own circling cursor at the plain 477 RPM cap.
       addScore(st,updateSpinnerRotation(o,time,x,y,
@@ -1403,14 +1406,14 @@ export function rhythmUpdate(st,time){
       addScore(st,updateSpunOut(o,time));
     // Autoplay spinner: step its circling cursor in small slices so a
     // long frame still credits the full 477 RPM rotation, not one jump.
-    if(o.kind==='spinner'&&o.state==='pending'&&d.autoplay
+    if(o.kind==='spinner'&&o.state==='pending'&&d.autoplay&&!d.noSpin
       &&time>=o.time){
       const end=Math.min(time,o.endTime);
       let t=Math.max(o.time,o.lastSpinTime??o.time);
       while(t<end){t=Math.min(end,t+10);const c=autopilotCursor(st,t);
         addScore(st,updateSpinnerRotation(o,t,c.x,c.y,true))}}
     if(o.kind==='spinner'&&o.state==='pending'&&time>=o.endTime){
-      o.state='done';award(st,spinnerJudge(o.spins,o.requiredSpins),time,{object:o});
+      o.state='done';award(st,d.noSpin?300:spinnerJudge(o.spins,o.requiredSpins),time,{object:o});
     }
   }
   st.bursts=st.bursts.filter(b=>time-b.at<700);

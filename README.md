@@ -15,6 +15,15 @@ uploaded.
 
 ## News
 
+- 2026-12-28: No Spin mod. NS used to be missing, so spinners
+  always needed circling or Spun Out. NS now sits beside CO in
+  song select at 0.90x: spinners auto-complete for a 300 at their
+  end with no spin bonus, and hand circling earns nothing. NS
+  excludes SO; in Mania, Taiko and Catch only the 0.90x
+  multiplier applies. Deep links can preselect it, for example
+  ?mods=NS&play=1. PL: NS 0.90x, spinner konczy sie sam na 300
+  bez bonusu, wyklucza SO. Tests 131/131.
+
 - 2026-12-28: Cover mod. CO used to be missing, so the whole mania
   lane was always readable from the top. CO now sits beside NR in
   song select at 1.00x: in Mania an opaque cover hides the top
