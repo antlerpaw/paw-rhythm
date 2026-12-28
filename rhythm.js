@@ -193,6 +193,7 @@ export const MODS={
   HO:{name:'Hold Off',score:.9},MU:{name:'Muted',score:1},
   BR:{name:'Barrel Roll',score:1},ST:{name:'Strict Tracking',score:1},
   SW:{name:'Swap',score:1},SV:{name:'Score V2',score:1},
+  FR:{name:'Freeze Frame',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -251,7 +252,7 @@ export function applyMods(difficulty,mods=[]){
     accuracyChallenge:set.has('AC'),mirror:set.has('MR'),
     random:set.has('RD'),holdOff:set.has('HO'),muted:set.has('MU'),
     barrelRoll:set.has('BR'),strictTracking:set.has('ST'),
-    swap:set.has('SW'),scoreV2:set.has('SV')};
+    swap:set.has('SW'),scoreV2:set.has('SV'),freezeFrame:set.has('FR')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -312,6 +313,24 @@ export function accuracyChallenge(earned,judged,total,
   if(!(total>0))return{maxAchievable:100,failed:false};
   const maxAchievable=(earned+Math.max(0,total-judged))/total*100;
   return{maxAchievable,failed:judged>0&&maxAchievable<min-1e-9};
+}
+// Freeze Frame (FR, 1.00x, Standard only, unranked in lazer): every
+// object in a combo appears at the same moment, as soon as the first
+// object of that combo would appear (its hit time minus preempt), so
+// the whole combo is on screen to memorise while approach circles
+// still arrive per object and carry the timing. A combo starts at a
+// number 1 object (newCombo or the first object as fallback); a
+// spinner is its own combo start when numbered 1, like any object.
+// Timing, positions and judgements are untouched; only the appear
+// time moves earlier, never later than nomod.
+export function freezeFrameAppearTimes(objects=[],preempt=0){
+  const out=[];let comboStart=null;
+  objects.forEach((o,i)=>{
+    if(i===0||o.number===1||(o.number==null&&o.newCombo))
+      comboStart=o.time;
+    out.push(comboStart-preempt);
+  });
+  return out;
 }
 // Spun Out: spinners spin themselves at a fixed 287 RPM (the wiki rate,
 // slower than the 477 RPM manual cap), no cursor input read. Full spins
@@ -778,6 +797,12 @@ export function createRhythmState(map,options={}){
   // SV denominators: every combo increment the chart can give
   // (slider head, ticks, repeats, tail each count, like combo itself)
   // and every judgeable object for the accuracy portion.
+  // FR appear times: whole combo visible from its first object.
+  const pre=preemptMs(difficulty.ar);
+  const appear=difficulty.freezeFrame
+    ?freezeFrameAppearTimes(objects,pre)
+    :objects.map(o=>o.time-pre);
+  objects.forEach((o,i)=>{o.appearAt=appear[i]});
   const scoreV2=difficulty.scoreV2?createScoreV2(
     objects.reduce((s,o)=>s+o.partsTotal,0),objects.length):null;
   return{map,objects,difficulty,mods:difficulty.mods,scoreV2,

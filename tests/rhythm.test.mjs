@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -999,4 +999,40 @@ test('score v2 wired into standard play, flat points pay nothing',()=>{
   rhythmTap(plain,first.time,first.x,first.y);
   assert.notEqual(plain.score,st.score);
   assert.equal(plain.scoreV2,null);
+});
+
+test('freeze frame: whole combo appears with its first object, 1.00x',()=>{
+  const base={hp:5,cs:5,od:5,ar:5,sliderMultiplier:1.4,sliderTickRate:1};
+  const fr=applyMods(base,['FR']);
+  assert.equal(fr.freezeFrame,true);assert.equal(MODS.FR.name,'Freeze Frame');
+  assert.equal(fr.scoreMultiplier,1,'FR is 1.00x');
+  assert.equal(applyMods(base,[]).freezeFrame,false);
+  assert.ok(Math.abs(applyMods(base,['HD','FR']).scoreMultiplier-1.06)<1e-9);
+  // combo 1,2,3 then new combo 1,2: one appear time per combo,
+  // first object time minus preempt, never later than nomod
+  const objs=[{time:1000,number:1},{time:1500,number:2},
+    {time:2000,number:3},{time:4000,number:1},{time:4500,number:2}];
+  assert.deepEqual(freezeFrameAppearTimes(objs,600),
+    [400,400,400,3400,3400]);
+  assert.deepEqual(freezeFrameAppearTimes([],600),[]);
+  // unnumbered fallback: newCombo flags start a combo
+  assert.deepEqual(freezeFrameAppearTimes(
+    [{time:1000,newCombo:true},{time:2000},{time:3000,newCombo:true}],500),
+    [500,500,2500]);
+  // wired into state: late combo objects appear early, first object
+  // and nomod appear times are unchanged, timing untouched
+  const st=createRhythmState(builtinMap(),{mods:['FR']});
+  const plain=createRhythmState(builtinMap());
+  const pre=preemptMs(st.difficulty.ar);
+  assert.equal(st.objects[0].appearAt,st.objects[0].time-pre);
+  assert.equal(plain.objects[1].appearAt,plain.objects[1].time-pre);
+  assert.ok(st.objects[1].appearAt<plain.objects[1].appearAt,
+    'second object of combo 1 is visible from combo start');
+  assert.equal(st.objects[1].time,plain.objects[1].time);
+  for(let i=0;i<st.objects.length;i++)
+    assert.ok(st.objects[i].appearAt<=plain.objects[i].appearAt);
+  // index draws from appearAt and gates approach to own preempt
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('o.appearAt??o.time-pre'));
+  assert.ok(html.includes('t>=o.time-pre)drawApproach'));
 });

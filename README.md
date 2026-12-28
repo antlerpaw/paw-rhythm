@@ -15,6 +15,21 @@ uploaded.
 
 ## News
 
+- 2026-12-28: Freeze Frame mod. FR used to be missing, so objects
+  always appeared one preempt window before their own hit time. FR
+  now sits beside SV in song select at 1.00x: in Standard every
+  object in a combo appears at the same moment, as soon as the
+  first object of that combo appears, so the whole combo is on
+  screen to memorise while approach circles still arrive per
+  object and carry the timing. A combo starts at a number 1 object,
+  appear times only move earlier, and timing, positions and
+  judgements are untouched. FR stacks with speed and visual mods
+  and has no conflicts here; in the other three modes only the
+  1.00x multiplier applies. Deep links can preselect mods now, for
+  example ?mods=FR&play=1. PL: FR standard 1.00x, cale combo widac
+  od pierwszego obiektu, approach per obiekt, czas i judgement bez
+  zmian. Tests 112/112.
+
 - 2026-12-28: Score V2 mod. SV used to be missing, so every play
   scored ScoreV1 with no cap. SV now sits beside SW in song select
   at 1.00x in all four modes: the lazer standardised score, capped
@@ -582,7 +597,7 @@ preview point, or original synthesized Paw Rhythm music for builtin maps.
 Hitsounds are original synthesized samples for every mode.
 
 Every mode shares song select with search, difficulty carousel, beatmap
-panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW SV, pause, stats screen with grade,
+panel with AR OD CS HP, mods EZ NF HT DC HR DT NC HD FL SD PF SO RX AP AT FI AC MR RD HO MU BR ST SW SV FR, pause, stats screen with grade,
 counts and lifetime totals, local scores per map, mode and mods, settings for offset,
 volume, background dim and keybinds, and editor basics with .osu export.
 
