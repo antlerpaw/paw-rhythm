@@ -54,6 +54,7 @@ export const RHYTHM_MODS=[
   {id:'CS',label:'Constant Speed'},
   {id:'NS',label:'No Scope'},
   {id:'DS',label:'Dual Stages'},
+  {id:'TR',label:'Transform'},
 ];
 // Active mods as a short HUD label in song-select order, so a play
 // screenshot proves which mods ran (NS, DT HD, ...). Unknown ids and
@@ -150,6 +151,8 @@ export function toggleMod(mods,mod){
     if(mod==='CO'){next.delete('FI');next.delete('HD');next.delete('FL')}
     if(mod==='NP')next.delete('SO');
     if(mod==='SO')next.delete('NP');
+    if(mod==='TR'){next.delete('WG');next.delete('MG');next.delete('RP');next.delete('FR');next.delete('DP')}
+    if(['WG','MG','RP','FR','DP'].includes(mod))next.delete('TR');
     if(mod==='NS')next.delete('BM');
     if(mod==='BM')next.delete('NS');
     if(mod==='AD'){next.delete('HD');next.delete('TC');next.delete('GR');next.delete('DF');next.delete('SI')}

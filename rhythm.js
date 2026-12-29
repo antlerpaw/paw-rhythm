@@ -224,6 +224,7 @@ export const MODS={
   CS:{name:'Constant Speed',score:1},
   NS:{name:'No Scope',score:1},
   DS:{name:'Dual Stages',score:1},
+  TR:{name:'Transform',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -389,6 +390,11 @@ export function applyMods(difficulty,mods=[],adjust=null){
   // (AT, CN) or mouse-follow Relax cannot play it; the wiki lists
   // all three incompatible. MF wins if passed together anyway.
   if(set.has('MF')){set.delete('AT');set.delete('CN');set.delete('RX')}
+  // Transform slides every Standard object in from a rotating
+  // direction, so it cannot stack with the other object-motion
+  // mods WG, MG, RP, FR and DP; the wiki lists all five. TR wins.
+  if(set.has('TR')){set.delete('WG');set.delete('MG');set.delete('RP');
+    set.delete('FR');set.delete('DP')}
   const keyMods=[...mods].filter(k=>
     ['1K','2K','3K','4K','5K','6K','7K','8K','9K','10K'].includes(k));
   keyMods.slice(0,-1).forEach(k=>set.delete(k));
@@ -434,7 +440,7 @@ export function applyMods(difficulty,mods=[],adjust=null){
     targetPractice:set.has('TP'),floatingFruits:set.has('FF'),
     movingFast:set.has('MF'),simplifiedRhythm:set.has('SR'),
     constantSpeed:set.has('CS'),noScope:set.has('NS'),
-    dualStages:set.has('DS')};
+    dualStages:set.has('DS'),transform:set.has('TR')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -961,6 +967,38 @@ export function magnetisedPos(o,cursor,magnetised=true){
   const off=magnetised?magnetisedOffset(o,cursor):{x:0,y:0};
   return{x:o.x+off.x,y:o.y+off.y};
 }
+// Transform (TR, 1.00x, Standard only, unranked in lazer):
+// "Everything rotates. EVERYTHING." Each object appears offset
+// from its charted centre by (preempt - fadeIn) / 2 osu!pixels
+// (preempt/6 here, fadeIn being 2/3 of preempt) in direction
+// theta, then eases InOutSine onto the centre exactly at its hit
+// time, the lazer MoveTo over the preempt. Theta starts at 0 and
+// advances by fadeIn/1000 radians per object in chart order
+// (assigned as transformTheta in createRhythmState), so the entry
+// direction rotates object by object. A slider moves as one rigid
+// body by its head offset, spinners stay centred. The drawn
+// position is the judged position, like Wiggle. Timing, radius
+// and judgements are nomod; other modes only the 1.00x multiplier
+// and readout. Incompatible with WG, MG, RP, FR, DP, see applyMods.
+export function transformOffset(time,o,preempt){
+  if(!o||o.kind==='spinner'||!(preempt>0)||!Number.isFinite(time))
+    return{x:0,y:0};
+  const f=clamp((time-(o.time-preempt))/preempt,0,1);
+  const remain=1-(1-Math.cos(Math.PI*f))/2;
+  const dist=preempt/6*remain,theta=o.transformTheta||0;
+  return{x:Math.cos(theta)*dist,y:Math.sin(theta)*dist};
+}
+export function transformPos(time,o,preempt,transform=true){
+  const off=transform?transformOffset(time,o,preempt):{x:0,y:0};
+  return{x:o.x+off.x,y:o.y+off.y};
+}
+// Live readout at the playfield top in every mode, like BLOOM:
+// the name plus the next object's entry direction in degrees, so
+// the rotation is visible as it advances object by object.
+export function transformReadout(theta=0){
+  const deg=((theta*180/Math.PI)%360+360)%360;
+  return 'TRANSFORM '+Math.round(deg)+'deg';
+}
 // Combined drawn offset for an object: Wiggle sway plus Repel push
 // or Magnetised pull, each gated by its own mod, so WG stacks with
 // either as one rigid shift and every reader (drawing, taps,
@@ -969,7 +1007,8 @@ function objectOffset(time,o,d,cursor){
   const w=d.wiggle?wiggleOffset(time,o):{x:0,y:0};
   const r=d.repel?repelOffset(o,cursor)
     :d.magnetised?magnetisedOffset(o,cursor):{x:0,y:0};
-  return{x:w.x+r.x,y:w.y+r.y};
+  const tr=d.transform?transformOffset(time,o,preemptMs(d.ar)):{x:0,y:0};
+  return{x:w.x+r.x+tr.x,y:w.y+r.y+tr.y};
 }
 function objectPos(time,o,d,cursor){
   const off=objectOffset(time,o,d,cursor);
@@ -1369,8 +1408,9 @@ export function autopilotCursor(st,time){
   const sliding=st.objects.find(o=>o.state==='sliding');
   if(sliding){const b=sliderBallAt(sliding,Math.min(time,sliding.endTime));
     const d=st.difficulty;
-    if(!d.wiggle)return{x:b.x,y:b.y};
-    const w=wiggleOffset(time,sliding);
+    if(!d.wiggle&&!d.transform)return{x:b.x,y:b.y};
+    const w=d.wiggle?wiggleOffset(time,sliding)
+      :transformOffset(time,sliding,preemptMs(d.ar));
     // Repel/Magnetised: follow the charted ball, not the shifted one, same
     // as circles below: chasing the push only pushes it further.
     return{x:b.x+w.x,y:b.y+w.y}}
@@ -1386,7 +1426,9 @@ export function autopilotCursor(st,time){
     return{x:256+80*Math.cos(a),y:192+80*Math.sin(a)};
   }
   let target=next.kind==='spinner'?{x:256,y:192}
-    :wigglePos(time,next,st.difficulty.wiggle);
+    :st.difficulty.transform
+      ?transformPos(time,next,preemptMs(st.difficulty.ar))
+      :wigglePos(time,next,st.difficulty.wiggle);
   // Repel/Magnetised: aim at the charted centre. Under RP it sits
   // inside the repelled circle (24 px push, 36.48 px CS4 radius);
   // under MG the pull there is zero. Either way the AP click lands.
@@ -1484,6 +1526,9 @@ export function createRhythmState(map,options={}){
     ?freezeFrameAppearTimes(objects,pre)
     :objects.map(o=>o.time-pre);
   objects.forEach((o,i)=>{o.appearAt=appear[i]});
+  // TR entry direction rotates by fadeIn/1000 rad per object.
+  if(difficulty.transform)objects.forEach((o,i)=>{
+    o.transformTheta=i*fadeInMs(difficulty.ar)/1000});
   const scoreV2=difficulty.scoreV2?createScoreV2(
     objects.reduce((s,o)=>s+o.partsTotal,0),objects.length):null;
   return{map,objects,difficulty,mods:difficulty.mods,scoreV2,

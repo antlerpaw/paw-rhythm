@@ -15,6 +15,23 @@ uploaded.
 
 ## News
 
+- 2026-12-29: Transform mod. TR was missing, so Standard objects
+  always appeared on their charted centre. TR now sits beside DS
+  in song select at 1.00x: every object appears offset by
+  (preempt - fadeIn) / 2 in a direction theta that advances by
+  fadeIn / 1000 radians per object, then eases InOutSine onto its
+  centre exactly at the hit time, with a live TRANSFORM readout
+  of the next entry direction. The drawn position is the judged
+  position, sliders move as one rigid body, spinners stay centred,
+  and TR excludes WG, MG, RP, FR and DP, the wiki
+  incompatibilities. In the other three modes only the 1.00x
+  multiplier and the readout apply. Deep links can preselect it,
+  for example ?mods=TR,NF&play=1.
+  PL: TR 1.00x, obiekty wjezdzaja z rotujacego kierunku na
+  centrum dokladnie na czas hitu.
+  SZ: c!TR 1.00x theta rot, obj ease-in centre hit.
+  Tests 162/162.
+
 - 2026-12-29: Dual Stages mod. DS was missing, so a mania
   convert could never get its second stage. DS now sits beside
   NS in song select at 1.00x: on converted maps every note is

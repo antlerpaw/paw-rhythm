@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,withTouchDevice,touchDeviceReadout,TOUCH_DEVICE_EXCLUDES,rottenFruitsReadout,classicReadout,targetPracticeJudge,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,FLOATING_FRUITS_AMPLITUDE,movingFastDash,movingFastReadout,simplifiedRhythmTime,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,noScopeAlpha,noScopeReadout,NO_SCOPE_HIDDEN_AT,dualStagesReadout,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,withTouchDevice,touchDeviceReadout,TOUCH_DEVICE_EXCLUDES,rottenFruitsReadout,classicReadout,targetPracticeJudge,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,FLOATING_FRUITS_AMPLITUDE,movingFastDash,movingFastReadout,simplifiedRhythmTime,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,noScopeAlpha,noScopeReadout,NO_SCOPE_HIDDEN_AT,dualStagesReadout,transformOffset,transformPos,transformReadout,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -2235,4 +2235,36 @@ test('dual stages: DS 1.00x readout, convert doubles, native ignored',()=>{
   assert.ok(html.includes('dualStagesReadout('),'live readout drawn');
   const ui=fs.readFileSync(new URL('../ui.js',import.meta.url),'utf8');
   assert.ok(ui.includes("{id:'DS',label:'Dual Stages'}"),'song select');
+});
+
+test('transform: TR 1.00x rotating entry, ease to centre, exclusions',()=>{
+  const base={hp:5,cs:4,od:5,ar:5};
+  assert.equal(MODS.TR.name,'Transform');assert.equal(MODS.TR.score,1);
+  const d=applyMods(base,['TR','WG','MG','RP','FR','DP']);
+  assert.equal(d.transform,true);assert.equal(d.scoreMultiplier,1);
+  assert.deepEqual(d.mods,['TR'],'TR wins over WG MG RP FR DP');
+  assert.equal(applyMods(base,[]).transform,false);
+  // preempt 1200 at AR5: appear offset preempt/6=200 in theta dir,
+  // half eased at midpoint, exactly centred at hit time and after
+  const o={x:256,y:192,time:2000,kind:'circle',transformTheta:0};
+  assert.deepEqual(transformOffset(800,o,1200),{x:200,y:0});
+  assert.ok(Math.abs(transformOffset(1400,o,1200).x-100)<1e-9);
+  assert.deepEqual(transformOffset(2000,o,1200),{x:0,y:0});
+  assert.deepEqual(transformOffset(2600,o,1200),{x:0,y:0});
+  const down={...o,transformTheta:Math.PI/2};
+  assert.ok(Math.abs(transformOffset(800,down,1200).y-200)<1e-9);
+  assert.deepEqual(transformPos(2000,o,1200),{x:256,y:192});
+  assert.deepEqual(transformOffset(800,{...o,kind:'spinner'},1200),{x:0,y:0});
+  assert.equal(transformReadout(0),'TRANSFORM 0deg');
+  assert.equal(transformReadout(Math.PI/2),'TRANSFORM 90deg');
+  // theta advances fadeIn/1000 rad per object: AR8 preempt 750,
+  // fadeIn 500, so object 2 sits at 1.0 rad
+  const st=createRhythmState(builtinMap(),{mods:['TR']});
+  assert.equal(st.objects[0].transformTheta,0);
+  assert.ok(Math.abs(st.objects[2].transformTheta-1)<1e-9);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('transformOffset(t,o,pre)'),'drawn offset wired');
+  assert.ok(html.includes('transformReadout('),'live readout drawn');
+  const ui=fs.readFileSync(new URL('../ui.js',import.meta.url),'utf8');
+  assert.ok(ui.includes("{id:'TR',label:'Transform'}"),'song select');
 });
