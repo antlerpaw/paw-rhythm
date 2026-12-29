@@ -395,6 +395,11 @@ export function applyMods(difficulty,mods=[],adjust=null){
   // mods WG, MG, RP, FR and DP; the wiki lists all five. TR wins.
   if(set.has('TR')){set.delete('WG');set.delete('MG');set.delete('RP');
     set.delete('FR');set.delete('DP')}
+  // Mirror flips Standard objects and Catch fruit horizontally
+  // (mania columns already flipped), 1.00x. In osu! the wiki lists
+  // Hard Rock incompatible, since HR already flips the playfield;
+  // MR wins if a caller passes both anyway.
+  if(set.has('MR'))set.delete('HR')
   const keyMods=[...mods].filter(k=>
     ['1K','2K','3K','4K','5K','6K','7K','8K','9K','10K'].includes(k));
   keyMods.slice(0,-1).forEach(k=>set.delete(k));
@@ -995,6 +1000,15 @@ export function transformPos(time,o,preempt,transform=true){
 // Live readout at the playfield top in every mode, like BLOOM:
 // the name plus the next object's entry direction in degrees, so
 // the rotation is visible as it advances object by object.
+// Mirror (MR, 1.00x): Standard objects and Catch fruit flip
+// horizontally, x becomes 512 - x, the lazer default axis (the
+// vertical axis is a customisation option not offered here, like
+// other mod defaults). Sliders flip whole, curve, ticks and tail
+// included, so the drawn position is the judged position; timing,
+// radius and judgements are nomod. Mania columns flipped already,
+// Taiko only gets the 1.00x multiplier and this readout.
+// Incompatible with HR, see applyMods.
+export function mirrorReadout(){return 'MIRROR'}
 export function transformReadout(theta=0){
   const deg=((theta*180/Math.PI)%360+360)%360;
   return 'TRANSFORM '+Math.round(deg)+'deg';
@@ -1503,6 +1517,15 @@ export function createRhythmState(map,options={}){
       c.requiredSpins=spinnerRequired(difficulty.od,o.endTime-o.time);
     return c;
   });
+  if(difficulty.mirror){ // Mirror flips the playfield horizontally
+    for(const o of objects){
+      o.x=512-o.x;
+      if(o.points)o.points=o.points.map(q=>({x:512-q.x,y:q.y}));
+      if(o.ticks)for(const t of o.ticks)if(t.pos)t.pos={x:512-t.pos.x,y:t.pos.y};
+      if(o.kind==='slider'){o.curve=sliderCurvePoints(o.points,o.curveType,o.length);
+        o.endPos=sliderPointAt(o,o.slides%2?1:0)}
+    }
+  }
   if(difficulty.mods.includes('HR')){ // Hard Rock flips the playfield vertically
     for(const o of objects){
       o.y=384-o.y;

@@ -181,7 +181,11 @@ export function dropletTimesBetween(start,end){
 // become juice streams (fruit, large droplets at ticks and repeats, small
 // droplets along the path, fruit at the end), spinners become banana
 // showers. Native catch maps use the same object types in the file.
-export function catchObjects(map,synesthesia=false){
+// Mirror (catch, 1.00x): every fruit, droplet and banana flips
+// horizontally, x becomes 512 - x, before hyperfruit marking, so
+// distances and hyperdash are unchanged and the drawn fruit is
+// the judged fruit. Timing and judgements are nomod.
+export function catchObjects(map,synesthesia=false,mirror=false){
   const out=[];
   for(const o of map.objects||[]){
     if(o.kind==='circle'||o.kind==='hold'){
@@ -216,6 +220,7 @@ export function catchObjects(map,synesthesia=false){
     }
   }
   out.sort((a,b)=>a.time-b.time);
+  if(mirror)for(const o of out)o.x=512-o.x;
   if(synesthesia)for(const o of out)if(o.kind!=='banana')
     o.color=synesthesiaColor(o.time,map.timing);
   // Mark hyperfruit: a fruit or a drop (large droplet) whose next

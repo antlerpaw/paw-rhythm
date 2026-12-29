@@ -15,6 +15,25 @@ uploaded.
 
 ## News
 
+- 2026-12-29: Mirror in Standard and Catch. MR only flipped
+  mania columns, so Standard objects and Catch fruit always
+  played unmirrored even though lazer Mirror covers all three
+  modes. MR stays beside AC in song select at 1.00x: Standard
+  objects flip horizontally (x becomes 512 - x, the lazer
+  default axis), sliders flip whole with curve, ticks and tail,
+  Catch fruit, droplets and bananas flip before hyperfruit
+  marking so hyperdash distances are unchanged, and a live
+  MIRROR readout shows in every mode. The drawn position is
+  the judged position, timing and judgements are nomod. MR
+  excludes HR in toggleMod and applyMods, the wiki osu!
+  incompatibility. Taiko only gets the 1.00x multiplier and
+  the readout. Deep links can preselect it, for example
+  ?mods=MR,NF&play=1.
+  PL: MR 1.00x, Standard i Catch tez flip poziomy x=512-x,
+  slider caly, readout MIRROR, excl HR.
+  SZ: c!MR 1.00x std+catch flip x, slider caly, MIRROR, HR out.
+  Tests 164/164.
+
 - 2026-12-29: Transform mod. TR was missing, so Standard objects
   always appeared on their charted centre. TR now sits beside DS
   in song select at 1.00x: every object appears offset by

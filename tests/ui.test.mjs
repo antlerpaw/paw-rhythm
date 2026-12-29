@@ -121,9 +121,12 @@ test('mods toggle with osu conflicts',()=>{
   assert.deepEqual([...toggleMod(new Set(['AC']),'PF')],['PF']);
   assert.deepEqual([...toggleMod(new Set(['DT','HD']),'AC')],['DT','HD','AC']);
   assert.deepEqual([...toggleMod(new Set(['AC','HD']),'AC')],['HD']);
-  // Mirror has no conflicts: stacks with FI, HD and speed, toggles off.
+  // Mirror stacks with FI, HD and speed, excludes HR both ways
+  // (the wiki osu! incompatibility), toggles off.
   assert.deepEqual([...toggleMod(new Set(['FI','DT']),'MR')],['FI','DT','MR']);
   assert.deepEqual([...toggleMod(new Set(['HD']),'MR')],['HD','MR']);
+  assert.deepEqual([...toggleMod(new Set(['HR']),'MR')],['MR']);
+  assert.deepEqual([...toggleMod(new Set(['MR']),'HR')],['HR']);
   assert.deepEqual([...toggleMod(new Set(['MR','FI']),'MR')],['FI']);
   // Random has no conflicts: stacks with MR, FI and speed, toggles off.
   assert.deepEqual([...toggleMod(new Set(['MR','FI','DT']),'RD')],

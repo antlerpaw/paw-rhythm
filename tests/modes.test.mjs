@@ -702,3 +702,17 @@ test('mania dual stages: convert notes judged on both stages',()=>{
   const mir=maniaNotes(map,4,true,null,false,false,false,false,true);
   assert.deepEqual(mir.map(n=>n.column).sort((a,b)=>a-b),[0,3,4,7]);
 });
+
+test('mirror mod flips catch fruit horizontally, hyper included',()=>{
+  const plain=catchObjects(builtinMap());
+  const flipped=catchObjects(builtinMap(),false,true);
+  assert.equal(flipped.length,plain.length);
+  flipped.forEach((o,i)=>{
+    const p=plain[i];
+    assert.equal(o.x,512-p.x,'catch object '+i+' flipped');
+    assert.equal(o.time,p.time,'timing untouched');
+    assert.equal(o.kind,p.kind);
+    assert.equal(!!o.hyper,!!p.hyper,'hyperfruit marking unchanged');
+    if(o.hyper)assert.equal(o.hyperTargetX,512-p.hyperTargetX);
+  });
+});

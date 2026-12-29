@@ -153,6 +153,8 @@ export function toggleMod(mods,mod){
     if(mod==='SO')next.delete('NP');
     if(mod==='TR'){next.delete('WG');next.delete('MG');next.delete('RP');next.delete('FR');next.delete('DP')}
     if(['WG','MG','RP','FR','DP'].includes(mod))next.delete('TR');
+    if(mod==='MR')next.delete('HR');
+    if(mod==='HR')next.delete('MR');
     if(mod==='NS')next.delete('BM');
     if(mod==='BM')next.delete('NS');
     if(mod==='AD'){next.delete('HD');next.delete('TC');next.delete('GR');next.delete('DF');next.delete('SI')}
