@@ -15,6 +15,22 @@ uploaded.
 
 ## News
 
+- 2026-12-29: Dual Stages mod. DS was missing, so a mania
+  convert could never get its second stage. DS now sits beside
+  NS in song select at 1.00x: on converted maps every note is
+  judged on both stages, so the default 4K convert plays as
+  4K+4K with a pink stage separator and a live DUAL STAGES
+  readout, holds duplicated whole, mirror and random acting
+  inside each stage. The base is capped at 5K so two stages
+  stay inside the 10K layout. Native mania maps ignore DS,
+  the wiki convert-only rule. In the other three modes only
+  the 1.00x multiplier and the readout apply. Deep links can
+  preselect it, for example ?mode=mania&mods=DS,NF&play=1.
+  PL: DS 1.00x, convert manii dostaje druga scene, kazda nuta
+  sedziowana na obu, 4K+4K, natywne mapy ignoruje.
+  SZ: c!DS 1.00x convert 4K+4K, nuta x2 stage, native out.
+  Tests 161/161.
+
 - 2026-12-29: Mania 10K mod. Key mods stopped at 9K, so a 10K
   play was impossible even though the 10K layout already existed
   in maniaKeys. 10K now sits beside 9K in song select at 1.00x:

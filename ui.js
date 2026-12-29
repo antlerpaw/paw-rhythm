@@ -53,6 +53,7 @@ export const RHYTHM_MODS=[
   {id:'SR',label:'Simplified Rhythm'},
   {id:'CS',label:'Constant Speed'},
   {id:'NS',label:'No Scope'},
+  {id:'DS',label:'Dual Stages'},
 ];
 // Active mods as a short HUD label in song-select order, so a play
 // screenshot proves which mods ran (NS, DT HD, ...). Unknown ids and

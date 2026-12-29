@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,classicReadout,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,movingFastDash,movingFastReadout,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,noScopeAlpha,noScopeReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,classicReadout,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,movingFastDash,movingFastReadout,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,noScopeAlpha,noScopeReadout,dualStagesReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -342,7 +342,7 @@ function start(){
  if(mode==='taiko')notes=taikoNotes(map,diff.swap,diff.synesthesia,diff.simplifiedRhythm); // SW flip, SY snap colours, SR 1/6 to 1/4
  if(mode==='catch')notes=catchObjects(map,diff.synesthesia);
  if(mode==='mania')notes=maniaNotes(map,diff.maniaKeys||settings.maniaKeys,diff.mirror,
-  diff.random?Math.floor(Math.random()*2147483647):null,diff.holdOff,diff.invert,diff.noRelease,diff.synesthesia); // MR flip, RD shuffle, HO taps, IN holds, NR head-only, SY snap colours
+  diff.random?Math.floor(Math.random()*2147483647):null,diff.holdOff,diff.invert,diff.noRelease,diff.synesthesia,diff.dualStages); // MR flip, RD shuffle, HO taps, IN holds, NR head-only, SY snap colours, DS second stage
  // Accuracy Challenge denominator: judgeable objects only, taiko
  // drumrolls and swells and catch bananas never enter accuracy.
  custom.judgeable=mode==='taiko'?notes.filter(n=>n.kind==='note').length
@@ -554,6 +554,9 @@ function draw(){
   const fallMs=24000/settings.maniaSpeed;
   for(let i=0;i<keys;i++){x.fillStyle=custom.keys.has(i)?'#4a3a7a':'#241d3d';x.fillRect(left+i*laneW,0,laneW-2,384)}
   x.fillStyle='#fff';x.fillRect(left,lineY,laneW*keys,3);
+  // Dual Stages separator between the two stages.
+  if(custom.diff.dualStages&&keys%2===0){x.fillStyle='#ff66aa';
+   x.fillRect(left+keys/2*laneW-2,0,4,384)}
   for(const n of notes){if(n.done)continue;
    const y=lineY-maniaScrollMs(t,n.time,map.timing,custom.diff.constantSpeed)/fallMs*lineY;if(y<-16||y>420)continue;
    // Fade In: alpha follows the note down the lane, invisible up top,
@@ -760,6 +763,7 @@ function draw(){
   ||(mode==='standard'?state.difficulty:custom.diff).simplifiedRhythm
   ||(mode==='standard'?state.difficulty:custom.diff).constantSpeed
   ||(mode==='standard'?state.difficulty:custom.diff).noScope
+  ||(mode==='standard'?state.difficulty:custom.diff).dualStages
   ||(mode==='standard'?state.difficulty:custom.diff).classic
   ||(mode==='standard'?state.difficulty:custom.diff).targetPractice
   ||(mode!=='standard'&&custom.diff.hidden)
@@ -782,6 +786,7 @@ function draw(){
    :diff2.movingFast?movingFastReadout(movingFastDash(held||custom.keys.has('dash'),true))
    :diff2.simplifiedRhythm?simplifiedRhythmReadout()
    :diff2.constantSpeed?constantSpeedReadout()
+   :diff2.dualStages?dualStagesReadout(mode==='mania'&&notes[0]?notes[0].keys/2:4)
    :diff2.noScope?noScopeReadout(mode==='standard'?state.combo:custom.combo)
    :diff2.floatingFruits?floatingFruitsReadout()
    :diff2.bloom

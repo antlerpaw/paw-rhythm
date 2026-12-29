@@ -679,3 +679,26 @@ test('mania 1K and 9K layouts and chart conversion',()=>{
       k+'K builtin columns in range');
   }
 });
+
+test('mania dual stages: convert notes judged on both stages',()=>{
+  const map={mode:0,difficulty:{cs:4},timing:[{time:0,beatLength:500}],
+    objects:[{kind:'circle',x:64,time:1000},{kind:'slider',x:448,time:2000,endTime:2500}]};
+  const single=maniaNotes(map,4);
+  assert.equal(single.length,2);assert.equal(single[0].keys,4);
+  const dual=maniaNotes(map,4,false,null,false,false,false,false,true);
+  assert.equal(dual.length,4,'every note on both stages');
+  assert.ok(dual.every(n=>n.keys===8));
+  assert.deepEqual(dual.map(n=>n.column).sort((a,b)=>a-b),[0,3,4,7]);
+  assert.deepEqual(dual.map(n=>n.stage).sort(),[0,0,1,1]);
+  assert.equal(dual.filter(n=>n.hold).length,2,'holds duplicated whole');
+  // native mania map: DS ignored, wiki convert-only rule
+  const native=maniaNotes({...map,mode:3},4,false,null,false,false,false,false,true);
+  assert.equal(native.length,2);assert.equal(native[0].keys,4);
+  // base capped at 5K so two stages fit the 10K layout
+  const capped=maniaNotes(map,9,false,null,false,false,false,false,true);
+  assert.equal(capped[0].keys,10);
+  assert.ok(capped.every(n=>n.column<10));
+  // mirror flips inside each stage, not across stages
+  const mir=maniaNotes(map,4,true,null,false,false,false,false,true);
+  assert.deepEqual(mir.map(n=>n.column).sort((a,b)=>a-b),[0,3,4,7]);
+});

@@ -223,6 +223,7 @@ export const MODS={
   SR:{name:'Simplified Rhythm',score:.6},
   CS:{name:'Constant Speed',score:1},
   NS:{name:'No Scope',score:1},
+  DS:{name:'Dual Stages',score:1},
 };
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
@@ -432,7 +433,8 @@ export function applyMods(difficulty,mods=[],adjust=null){
     rottenFruits:set.has('RF'),classic:set.has('CL'),
     targetPractice:set.has('TP'),floatingFruits:set.has('FF'),
     movingFast:set.has('MF'),simplifiedRhythm:set.has('SR'),
-    constantSpeed:set.has('CS'),noScope:set.has('NS')};
+    constantSpeed:set.has('CS'),noScope:set.has('NS'),
+    dualStages:set.has('DS')};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -669,6 +671,15 @@ export function maniaScrollMs(from,to,timing=[],constantSpeed=false){
 }
 export function constantSpeedReadout(){
   return 'CONSTANT SPEED';
+}
+// Dual Stages (DS, 1.00x, mania converts only): a second stage
+// beside the first, every converted note judged on both stages,
+// so a 4K convert plays as 4K+4K. Native mania maps keep one
+// stage, the wiki convert-only rule. No incompatible mods.
+// Other modes: only 1.00x and the readout.
+export function dualStagesReadout(baseKeys=4){
+  const k=Math.min(5,Math.max(1,Math.round(baseKeys)||4));
+  return 'DUAL STAGES '+k+'K+'+k+'K';
 }
 // Fade In (every mode, 1.00x): a note is fully invisible for the top
 // 35 percent of its fall toward the judgement line, then fades in

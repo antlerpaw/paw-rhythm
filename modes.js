@@ -455,21 +455,28 @@ export function randomPermutation(keys,seed=0){
 // No Release (mania only, 0.90x): hold notes keep their body on
 // screen but only the head press is judged, release timing is free
 // and holding through the tail is safe. Incompatible with HO and IN.
-export function maniaNotes(map,override=0,mirror=false,randomSeed=null,holdOff=false,invert=false,noRelease=false,synesthesia=false){
-  const keys=maniaKeyCount(map,override);
+export function maniaNotes(map,override=0,mirror=false,randomSeed=null,holdOff=false,invert=false,noRelease=false,synesthesia=false,dualStages=false){
+  // Dual Stages: converts only, base capped at 5K so two stages
+  // stay inside the 10K layout; native mania maps ignore DS.
+  const dual=!!dualStages&&map.mode!==3;
+  const baseKeys=dual?Math.min(5,maniaKeyCount(map,override))
+    :maniaKeyCount(map,override);
+  const keys=dual?baseKeys*2:baseKeys;
   const perm=randomSeed===null||randomSeed===undefined?null
-    :randomPermutation(keys,randomSeed);
+    :randomPermutation(baseKeys,randomSeed);
   const notes=[];
   for(const o of map.objects||[]){
     if(o.kind==='spinner')continue; // spinners do not convert to mania notes
     const hold=!holdOff&&(o.kind==='hold'||o.kind==='slider');
-    let column=maniaColumn(o.x,keys);
-    if(mirror)column=mirrorColumn(column,keys);
+    let column=maniaColumn(o.x,baseKeys);
+    if(mirror)column=mirrorColumn(column,baseKeys);
     if(perm)column=perm[column];
-    notes.push({time:o.time,endTime:hold?o.endTime:o.time,
-      column,hold,keys,color:synesthesia?synesthesiaColor(o.time,map.timing):o.color,
-      done:false,holding:false,headError:null,headMissed:false,broke:false,
-      noRelease:!!noRelease&&hold});
+    for(let stage=0;stage<(dual?2:1);stage++)
+      notes.push({time:o.time,endTime:hold?o.endTime:o.time,
+        column:column+stage*baseKeys,stage,hold,keys,
+        color:synesthesia?synesthesiaColor(o.time,map.timing):o.color,
+        done:false,holding:false,headError:null,headMissed:false,broke:false,
+        noRelease:!!noRelease&&hold});
   }
   notes.sort((a,b)=>a.time-b.time||a.column-b.column);
   if(invert&&!holdOff){
