@@ -226,10 +226,40 @@ export const MODS={
   DS:{name:'Dual Stages',score:1},
   TR:{name:'Transform',score:1},
 };
+// Custom rate (lazer per-mod setting): DT and NC accept a clock
+// rate of 1.01x to 2.00x (default 1.50x), HT and DC accept 0.50x
+// to 0.99x (default 0.75x), instead of the fixed stable rates.
+// The score multiplier moves in 0.1 rate steps the wiki way:
+// DT/NC gain 0.02x per step from the 1.12x default band, HT/DC
+// gain 0.10x per step from the 0.30x default band (0.50x rate is
+// 0.10x score, 0.90x rate is 0.50x score). A missing or broken
+// rate keeps the default, never NaN speed.
+export function normalizeCustomRate(mods=[],rate=null){
+  const set=new Set(mods);
+  const fast=set.has('DT')||set.has('NC');
+  const slow=set.has('HT')||set.has('DC');
+  if(!fast&&!slow)return null;
+  const fallback=fast?1.5:.75;
+  const r=Number(rate);
+  if(rate===null||rate===undefined||!Number.isFinite(r))return fallback;
+  return fast?clamp(r,1.01,2):clamp(r,.5,.99);
+}
+export function customRateScore(mods=[],rate=null){
+  const set=new Set(mods);
+  const r=normalizeCustomRate(mods,rate);
+  if(r===null)return null;
+  const band=Math.floor(r*10+1e-9);
+  if(set.has('DT')||set.has('NC'))
+    return Math.round((1.12+(band-15)*.02)*100)/100;
+  return Math.round((.3+(band-7)*.1)*100)/100;
+}
+export function rateReadout(speed=1){
+  return 'RATE '+Number(speed).toFixed(2)+'x';
+}
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
 // through the preempt and hit-window formulas.
-export function applyMods(difficulty,mods=[],adjust=null,mirrorAxis=null){
+export function applyMods(difficulty,mods=[],adjust=null,mirrorAxis=null,rate=null){
   const set=new Set(mods);
   // Nightcore is the pitch shifted Double Time variant, not a second
   // speed mod stacked on it: NC wins over DT and HT, so speed and the
@@ -413,13 +443,16 @@ export function applyMods(difficulty,mods=[],adjust=null,mirrorAxis=null){
   if(set.has('HR')){cs=Math.min(10,cs*1.3);ar=Math.min(10,ar*1.4);
     od=Math.min(10,od*1.4);hp=Math.min(10,hp*1.4)}
   if(set.has('EZ')){cs/=2;ar/=2;od/=2;hp/=2}
-  const speed=(set.has('DT')||set.has('NC'))?1.5:(set.has('HT')||set.has('DC'))?.75:1;
+  const speed=normalizeCustomRate([...set],rate)??1;
   if(speed!==1){
     ar=clamp(arFromPreempt(preemptMs(ar)/speed),0,11);
     od=clamp((80-hitWindows(od).great/speed)/6,0,11);
   }
   let scoreMultiplier=1;
-  for(const m of set)if(MODS[m])scoreMultiplier*=MODS[m].score;
+  const rateScore=customRateScore([...set],rate);
+  for(const m of set)if(MODS[m])scoreMultiplier*=
+    rateScore!==null&&['DT','NC','HT','DC'].includes(m)
+      ?rateScore:MODS[m].score;
   return{...difficulty,hp,cs,od,ar,speed,scoreMultiplier,
     mods:[...set],noFail:set.has('NF'),hidden:set.has('HD'),
     nightcore:set.has('NC'),daycore:set.has('DC'),
@@ -446,7 +479,8 @@ export function applyMods(difficulty,mods=[],adjust=null,mirrorAxis=null){
     targetPractice:set.has('TP'),floatingFruits:set.has('FF'),
     movingFast:set.has('MF'),simplifiedRhythm:set.has('SR'),
     constantSpeed:set.has('CS'),noScope:set.has('NS'),
-    dualStages:set.has('DS'),transform:set.has('TR')};
+    dualStages:set.has('DS'),transform:set.has('TR'),
+    rateAdjust:rateScore!==null};
 }
 
 // Flashlight: only a lit circle around the focus point stays visible,
@@ -1510,7 +1544,7 @@ export function synesthesiaColor(time,timing=[]){
   return '#555555';
 }
 export function createRhythmState(map,options={}){
-  const difficulty=applyMods(map.difficulty,options.mods||[],options.difficultyAdjust||null,options.mirrorAxis||null);
+  const difficulty=applyMods(map.difficulty,options.mods||[],options.difficultyAdjust||null,options.mirrorAxis||null,options.rate??null);
   const objects=map.objects.map(o=>{
     const c={...o,state:'pending',partsHit:0,tickIdx:0,spins:0,fullSpins:0,
       partialAngle:0,spinRpm:0,lastAngle:null,lastSpinTime:null,

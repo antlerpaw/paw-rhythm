@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,withTouchDevice,touchDeviceReadout,TOUCH_DEVICE_EXCLUDES,rottenFruitsReadout,classicReadout,targetPracticeJudge,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,FLOATING_FRUITS_AMPLITUDE,movingFastDash,movingFastReadout,simplifiedRhythmTime,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,noScopeAlpha,noScopeReadout,NO_SCOPE_HIDDEN_AT,dualStagesReadout,transformOffset,transformPos,transformReadout,mirrorReadout,normalizeMirrorAxis,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,withTouchDevice,touchDeviceReadout,TOUCH_DEVICE_EXCLUDES,rottenFruitsReadout,classicReadout,targetPracticeJudge,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,FLOATING_FRUITS_AMPLITUDE,movingFastDash,movingFastReadout,simplifiedRhythmTime,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,noScopeAlpha,noScopeReadout,NO_SCOPE_HIDDEN_AT,dualStagesReadout,transformOffset,transformPos,transformReadout,mirrorReadout,normalizeMirrorAxis,normalizeCustomRate,customRateScore,rateReadout,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -2331,4 +2331,43 @@ test('mirror axis: lazer Reflection H/V/both, Standard only',()=>{
   assert.ok(html.includes("get('mr')"),'deep link axis');
   assert.ok(html.includes('Mirror axis: '),'song select selector');
   assert.ok(html.includes('mirrorAxis:mrAxis'),'state wired');
+});
+
+test('custom rate: lazer DT/NC 1.01-2.00 and HT/DC 0.50-0.99',()=>{
+  assert.equal(normalizeCustomRate(['DT']),1.5);
+  assert.equal(normalizeCustomRate(['NC'],1.8),1.8);
+  assert.equal(normalizeCustomRate(['DT'],3),2);
+  assert.equal(normalizeCustomRate(['DT'],.5),1.01);
+  assert.equal(normalizeCustomRate(['HT']),.75);
+  assert.equal(normalizeCustomRate(['DC'],.6),.6);
+  assert.equal(normalizeCustomRate(['HT'],2),.99);
+  assert.equal(normalizeCustomRate(['HT'],'junk'),.75);
+  assert.equal(normalizeCustomRate(['HD'],1.8),null);
+  assert.equal(customRateScore(['DT']),1.12);
+  assert.equal(customRateScore(['DT'],2),1.22);
+  assert.equal(customRateScore(['DT'],1.01),1.02);
+  assert.equal(customRateScore(['HT']),.3);
+  assert.equal(customRateScore(['HT'],.5),.1);
+  assert.equal(customRateScore(['HT'],.99),.5);
+  assert.equal(rateReadout(1.8),'RATE 1.80x');
+  const base={hp:5,cs:4,od:5,ar:5};
+  const dt18=applyMods(base,['DT'],null,null,1.8);
+  assert.equal(dt18.speed,1.8);assert.equal(dt18.rateAdjust,true);
+  assert.ok(Math.abs(dt18.scoreMultiplier-1.18)<1e-9);
+  assert.ok(dt18.ar>applyMods(base,['DT']).ar,'faster rate, higher AR');
+  assert.ok(dt18.od>applyMods(base,['DT']).od,'faster rate, higher OD');
+  const ht06=applyMods(base,['HT','NF'],null,null,.6);
+  assert.equal(ht06.speed,.6);
+  assert.ok(Math.abs(ht06.scoreMultiplier-.5*.2)<1e-9);
+  // Wind Up deletes DT, so a stray rate cannot leak into it.
+  const wu=applyMods(base,['WU','DT'],null,null,1.8);
+  assert.equal(wu.speed,1);assert.equal(wu.rateAdjust,false);
+  const st=createRhythmState(builtinMap(),{mods:['DT'],rate:1.8});
+  assert.equal(st.speed,1.8);
+  assert.equal(createRhythmState(builtinMap(),{mods:['DT']}).speed,1.5);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes("get('rate')"),'deep link rate');
+  assert.ok(html.includes('Custom rate: '),'song select slider');
+  assert.ok(html.includes('rate:rateVal'),'state wired');
+  assert.ok(html.includes('rateReadout(diff2.speed)'),'live readout');
 });

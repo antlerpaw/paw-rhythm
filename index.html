@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,classicReadout,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,movingFastDash,movingFastReadout,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,noScopeAlpha,noScopeReadout,dualStagesReadout,transformOffset,transformReadout,mirrorReadout,normalizeMirrorAxis,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,classicReadout,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,movingFastDash,movingFastReadout,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,noScopeAlpha,noScopeReadout,dualStagesReadout,transformOffset,transformReadout,mirrorReadout,normalizeMirrorAxis,normalizeCustomRate,rateReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -194,6 +194,14 @@ try{const saved=JSON.parse(localStorage.getItem('paw-rhythm-da')||'null');
 let mrAxis=normalizeMirrorAxis(localStorage.getItem('paw-rhythm-mr'));
 {const mr=new URLSearchParams(location.search).get('mr');
  if(mr)mrAxis=normalizeMirrorAxis(mr)}
+// Custom rate (lazer DT/NC 1.01-2.00, HT/DC 0.50-0.99): saved
+// slider value, or ?rate=1.8 deep link. Null means the default.
+let rateVal=null;
+try{const savedRate=parseFloat(localStorage.getItem('paw-rhythm-rate'));
+ if(Number.isFinite(savedRate))rateVal=savedRate}catch(e){}
+{const rateParam=new URLSearchParams(location.search).get('rate');
+ if(rateParam!==null&&Number.isFinite(parseFloat(rateParam)))
+  rateVal=parseFloat(rateParam)}
 {const da=new URLSearchParams(location.search).get('da');
  if(da){const v=da.split(',').map(Number);
   ['ar','od','cs','hp'].forEach((k,i)=>{if(Number.isFinite(v[i]))daAdjust[k]=Math.min(10,Math.max(0,v[i]))})}}
@@ -321,6 +329,20 @@ function renderSelect(){
    b.onclick=()=>{mrAxis=a;localStorage.setItem('paw-rhythm-mr',a);renderSelect()};
    box.appendChild(b)}
   $('daAdjust').appendChild(box)}
+ if(['DT','NC','HT','DC'].some(m=>mods.has(m))){
+  const fast=mods.has('DT')||mods.has('NC');
+  const cur=normalizeCustomRate([...mods],rateVal);
+  const box=document.createElement('div');
+  box.textContent='Custom rate: ';
+  const val=document.createElement('span');
+  val.textContent=cur.toFixed(2)+'x';
+  const r=document.createElement('input');r.type='range';
+  r.min=fast?1.01:.5;r.max=fast?2:.99;r.step=.01;r.value=cur;
+  r.setAttribute('aria-label','Custom rate');
+  r.oninput=()=>{rateVal=+r.value;
+   val.textContent=rateVal.toFixed(2)+'x';
+   localStorage.setItem('paw-rhythm-rate',String(rateVal))};
+  box.append(r,val);$('daAdjust').appendChild(box)}
  const scores=JSON.parse(localStorage.getItem(PORT_SCORES_KEY)||'{}')[scoreKey(map,[...mods],mode)]||[];
  $('scores').innerHTML=scores.map(s=>`<li>${formatScore(s.score)} · ${s.accuracy.toFixed(2)}% · ${s.grade} · ${s.maxCombo}x</li>`).join('')||'<li>No local score yet</li>'}
 function adaptiveNow(){
@@ -346,8 +368,8 @@ function start(){
  practiceRun=!!map.practice;
  // Practice never fails a new player out and never saves a score.
  const effectiveMods=practiceRun?[...new Set([...mods,'NF'])]:[...mods];
- state=createRhythmState(map,{mods:effectiveMods,difficultyAdjust:daAdjust,mirrorAxis:mrAxis,skinColors:skin?.comboColors?.length?skin.comboColors:passComboColors(readPawverseSave(localStorage),SKIN.comboColors)});
- const diff=applyMods(map.difficulty,effectiveMods,daAdjust,mrAxis);
+ state=createRhythmState(map,{mods:effectiveMods,difficultyAdjust:daAdjust,mirrorAxis:mrAxis,rate:rateVal,skinColors:skin?.comboColors?.length?skin.comboColors:passComboColors(readPawverseSave(localStorage),SKIN.comboColors)});
+ const diff=applyMods(map.difficulty,effectiveMods,daAdjust,mrAxis,rateVal);
  custom={score:0,combo:0,maxCombo:0,hp:100,judge:'',diff,failed:false,lives:diff.mods.includes('EZ')?2:0,
   counts:{n300:0,n100:0,n50:0,nMiss:0,dropletMiss:0,perfect:0,great:0,good:0,ok:0,meh:0,miss:0},
   catcherX:256,catcherTarget:256,hyper:1,hyperTargetX:null,keys:new Set(),pressedAt:{},taikoSpecialHits:0};maniaInput.clear();activePointers.clear();held=false;heldKey=null;
@@ -781,6 +803,7 @@ function draw(){
   ||(mode==='standard'?state.difficulty:custom.diff).dualStages
   ||(mode==='standard'?state.difficulty:custom.diff).transform
   ||(mode==='standard'?state.difficulty:custom.diff).mirror
+  ||(mode==='standard'?state.difficulty:custom.diff).rateAdjust
   ||(mode==='standard'?state.difficulty:custom.diff).classic
   ||(mode==='standard'?state.difficulty:custom.diff).targetPractice
   ||(mode!=='standard'&&custom.diff.hidden)
@@ -795,6 +818,7 @@ function draw(){
    ?'DA AR'+diff2.ar.toFixed(1)+' OD'+diff2.od.toFixed(1)
     +' CS'+diff2.cs.toFixed(1)+' HP'+diff2.hp.toFixed(1)
    :diff2.touchDevice?touchDeviceReadout()
+   :diff2.rateAdjust?rateReadout(diff2.speed)
    :diff2.hidden&&mode!=='standard'?'HIDDEN'
    :diff2.fadeIn?'FADE IN'
    :diff2.classic?classicReadout()

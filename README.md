@@ -15,6 +15,23 @@ uploaded.
 
 ## News
 
+- 2026-12-29: Custom rate. DT, NC, HT and DC only ran at the
+  fixed stable rates, but lazer lets the player pick the clock
+  rate per mod. Song select now shows a Custom rate slider when
+  a speed mod is on: DT and NC accept 1.01x to 2.00x (default
+  1.50x), HT and DC accept 0.50x to 0.99x (default 0.75x),
+  saved locally, and deep links can set it, for example
+  ?mods=DT,NF&rate=1.8&play=1. The score multiplier moves in
+  0.1 rate steps the wiki way, DT/NC 0.02x per step from the
+  1.12x default band and HT/DC 0.10x per step from 0.30x, AR
+  and OD follow the chosen rate, and a live RATE readout shows
+  in every mode. Wind Up, Wind Down and Adaptive Speed still
+  replace the fixed speed mods, so a stray rate never leaks in.
+  PL: DT/NC rate 1.01-2.00, HT/DC 0.50-0.99, slider w select,
+  ?rate=1.8, readout RATE, mnoznik co 0.1 rate.
+  SZ: c!rate DT 1.01-2 HT .5-.99 slider+?rate=, RATE readout.
+  Tests 166/166.
+
 - 2026-12-29: Mirror axis customisation. MR only flipped
   Standard objects horizontally, but lazer Mirror (Reflection)
   lets the player choose the axis. Song select now shows a
