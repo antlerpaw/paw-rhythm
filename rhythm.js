@@ -207,7 +207,7 @@ export const MODS={
   '3K':{name:'3 Keys',score:1},'4K':{name:'4 Keys',score:1},
   '5K':{name:'5 Keys',score:1},'6K':{name:'6 Keys',score:1},
   '7K':{name:'7 Keys',score:1},'8K':{name:'8 Keys',score:1},
-  '9K':{name:'9 Keys',score:1},
+  '9K':{name:'9 Keys',score:1},'10K':{name:'10 Keys',score:1},
   AD:{name:'Approach Different',score:1},
   WU:{name:'Wind Up',score:1},
   WD:{name:'Wind Down',score:1},
@@ -330,7 +330,7 @@ export function applyMods(difficulty,mods=[],adjust=null){
   // with Spun Out, which auto-spins them for bonus. NP wins anyway.
   // NP is a local code: in lazer NS is No Scope, added below.
   if(set.has('NP'))set.delete('SO')
-  // Mania key mods (1K to 9K) force the column count for this play,
+  // Mania key mods (1K to 10K) force the column count for this play,
   // overriding the settings selector; only one count can apply, the
   // last one a caller passes wins if several arrive anyway. In the
   // other three modes only the 1.00x multiplier applies.
@@ -389,7 +389,7 @@ export function applyMods(difficulty,mods=[],adjust=null){
   // all three incompatible. MF wins if passed together anyway.
   if(set.has('MF')){set.delete('AT');set.delete('CN');set.delete('RX')}
   const keyMods=[...mods].filter(k=>
-    ['1K','2K','3K','4K','5K','6K','7K','8K','9K'].includes(k));
+    ['1K','2K','3K','4K','5K','6K','7K','8K','9K','10K'].includes(k));
   keyMods.slice(0,-1).forEach(k=>set.delete(k));
   let{hp,cs,od,ar}=difficulty;
   if(set.has('DA')&&adjust){
@@ -425,7 +425,7 @@ export function applyMods(difficulty,mods=[],adjust=null){
     blinds:set.has('BL'),spinIn:set.has('SI'),
     alternate:set.has('AL'),singleTap:set.has('SG'),invert:set.has('IN'),
     noRelease:set.has('NR'),cover:set.has('CO'),noSpin:set.has('NP'),
-    maniaKeys:keyMods.length?+keyMods[keyMods.length-1][0]:0,
+    maniaKeys:keyMods.length?parseInt(keyMods[keyMods.length-1],10):0,
     approachDifferent:set.has('AD'),windUp:set.has('WU'),windDown:set.has('WD'),
     adaptiveSpeed:set.has('AS'),bloom:set.has('BM'),
     difficultyAdjust:set.has('DA'),touchDevice:set.has('TD'),

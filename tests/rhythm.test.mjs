@@ -2203,3 +2203,20 @@ test('no scope: NS 1.00x cursor fades to hidden at 10 combo, excludes BM',()=>{
   assert.ok(html.includes('noScopeAlpha(custom.combo)'),'catcher fades in play');
   assert.ok(html.includes('noScopeReadout('),'live readout drawn');
 });
+
+test('mania 10K mod forces ten columns at 1.00x, last key mod wins',()=>{
+  const base={hp:5,cs:4,od:5,ar:5};
+  assert.equal(MODS['10K'].name,'10 Keys');assert.equal(MODS['10K'].score,1);
+  const d=applyMods(base,['10K']);
+  assert.equal(d.maniaKeys,10,'10K parses as ten, not 1');
+  assert.equal(d.scoreMultiplier,1);assert.deepEqual(d.mods,['10K']);
+  const a=applyMods(base,['9K','10K']);
+  assert.equal(a.maniaKeys,10);assert.deepEqual(a.mods,['10K']);
+  const b=applyMods(base,['10K','NF','4K']);
+  assert.equal(b.maniaKeys,4);assert.deepEqual(b.mods,['NF','4K']);
+  assert.equal(b.scoreMultiplier,.5,'NF still applies beside key mods');
+  const ui=fs.readFileSync(new URL('../ui.js',import.meta.url),'utf8');
+  assert.ok(ui.includes("{id:'10K',label:'10 Keys'}"),'hand-pickable in song select');
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('<option value="10">10K</option>'),'settings selector offers 10K');
+});

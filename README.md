@@ -15,6 +15,23 @@ uploaded.
 
 ## News
 
+- 2026-12-29: Mania 10K mod. Key mods stopped at 9K, so a 10K
+  play was impossible even though the 10K layout already existed
+  in maniaKeys. 10K now sits beside 9K in song select at 1.00x:
+  it forces ten mania columns for the play, overriding settings,
+  key mods exclude each other in the toggle, and if several reach
+  applyMods anyway the last one wins (10K parses as ten, not 1).
+  The settings selector offers 10K too. Layout is A S D F V N J
+  K L Semicolon, five keys per hand. In the other three modes
+  only the 1.00x multiplier applies. Deep links can preselect
+  it, for example ?mode=mania&mods=10K,NF&play=1.
+  PL: 10K 1.00x wymusza 10 kolumn manii, nadpisuje ustawienia,
+  wyklucza inne key mody, ostatni wygrywa, layout A S D F V N J
+  K L ;.
+  SZ: c!10K 1.00x 10 kolumn, settings out, key mody out, last
+  win, A S D F V N J K L ;.
+  Tests 159/159.
+
 - 2026-12-29: No Scope mod. NS used to mean the local No Spin
   here, but in lazer NS is No Scope and it was missing, so the
   cursor and catcher never hid. NS now sits beside CS in song

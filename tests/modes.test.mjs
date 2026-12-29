@@ -653,7 +653,9 @@ test('mania 1K and 9K layouts and chart conversion',()=>{
     ['KeyA','KeyS','KeyD','KeyF','KeyJ','KeyK','KeyL','Semicolon']);
   assert.deepEqual(maniaKeys(9),
     ['KeyA','KeyS','KeyD','KeyF','Space','KeyJ','KeyK','KeyL','Semicolon']);
-  for(let k=1;k<=9;k++){
+  assert.deepEqual(maniaKeys(10),
+    ['KeyA','KeyS','KeyD','KeyF','KeyV','KeyN','KeyJ','KeyK','KeyL','Semicolon']);
+  for(let k=1;k<=10;k++){
     assert.equal(maniaKeys(k).length,k,k+'K layout length');
     assert.equal(new Set(maniaKeys(k)).size,k,k+'K keys unique');
   }
@@ -670,7 +672,7 @@ test('mania 1K and 9K layouts and chart conversion',()=>{
   assert.equal(maniaColumn(0,9),0);assert.equal(maniaColumn(511,9),8);
   assert.equal(maniaColumn(511,1),0);
   // Builtin chart converts cleanly at both extremes.
-  for(const k of[1,9]){
+  for(const k of[1,9,10]){
     const notes=maniaNotes(builtinMap(),k);
     assert.ok(notes.length>0);
     assert.ok(notes.every(n=>n.keys===k&&n.column>=0&&n.column<k),
