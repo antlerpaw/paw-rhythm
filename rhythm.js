@@ -229,7 +229,7 @@ export const MODS={
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
 // through the preempt and hit-window formulas.
-export function applyMods(difficulty,mods=[],adjust=null){
+export function applyMods(difficulty,mods=[],adjust=null,mirrorAxis=null){
   const set=new Set(mods);
   // Nightcore is the pitch shifted Double Time variant, not a second
   // speed mod stacked on it: NC wins over DT and HT, so speed and the
@@ -428,6 +428,7 @@ export function applyMods(difficulty,mods=[],adjust=null){
     flashlight:set.has('FL'),spunOut:set.has('SO'),relax:set.has('RX'),
     autopilot:set.has('AP'),autoplay:set.has('AT')||set.has('CN'),cinema:set.has('CN'),fadeIn:set.has('FI'),
     accuracyChallenge:set.has('AC'),mirror:set.has('MR'),
+    mirrorAxis:normalizeMirrorAxis(mirrorAxis),
     random:set.has('RD'),holdOff:set.has('HO'),muted:set.has('MU'),
     barrelRoll:set.has('BR'),strictTracking:set.has('ST'),
     swap:set.has('SW'),scoreV2:set.has('SV'),freezeFrame:set.has('FR'),
@@ -1000,15 +1001,25 @@ export function transformPos(time,o,preempt,transform=true){
 // Live readout at the playfield top in every mode, like BLOOM:
 // the name plus the next object's entry direction in degrees, so
 // the rotation is visible as it advances object by object.
-// Mirror (MR, 1.00x): Standard objects and Catch fruit flip
-// horizontally, x becomes 512 - x, the lazer default axis (the
-// vertical axis is a customisation option not offered here, like
-// other mod defaults). Sliders flip whole, curve, ticks and tail
-// included, so the drawn position is the judged position; timing,
-// radius and judgements are nomod. Mania columns flipped already,
+// Mirror (MR, 1.00x): Standard objects flip on the chosen axis,
+// the lazer Reflection customisation: horizontal (x becomes
+// 512 - x, the default), vertical (y becomes 384 - y) or both.
+// Catch fruit and Mania columns always flip horizontally, the
+// wiki rule, axis choice is Standard only. Sliders flip whole,
+// curve, ticks and tail included, so the drawn position is the
+// judged position; timing, radius and judgements are nomod.
 // Taiko only gets the 1.00x multiplier and this readout.
 // Incompatible with HR, see applyMods.
-export function mirrorReadout(){return 'MIRROR'}
+export function normalizeMirrorAxis(axis){
+  const a=String(axis||'').toLowerCase();
+  if(a==='v'||a==='vertical')return 'vertical';
+  if(a==='b'||a==='both'||a==='hv'||a==='vh')return 'both';
+  return 'horizontal';
+}
+export function mirrorReadout(axis){
+  const a=normalizeMirrorAxis(axis);
+  return a==='vertical'?'MIRROR V':a==='both'?'MIRROR H+V':'MIRROR';
+}
 export function transformReadout(theta=0){
   const deg=((theta*180/Math.PI)%360+360)%360;
   return 'TRANSFORM '+Math.round(deg)+'deg';
@@ -1499,7 +1510,7 @@ export function synesthesiaColor(time,timing=[]){
   return '#555555';
 }
 export function createRhythmState(map,options={}){
-  const difficulty=applyMods(map.difficulty,options.mods||[],options.difficultyAdjust||null);
+  const difficulty=applyMods(map.difficulty,options.mods||[],options.difficultyAdjust||null,options.mirrorAxis||null);
   const objects=map.objects.map(o=>{
     const c={...o,state:'pending',partsHit:0,tickIdx:0,spins:0,fullSpins:0,
       partialAngle:0,spinRpm:0,lastAngle:null,lastSpinTime:null,
@@ -1517,11 +1528,14 @@ export function createRhythmState(map,options={}){
       c.requiredSpins=spinnerRequired(difficulty.od,o.endTime-o.time);
     return c;
   });
-  if(difficulty.mirror){ // Mirror flips the playfield horizontally
+  if(difficulty.mirror){ // Mirror flips on the chosen axis
+    const fx=difficulty.mirrorAxis!=='vertical';
+    const fy=difficulty.mirrorAxis!=='horizontal';
+    const flip=q=>({x:fx?512-q.x:q.x,y:fy?384-q.y:q.y});
     for(const o of objects){
-      o.x=512-o.x;
-      if(o.points)o.points=o.points.map(q=>({x:512-q.x,y:q.y}));
-      if(o.ticks)for(const t of o.ticks)if(t.pos)t.pos={x:512-t.pos.x,y:t.pos.y};
+      const f=flip(o);o.x=f.x;o.y=f.y;
+      if(o.points)o.points=o.points.map(flip);
+      if(o.ticks)for(const t of o.ticks)if(t.pos)t.pos=flip(t.pos);
       if(o.kind==='slider'){o.curve=sliderCurvePoints(o.points,o.curveType,o.length);
         o.endPos=sliderPointAt(o,o.slides%2?1:0)}
     }

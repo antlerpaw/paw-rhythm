@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,classicReadout,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,movingFastDash,movingFastReadout,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,noScopeAlpha,noScopeReadout,dualStagesReadout,transformOffset,transformReadout,mirrorReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,classicReadout,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,movingFastDash,movingFastReadout,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,noScopeAlpha,noScopeReadout,dualStagesReadout,transformOffset,transformReadout,mirrorReadout,normalizeMirrorAxis,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -190,6 +190,10 @@ let mods=new Set(),activeMods=[],skin=null,audio=null,state=null,map=maps[select
 let daAdjust={ar:9,od:8,cs:4,hp:5};
 try{const saved=JSON.parse(localStorage.getItem('paw-rhythm-da')||'null');
  if(saved)for(const k of['ar','od','cs','hp'])if(Number.isFinite(saved[k]))daAdjust[k]=Math.min(10,Math.max(0,saved[k]))}catch(e){}
+// Mirror axis (lazer Reflection): saved choice, or ?mr=v|both deep link.
+let mrAxis=normalizeMirrorAxis(localStorage.getItem('paw-rhythm-mr'));
+{const mr=new URLSearchParams(location.search).get('mr');
+ if(mr)mrAxis=normalizeMirrorAxis(mr)}
 {const da=new URLSearchParams(location.search).get('da');
  if(da){const v=da.split(',').map(Number);
   ['ar','od','cs','hp'].forEach((k,i)=>{if(Number.isFinite(v[i]))daAdjust[k]=Math.min(10,Math.max(0,v[i]))})}}
@@ -309,6 +313,14 @@ function renderSelect(){
     localStorage.setItem('paw-rhythm-da',JSON.stringify(daAdjust))};
    lab.append(r,val);box.appendChild(lab)}
   $('daAdjust').appendChild(box)}
+ if(mods.has('MR')){const box=document.createElement('div');
+  box.textContent='Mirror axis: ';
+  for(const a of['horizontal','vertical','both']){const b=document.createElement('button');
+   b.textContent=a==='both'?'H+V':a[0].toUpperCase()+a.slice(1);
+   b.className=mrAxis===a?'sel':'';
+   b.onclick=()=>{mrAxis=a;localStorage.setItem('paw-rhythm-mr',a);renderSelect()};
+   box.appendChild(b)}
+  $('daAdjust').appendChild(box)}
  const scores=JSON.parse(localStorage.getItem(PORT_SCORES_KEY)||'{}')[scoreKey(map,[...mods],mode)]||[];
  $('scores').innerHTML=scores.map(s=>`<li>${formatScore(s.score)} · ${s.accuracy.toFixed(2)}% · ${s.grade} · ${s.maxCombo}x</li>`).join('')||'<li>No local score yet</li>'}
 function adaptiveNow(){
@@ -334,8 +346,8 @@ function start(){
  practiceRun=!!map.practice;
  // Practice never fails a new player out and never saves a score.
  const effectiveMods=practiceRun?[...new Set([...mods,'NF'])]:[...mods];
- state=createRhythmState(map,{mods:effectiveMods,difficultyAdjust:daAdjust,skinColors:skin?.comboColors?.length?skin.comboColors:passComboColors(readPawverseSave(localStorage),SKIN.comboColors)});
- const diff=applyMods(map.difficulty,effectiveMods,daAdjust);
+ state=createRhythmState(map,{mods:effectiveMods,difficultyAdjust:daAdjust,mirrorAxis:mrAxis,skinColors:skin?.comboColors?.length?skin.comboColors:passComboColors(readPawverseSave(localStorage),SKIN.comboColors)});
+ const diff=applyMods(map.difficulty,effectiveMods,daAdjust,mrAxis);
  custom={score:0,combo:0,maxCombo:0,hp:100,judge:'',diff,failed:false,lives:diff.mods.includes('EZ')?2:0,
   counts:{n300:0,n100:0,n50:0,nMiss:0,dropletMiss:0,perfect:0,great:0,good:0,ok:0,meh:0,miss:0},
   catcherX:256,catcherTarget:256,hyper:1,hyperTargetX:null,keys:new Set(),pressedAt:{},taikoSpecialHits:0};maniaInput.clear();activePointers.clear();held=false;heldKey=null;
@@ -794,7 +806,7 @@ function draw(){
    :diff2.dualStages?dualStagesReadout(mode==='mania'&&notes[0]?notes[0].keys/2:4)
    :diff2.transform?transformReadout(mode==='standard'
       ?(state.objects.find(o=>o.state!=='done')?.transformTheta||0):0)
-   :diff2.mirror?mirrorReadout()
+   :diff2.mirror?mirrorReadout(mode==='standard'?diff2.mirrorAxis:'horizontal')
    :diff2.noScope?noScopeReadout(mode==='standard'?state.combo:custom.combo)
    :diff2.floatingFruits?floatingFruitsReadout()
    :diff2.bloom

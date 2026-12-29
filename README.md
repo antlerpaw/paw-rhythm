@@ -15,6 +15,22 @@ uploaded.
 
 ## News
 
+- 2026-12-29: Mirror axis customisation. MR only flipped
+  Standard objects horizontally, but lazer Mirror (Reflection)
+  lets the player choose the axis. Song select now shows a
+  Mirror axis selector (Horizontal, Vertical, H+V) when MR is
+  on, saved locally, and deep links can set it, for example
+  ?mods=MR,NF&mr=both&play=1. Vertical flips y to 384 - y,
+  H+V flips both, sliders flip whole with curve, ticks and
+  tail, and the live readout shows MIRROR, MIRROR V or
+  MIRROR H+V. Catch fruit and Mania columns still flip
+  horizontally only, the wiki rule; Taiko keeps the 1.00x
+  multiplier and readout. Drawn position is judged position.
+  PL: MR os do wyboru H/V/H+V w select, ?mr=both, readout
+  MIRROR H+V, Catch/Mania dalej tylko poziomo.
+  SZ: c!MR os H/V/H+V select+?mr=, readout MIRROR H+V.
+  Tests 165/165.
+
 - 2026-12-29: Mirror in Standard and Catch. MR only flipped
   mania columns, so Standard objects and Catch fruit always
   played unmirrored even though lazer Mirror covers all three
