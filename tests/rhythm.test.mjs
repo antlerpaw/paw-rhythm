@@ -6,7 +6,7 @@ import {hitWindows,judgeCircle,taikoWindows,judgeTaiko,preemptMs,circleRadius,
   createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,beatmapsetId,parseSkinIni,
   applyMods,sliderCurvePoints,sliderPointAt,stackOffset,gradeFor,silverGrade,isSilverGrade,songTimeMs,
   leadInMs,isBreak,hpMissLoss,sliderBallAt,updateSpinnerRotation,
-  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,withTouchDevice,touchDeviceReadout,TOUCH_DEVICE_EXCLUDES,rottenFruitsReadout,classicReadout,targetPracticeJudge,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,FLOATING_FRUITS_AMPLITUDE,movingFastDash,movingFastReadout,simplifiedRhythmTime,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,noScopeAlpha,noScopeReadout,NO_SCOPE_HIDDEN_AT,dualStagesReadout,transformOffset,transformPos,transformReadout,mirrorReadout,normalizeMirrorAxis,normalizeCustomRate,customRateScore,rateReadout,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
+  spinnerFullSpinScore,flashlightRadius,flashlightReadout,fadeInAlpha,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,BARREL_ROLL_PERIOD_MS,accuracyChallenge,ACCURACY_CHALLENGE_MIN,createScoreV2,scoreV2AddCombo,scoreV2Score,SCORE_V2_MAX,freezeFrameAppearTimes,bubbleSpawn,bubbleAt,BUBBLE_LIFE_MS,growScale,GROW_START_SCALE,deflateScale,DEFLATE_START_SCALE,traceableCircleAlpha,wiggleOffset,wigglePos,WIGGLE_AMPLITUDE,WIGGLE_PERIOD_MS,depthState,DEPTH_START_SCALE,DEPTH_START_ALPHA,repelOffset,repelPos,REPEL_RADIUS,REPEL_MAX_PUSH,magnetisedOffset,magnetisedPos,MAGNETISED_RADIUS,MAGNETISED_MAX_PULL,updateSpunOut,SPUN_OUT_RPM,autopilotCursor,AUTOPILOT_SPINNER_RPM,MODS,synesthesiaColor,SYNESTHESIA_COLORS,blindsHalfHeight,blindsReadout,coverHeight,coverRect,COVER_FRACTION,spinInState,SPIN_IN_START_SCALE,keyChannelAllowed,approachDifferentScale,windUpRate,windUpSongTime,WIND_UP_END_RATE,windDownRate,windDownSongTime,WIND_DOWN_END_RATE,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,ADAPTIVE_MIN_RATE,ADAPTIVE_MAX_RATE,bloomScale,bloomReadout,BLOOM_MAX_SCALE,withTouchDevice,touchDeviceReadout,TOUCH_DEVICE_EXCLUDES,rottenFruitsReadout,classicReadout,targetPracticeJudge,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,FLOATING_FRUITS_AMPLITUDE,movingFastDash,movingFastReadout,simplifiedRhythmTime,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,noScopeAlpha,noScopeReadout,NO_SCOPE_HIDDEN_AT,normalizeNoScopeHiddenAt,NO_SCOPE_HIDDEN_AT_MAX,dualStagesReadout,transformOffset,transformPos,transformReadout,mirrorReadout,normalizeMirrorAxis,normalizeCustomRate,customRateScore,rateReadout,hiddenAlpha,fadeInWindowAlpha} from '../rhythm.js';
 
 test('osu hit windows and judgements are the wiki formulas',()=>{
   assert.deepEqual(hitWindows(6),{great:44,ok:92,meh:140});
@@ -2194,13 +2194,13 @@ test('no scope: NS 1.00x cursor fades to hidden at 10 combo, excludes BM',()=>{
   assert.equal(noScopeAlpha(0,0),0,'hidden-at 0 hides at once');
   assert.equal(noScopeAlpha(25,50),.5);
   assert.equal(noScopeAlpha(99,10,true),1,'break restores');
-  assert.equal(noScopeReadout(0),'NO SCOPE 100%');
-  assert.equal(noScopeReadout(5),'NO SCOPE 50%');
-  assert.equal(noScopeReadout(10),'NO SCOPE 0%');
+  assert.equal(noScopeReadout(0),'NO SCOPE 100% @10');
+  assert.equal(noScopeReadout(5),'NO SCOPE 50% @10');
+  assert.equal(noScopeReadout(10),'NO SCOPE 0% @10');
   // wired into the live drawing: standard cursor and catch catcher
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.includes('noScopeAlpha(state.combo'),'cursor fades in play');
-  assert.ok(html.includes('noScopeAlpha(custom.combo)'),'catcher fades in play');
+  assert.ok(html.includes('noScopeAlpha(custom.combo,custom.diff.noScopeHiddenAt)'),'catcher fades in play');
   assert.ok(html.includes('noScopeReadout('),'live readout drawn');
 });
 
@@ -2370,4 +2370,46 @@ test('custom rate: lazer DT/NC 1.01-2.00 and HT/DC 0.50-0.99',()=>{
   assert.ok(html.includes('Custom rate: '),'song select slider');
   assert.ok(html.includes('rate:rateVal'),'state wired');
   assert.ok(html.includes('rateReadout(diff2.speed)'),'live readout');
+});
+
+test('no scope hidden-at: lazer customisation 0-50, default 10',()=>{
+  assert.equal(NO_SCOPE_HIDDEN_AT_MAX,50);
+  assert.equal(normalizeNoScopeHiddenAt(),10);
+  assert.equal(normalizeNoScopeHiddenAt(null),10);
+  assert.equal(normalizeNoScopeHiddenAt(''),10);
+  assert.equal(normalizeNoScopeHiddenAt('junk'),10);
+  assert.equal(normalizeNoScopeHiddenAt(0),0,'hidden from the start');
+  assert.equal(normalizeNoScopeHiddenAt(25),25);
+  assert.equal(normalizeNoScopeHiddenAt('25'),25,'deep link string');
+  assert.equal(normalizeNoScopeHiddenAt(50),50);
+  assert.equal(normalizeNoScopeHiddenAt(99),50,'clamped to lazer max');
+  assert.equal(normalizeNoScopeHiddenAt(-4),0,'clamped to lazer min');
+  assert.equal(normalizeNoScopeHiddenAt(24.6),25,'whole combo steps');
+  // the chosen value drives the fade, not the old fixed 10
+  assert.equal(noScopeAlpha(10,25),.6);
+  assert.equal(noScopeAlpha(25,25),0);
+  assert.equal(noScopeAlpha(0,0),0);
+  assert.equal(noScopeAlpha(99,25,true),1,'break still restores');
+  assert.equal(noScopeReadout(10,false,25),'NO SCOPE 60% @25');
+  assert.equal(noScopeReadout(0,false,0),'NO SCOPE 0% @0');
+  const base={hp:5,cs:4,od:5,ar:5};
+  const ns25=applyMods(base,['NS'],null,null,null,25);
+  assert.equal(ns25.noScope,true);assert.equal(ns25.noScopeHiddenAt,25);
+  assert.equal(ns25.scoreMultiplier,1,'customisation keeps 1.00x');
+  assert.equal(applyMods(base,['NS']).noScopeHiddenAt,10,'default');
+  assert.equal(applyMods(base,['NS'],null,null,null,99).noScopeHiddenAt,50);
+  // a stray hidden-at never turns NS on by itself
+  assert.equal(applyMods(base,[],null,null,null,25).noScope,false);
+  const st=createRhythmState(builtinMap(),{mods:['NS'],noScopeHiddenAt:25});
+  assert.equal(st.difficulty.noScopeHiddenAt,25,'state wired');
+  assert.equal(createRhythmState(builtinMap(),{mods:['NS']})
+    .difficulty.noScopeHiddenAt,10);
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html.includes("get('ns')"),'deep link hidden-at');
+  assert.ok(html.includes('No Scope hidden at: '),'song select slider');
+  assert.ok(html.includes('noScopeHiddenAt:nsHiddenAt'),'state wired in play');
+  assert.ok(html.includes('state.difficulty.noScopeHiddenAt'),
+    'standard cursor uses chosen value');
+  assert.ok(html.includes('custom.diff.noScopeHiddenAt'),
+    'catch catcher and readout use chosen value');
 });

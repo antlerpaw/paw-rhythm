@@ -15,6 +15,23 @@ uploaded.
 
 ## News
 
+- 2026-12-29: No Scope hidden-at customisation. NS only hid
+  the cursor and catcher at the fixed default of 10 combo, but
+  lazer lets the player pick the hidden-at combo. Song select
+  now shows a No Scope hidden at slider when NS is on: 0 (hidden
+  from the first object) to 50 combo in whole steps, default
+  10, saved locally, and deep links can set it, for example
+  ?mods=NS,NF&ns=25&play=1. The Standard cursor and trail and
+  the Catch catcher fade on the chosen value, a combo break and
+  a break gap still restore visibility at once, and the live
+  readout shows the percent and the target, NO SCOPE 60% @25.
+  Judgement, positions and timing stay nomod at 1.00x, and a
+  stray hidden-at never turns NS on by itself.
+  PL: NS hidden-at 0-50 combo, default 10, slider w select,
+  ?ns=25, readout NO SCOPE 60% @25.
+  SZ: c!NS hidden-at 0-50 def10 slider+?ns=, readout @25.
+  Tests 167/167.
+
 - 2026-12-29: Custom rate. DT, NC, HT and DC only ran at the
   fixed stable rates, but lazer lets the player pick the clock
   rate per mod. Song select now shows a Custom rate slider when

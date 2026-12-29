@@ -259,7 +259,7 @@ export function rateReadout(speed=1){
 // Effective difficulty after mods, the way osu! applies them: HR/EZ scale
 // the difficulty values first, then DT/HT scale time, which moves AR and OD
 // through the preempt and hit-window formulas.
-export function applyMods(difficulty,mods=[],adjust=null,mirrorAxis=null,rate=null){
+export function applyMods(difficulty,mods=[],adjust=null,mirrorAxis=null,rate=null,noScopeHiddenAt=null){
   const set=new Set(mods);
   // Nightcore is the pitch shifted Double Time variant, not a second
   // speed mod stacked on it: NC wins over DT and HT, so speed and the
@@ -479,6 +479,7 @@ export function applyMods(difficulty,mods=[],adjust=null,mirrorAxis=null,rate=nu
     targetPractice:set.has('TP'),floatingFruits:set.has('FF'),
     movingFast:set.has('MF'),simplifiedRhythm:set.has('SR'),
     constantSpeed:set.has('CS'),noScope:set.has('NS'),
+    noScopeHiddenAt:normalizeNoScopeHiddenAt(noScopeHiddenAt),
     dualStages:set.has('DS'),transform:set.has('TR'),
     rateAdjust:rateScore!==null};
 }
@@ -546,19 +547,31 @@ export function bloomReadout(combo=0){
 // fades. In Taiko and Mania only the 1.00x multiplier and the
 // readout apply. Incompatible with Bloom, see applyMods.
 export const NO_SCOPE_HIDDEN_AT=10;
+export const NO_SCOPE_HIDDEN_AT_MAX=50;
+// Hidden-at customisation (lazer per-mod setting): the player picks
+// the combo at which the cursor or catcher is fully hidden, 0 (hidden
+// from the first object) to 50, default 10, whole combo steps. A
+// missing or broken value keeps the default, never NaN alpha.
+export function normalizeNoScopeHiddenAt(value=null){
+  if(value===null||value===undefined||value==='')return NO_SCOPE_HIDDEN_AT;
+  const v=Number(value);
+  if(!Number.isFinite(v))return NO_SCOPE_HIDDEN_AT;
+  return clamp(Math.round(v),0,NO_SCOPE_HIDDEN_AT_MAX);
+}
 export function noScopeAlpha(combo=0,hiddenAt=NO_SCOPE_HIDDEN_AT,inBreak=false){
   if(inBreak)return 1;
   const c=Number.isFinite(combo)?Math.max(0,combo):0;
-  const h=Number.isFinite(hiddenAt)?Math.min(50,Math.max(0,hiddenAt)):NO_SCOPE_HIDDEN_AT;
+  const h=normalizeNoScopeHiddenAt(hiddenAt);
   if(h===0)return 0;
   return 1-Math.min(1,c/h);
 }
 // Live readout at the playfield top in every mode, like BLOOM: the
-// name plus the current cursor visibility percent, so the fade, the
-// combo-break restore and the break restore are visible as they
-// happen.
-export function noScopeReadout(combo=0,inBreak=false){
-  return 'NO SCOPE '+Math.round(noScopeAlpha(combo,NO_SCOPE_HIDDEN_AT,inBreak)*100)+'%';
+// name, the current cursor visibility percent and the chosen
+// hidden-at combo, so the fade, the combo-break restore, the break
+// restore and the customisation itself are visible as they happen.
+export function noScopeReadout(combo=0,inBreak=false,hiddenAt=NO_SCOPE_HIDDEN_AT){
+  const h=normalizeNoScopeHiddenAt(hiddenAt);
+  return 'NO SCOPE '+Math.round(noScopeAlpha(combo,h,inBreak)*100)+'% @'+h;
 }
 // Touch Device (TD, 1.00x, System, every mode): lazer awards it
 // automatically when a play is made on a touch device, so the score
@@ -1544,7 +1557,7 @@ export function synesthesiaColor(time,timing=[]){
   return '#555555';
 }
 export function createRhythmState(map,options={}){
-  const difficulty=applyMods(map.difficulty,options.mods||[],options.difficultyAdjust||null,options.mirrorAxis||null,options.rate??null);
+  const difficulty=applyMods(map.difficulty,options.mods||[],options.difficultyAdjust||null,options.mirrorAxis||null,options.rate??null,options.noScopeHiddenAt??null);
   const objects=map.objects.map(o=>{
     const c={...o,state:'pending',partsHit:0,tickIdx:0,spins:0,fullSpins:0,
       partialAngle:0,spinRpm:0,lastAngle:null,lastSpinTime:null,

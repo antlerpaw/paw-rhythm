@@ -160,7 +160,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </div></section>
 </main>
 <script type="module">
-import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,classicReadout,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,movingFastDash,movingFastReadout,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,noScopeAlpha,noScopeReadout,dualStagesReadout,transformOffset,transformReadout,mirrorReadout,normalizeMirrorAxis,normalizeCustomRate,rateReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
+import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,classicReadout,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,movingFastDash,movingFastReadout,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,noScopeAlpha,noScopeReadout,normalizeNoScopeHiddenAt,dualStagesReadout,transformOffset,transformReadout,mirrorReadout,normalizeMirrorAxis,normalizeCustomRate,rateReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
@@ -202,6 +202,11 @@ try{const savedRate=parseFloat(localStorage.getItem('paw-rhythm-rate'));
 {const rateParam=new URLSearchParams(location.search).get('rate');
  if(rateParam!==null&&Number.isFinite(parseFloat(rateParam)))
   rateVal=parseFloat(rateParam)}
+// No Scope hidden-at (lazer customisation 0 to 50, default 10):
+// saved slider value, or ?ns=25 deep link.
+let nsHiddenAt=normalizeNoScopeHiddenAt(localStorage.getItem('paw-rhythm-ns'));
+{const ns=new URLSearchParams(location.search).get('ns');
+ if(ns!==null)nsHiddenAt=normalizeNoScopeHiddenAt(ns)}
 {const da=new URLSearchParams(location.search).get('da');
  if(da){const v=da.split(',').map(Number);
   ['ar','od','cs','hp'].forEach((k,i)=>{if(Number.isFinite(v[i]))daAdjust[k]=Math.min(10,Math.max(0,v[i]))})}}
@@ -343,6 +348,17 @@ function renderSelect(){
    val.textContent=rateVal.toFixed(2)+'x';
    localStorage.setItem('paw-rhythm-rate',String(rateVal))};
   box.append(r,val);$('daAdjust').appendChild(box)}
+ if(mods.has('NS')){const box=document.createElement('div');
+  box.textContent='No Scope hidden at: ';
+  const val=document.createElement('span');
+  val.textContent=nsHiddenAt+' combo';
+  const r=document.createElement('input');r.type='range';
+  r.min=0;r.max=50;r.step=1;r.value=nsHiddenAt;
+  r.setAttribute('aria-label','No Scope hidden at');
+  r.oninput=()=>{nsHiddenAt=+r.value;
+   val.textContent=nsHiddenAt+' combo';
+   localStorage.setItem('paw-rhythm-ns',String(nsHiddenAt))};
+  box.append(r,val);$('daAdjust').appendChild(box)}
  const scores=JSON.parse(localStorage.getItem(PORT_SCORES_KEY)||'{}')[scoreKey(map,[...mods],mode)]||[];
  $('scores').innerHTML=scores.map(s=>`<li>${formatScore(s.score)} · ${s.accuracy.toFixed(2)}% · ${s.grade} · ${s.maxCombo}x</li>`).join('')||'<li>No local score yet</li>'}
 function adaptiveNow(){
@@ -368,8 +384,8 @@ function start(){
  practiceRun=!!map.practice;
  // Practice never fails a new player out and never saves a score.
  const effectiveMods=practiceRun?[...new Set([...mods,'NF'])]:[...mods];
- state=createRhythmState(map,{mods:effectiveMods,difficultyAdjust:daAdjust,mirrorAxis:mrAxis,rate:rateVal,skinColors:skin?.comboColors?.length?skin.comboColors:passComboColors(readPawverseSave(localStorage),SKIN.comboColors)});
- const diff=applyMods(map.difficulty,effectiveMods,daAdjust,mrAxis,rateVal);
+ state=createRhythmState(map,{mods:effectiveMods,difficultyAdjust:daAdjust,mirrorAxis:mrAxis,rate:rateVal,noScopeHiddenAt:nsHiddenAt,skinColors:skin?.comboColors?.length?skin.comboColors:passComboColors(readPawverseSave(localStorage),SKIN.comboColors)});
+ const diff=applyMods(map.difficulty,effectiveMods,daAdjust,mrAxis,rateVal,nsHiddenAt);
  custom={score:0,combo:0,maxCombo:0,hp:100,judge:'',diff,failed:false,lives:diff.mods.includes('EZ')?2:0,
   counts:{n300:0,n100:0,n50:0,nMiss:0,dropletMiss:0,perfect:0,great:0,good:0,ok:0,meh:0,miss:0},
   catcherX:256,catcherTarget:256,hyper:1,hyperTargetX:null,keys:new Set(),pressedAt:{},taikoSpecialHits:0};maniaInput.clear();activePointers.clear();held=false;heldKey=null;
@@ -577,8 +593,10 @@ function draw(){
   // catch width w is untouched, only the drawing blooms.
   const cbs=custom.diff.bloom?bloomScale(custom.combo):1;
   // No Scope: the catcher fades out as combo grows, fully hidden at
-  // 10 combo, restored by a combo break; judging width untouched.
-  x.globalAlpha=custom.diff.noScope?noScopeAlpha(custom.combo):1;
+  // the chosen hidden-at combo, restored by a combo break; judging
+  // width untouched.
+  x.globalAlpha=custom.diff.noScope
+   ?noScopeAlpha(custom.combo,custom.diff.noScopeHiddenAt):1;
   x.fillStyle=custom.hyper>1?'#ff4444':held?'#ffe082':'#fff';
   x.beginPath();x.ellipse(custom.catcherX,plateY+14,w/2*cbs,14*cbs,0,0,7);x.fill();
   x.fillStyle='#ff66aa';x.beginPath();x.arc(custom.catcherX,plateY+34,16*cbs,0,7);x.fill();
@@ -724,9 +742,10 @@ function draw(){
    lastBurstCount=state.bursts.length}
   trail.push({...cursorScreen});if(trail.length>14)trail.shift();
   // No Scope: cursor and trail fade out as combo grows, fully
-  // hidden at 10 combo, restored by a combo break or a break gap.
+  // hidden at the chosen hidden-at combo, restored by a combo
+  // break or a break gap.
   x.save();x.globalAlpha=state.difficulty.noScope
-   ?noScopeAlpha(state.combo,10,!state.objects.some(o=>o.state!=='done'&&Math.abs(o.time-now())<2500)):1;
+   ?noScopeAlpha(state.combo,state.difficulty.noScopeHiddenAt,!state.objects.some(o=>o.state!=='done'&&Math.abs(o.time-now())<2500)):1;
   drawCursor(x,cursorScreen.x,cursorScreen.y,trail,held,state.difficulty.bloom?bloomScale(state.combo):1);
   x.restore()}
  if(rollAngle&&mode!=='standard')x.restore();
@@ -831,7 +850,7 @@ function draw(){
    :diff2.transform?transformReadout(mode==='standard'
       ?(state.objects.find(o=>o.state!=='done')?.transformTheta||0):0)
    :diff2.mirror?mirrorReadout(mode==='standard'?diff2.mirrorAxis:'horizontal')
-   :diff2.noScope?noScopeReadout(mode==='standard'?state.combo:custom.combo)
+   :diff2.noScope?noScopeReadout(mode==='standard'?state.combo:custom.combo,false,diff2.noScopeHiddenAt)
    :diff2.floatingFruits?floatingFruitsReadout()
    :diff2.bloom
    ?bloomReadout(mode==='standard'?state.combo:custom.combo)
