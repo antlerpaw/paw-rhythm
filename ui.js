@@ -101,6 +101,7 @@ export function resultRows(counts={}){
   ];
 }
 export function toggleMod(mods,mod){
+  if(!RHYTHM_MODS.some(m=>m.id===mod))return normalizeMods(mods);
   const next=new Set(mods);
   if(next.has(mod))next.delete(mod);
   else{
@@ -170,6 +171,13 @@ export function toggleMod(mods,mod){
     next.add(mod);
   }
   return next;
+}
+// Deep links and persisted selections use the same conflict rules as the UI.
+export function normalizeMods(mods=[]){
+  const known=Array.isArray(mods)?mods:mods instanceof Set?[...mods]:typeof mods==='string'?mods.split(','):[];
+  let out=new Set();
+  for(const id of known)if(typeof id==='string'&&RHYTHM_MODS.some(m=>m.id===id))out=toggleMod(out,id);
+  return out;
 }
 // Stats screen aggregation over the local score store
 // ({key: [{score,accuracy,grade,maxCombo,date}]}), osu! profile style:

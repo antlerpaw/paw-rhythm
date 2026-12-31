@@ -161,15 +161,15 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </main>
 <script type="module">
 import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,classicReadout,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,movingFastDash,movingFastReadout,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,noScopeAlpha,noScopeReadout,normalizeNoScopeHiddenAt,dualStagesReadout,transformOffset,transformReadout,mirrorReadout,normalizeMirrorAxis,normalizeCustomRate,rateReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
-import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
+import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,normalizeMods,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
-import {normalizePortSettings,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
+import {normalizePortSettings,parseStoredJson,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
 import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
 import {searchBeatmapsWithSource,fetchWithTimeout,BROWSE_DOWNLOAD_TIMEOUT_MS,formatPlays,modeLabel} from './browse.js';
 import {MUSIC_PASS_SONGS,passSongMap,unlockedPassSongs,readPawverseSave,grantMusicXp,musicCosmetics,passComboColors,equippedEmote} from './pass-songs.js';
 import {GAME_MODES,catchObjects,catchWidth,catchJudge,catchAccuracy,catchGrade,CATCH_WALK_SPEED,CATCH_DASH_SPEED,maniaNotes,maniaKeys,maniaAccuracy,maniaGrade,maniaWindows,maniaNotePress,maniaNoteRelease,maniaNoteUpdate,createManiaInputTracker,taikoNotes,taikoNoteScore,taikoAccuracy,taikoGrade,taikoSpecialHit,taikoNoteHit,taikoNoteUpdate,accuracyProgress,scoreV2MaxCombo} from './modes.js';
 const $=id=>document.getElementById(id);
-let settings=normalizePortSettings(JSON.parse(localStorage.getItem(PORT_SETTINGS_KEY)||'{}'));
+let settings=normalizePortSettings(parseStoredJson(localStorage,PORT_SETTINGS_KEY,{}));
 settings.maniaKeys=settings.maniaKeys||0;settings.maniaSpeed=settings.maniaSpeed||20;
 if(settings.musicOn===undefined)settings.musicOn=true;if(settings.hitsoundsOn===undefined)settings.hitsoundsOn=true;
 const pawAudio=new PawAudio();let audioStarted=false,previewTimer=null,visualizerTimer=null;
@@ -185,10 +185,10 @@ let selected=2,practiceRun=false;
 // claimed song in select (locked songs still show the claim hint).
 const wantSong=new URLSearchParams(location.search).get('song');
 if(wantSong){const wi=maps.findIndex(e=>e.passSong?.id===wantSong);if(wi>=0)selected=wi}
-let mods=new Set(),activeMods=[],skin=null,audio=null,state=null,map=maps[selected].map;
+let mods=normalizeMods(new URLSearchParams(location.search).get('mods')||[]),activeMods=[],skin=null,audio=null,state=null,map=maps[selected].map;
 // Difficulty Adjust values: saved sliders, or ?da=ar,od,cs,hp deep link.
 let daAdjust={ar:9,od:8,cs:4,hp:5};
-try{const saved=JSON.parse(localStorage.getItem('paw-rhythm-da')||'null');
+try{const saved=parseStoredJson(localStorage,'paw-rhythm-da',null);
  if(saved)for(const k of['ar','od','cs','hp'])if(Number.isFinite(saved[k]))daAdjust[k]=Math.min(10,Math.max(0,saved[k]))}catch(e){}
 // Mirror axis (lazer Reflection): saved choice, or ?mr=v|both deep link.
 let mrAxis=normalizeMirrorAxis(localStorage.getItem('paw-rhythm-mr'));
@@ -214,7 +214,7 @@ let mode='standard',startAt=0,pausedAt=0,pauseTotal=0,lastFrame=0;
 let cursor={x:256,y:192},target={...cursor},held=false,heldKey=null,bindTarget=null,editObjects=[];
 // custom mode state
 let bubbles=[],notes=[],custom=null,adaptive=createAdaptiveSpeed(),maniaInput=createManiaInputTracker(),activePointers=new Set(),particles=[],trail=[],lastJudgeAt=-9999,lastCombo=0,shakeUntil=0,countdownEnd=0,lastBurstCount=0;
-try{JSON.parse(localStorage.getItem('paw-rhythm-imported')||'[]').forEach((m,i)=>{
+try{parseStoredJson(localStorage,'paw-rhythm-imported',[]).forEach((m,i)=>{
  // Per entry: one corrupt stored map must not drop the rest, and a
  // stored map with no objects must not reappear as playable.
  try{maps.push(songEntry(parseImportedOsu(m.text,'stored beatmap'),'imported',i))}catch(e){}})}catch(e){}
@@ -359,7 +359,7 @@ function renderSelect(){
    val.textContent=nsHiddenAt+' combo';
    localStorage.setItem('paw-rhythm-ns',String(nsHiddenAt))};
   box.append(r,val);$('daAdjust').appendChild(box)}
- const scores=JSON.parse(localStorage.getItem(PORT_SCORES_KEY)||'{}')[scoreKey(map,[...mods],mode)]||[];
+ const scores=parseStoredJson(localStorage,PORT_SCORES_KEY,{})[scoreKey(map,[...mods],mode)]||[];
  $('scores').innerHTML=scores.map(s=>`<li>${formatScore(s.score)} · ${s.accuracy.toFixed(2)}% · ${s.grade} · ${s.maxCombo}x</li>`).join('')||'<li>No local score yet</li>'}
 function adaptiveNow(){
  const counts=mode==='standard'?state?.counts:custom?.counts;
@@ -411,7 +411,7 @@ function start(){
  $('hud').classList.toggle('hidden',!!diff.cinema); // CN: film, no HUD
  show('game');requestAnimationFrame(loop)}
 function saveScore(score,acc,grade,maxCombo){
- const all=JSON.parse(localStorage.getItem(PORT_SCORES_KEY)||'{}'),k=scoreKey(map,activeMods.length?activeMods:[...mods],mode);
+ const all=parseStoredJson(localStorage,PORT_SCORES_KEY,{}),k=scoreKey(map,activeMods.length?activeMods:[...mods],mode);
  all[k]=addLocalScore(all[k],{score,accuracy:acc,grade,maxCombo,date:Date.now()});
  localStorage.setItem(PORT_SCORES_KEY,JSON.stringify(all))}
 function finish(){
@@ -438,13 +438,13 @@ function renderStats(grade,acc,score,maxCombo){
   +box(maxCombo+'x','max combo')+box(grade,'grade');
  $('statsBars').innerHTML=countBars(counts).map(r=>
   `<div class="stat-row"><span style="width:52px">${r.label}</span><div class="bar"><i class="${r.className}" style="width:${r.percent}%"></i></div><span>${r.value}</span></div>`).join('');
- const life=lifetimeStats(JSON.parse(localStorage.getItem(PORT_SCORES_KEY)||'{}'));
+ const life=lifetimeStats(parseStoredJson(localStorage,PORT_SCORES_KEY,{}));
  $('lifetimeGrid').innerHTML=box(life.plays,'plays')+box(life.maps,'maps scored')
   +box(formatScore(life.totalScore),'total score')+box(life.bestAccuracy.toFixed(2)+'%','best accuracy')
   +box(life.averageAccuracy.toFixed(2)+'%','average accuracy')+box(life.maxCombo+'x','best combo')
   +box('SS '+life.grades.SS+' · SSH '+life.grades.SSH+' · S '+life.grades.S+' · SH '+life.grades.SH+' · A '+life.grades.A,'top grades')}
 function openLifetimeStats(){
- const life=lifetimeStats(JSON.parse(localStorage.getItem(PORT_SCORES_KEY)||'{}'));
+ const life=lifetimeStats(parseStoredJson(localStorage,PORT_SCORES_KEY,{}));
  $('statsGrade').textContent=life.grades.SSH?'SSH':life.grades.SS?'SS':life.grades.SH?'SH':life.grades.S?'S':life.plays?'A':'-';
  $('statsTitle').textContent='Lifetime stats on this device';
  renderStats($('statsGrade').textContent,life.bestAccuracy,life.totalScore,life.maxCombo);
@@ -1227,8 +1227,7 @@ $('search').addEventListener('keydown',e=>{if(e.key==='Enter')openBrowse($('sear
 renderSelect();startVisualizer();
 const q=new URLSearchParams(location.search);
 if(GAME_MODES.some(m=>m.id===q.get('mode'))){mode=q.get('mode');renderSelect()}
-if(q.get('mods')){for(const m of q.get('mods').split(','))
- if(RHYTHM_MODS.some(r=>r.id===m))mods=toggleMod(mods,m);renderSelect()}
+if(q.get('mods')){mods=normalizeMods(q.get('mods'));renderSelect()}
 if(q.get('ui')==='menu')enterMenu();
 if(q.get('ui')==='tutorial'){enterMenu();openTutorial()}
 if(q.get('ui')==='select')show('select');

@@ -3,10 +3,19 @@
 export const PORT_SETTINGS_KEY='paw-rhythm-settings';
 export const PORT_SCORES_KEY='paw-rhythm-scores';
 export function defaultPortSettings(){return{offsetMs:0,volume:.8,cursor:'pure',key1:'KeyZ',key2:'KeyX',donKey:'KeyF',katKey:'KeyJ',backgroundDim:.7}}
-export function normalizePortSettings(raw={}){const d=defaultPortSettings();return{...d,...raw,
- offsetMs:Math.max(-500,Math.min(500,Number(raw.offsetMs??d.offsetMs)||0)),
- volume:Math.max(0,Math.min(1,Number(raw.volume??d.volume))),
- backgroundDim:Math.max(0,Math.min(1,Number(raw.backgroundDim??d.backgroundDim))),
+export function parseStoredJson(storage,key,fallback){
+ try{const value=storage?.getItem(key);return value==null||value===''?fallback:JSON.parse(value)}catch{return fallback}
+}
+function finiteInRange(value,fallback,min,max){
+ const n=typeof value==='number'||typeof value==='string'&&value.trim()!==''?Number(value):NaN;
+ return Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback;
+}
+export function normalizePortSettings(raw={}){const d=defaultPortSettings();if(!raw||typeof raw!=='object'||Array.isArray(raw))raw={};return{...d,...raw,
+ offsetMs:finiteInRange(raw.offsetMs,d.offsetMs,-500,500),
+ volume:finiteInRange(raw.volume,d.volume,0,1),
+ backgroundDim:finiteInRange(raw.backgroundDim,d.backgroundDim,0,1),
+ maniaKeys:finiteInRange(raw.maniaKeys,0,0,10),maniaSpeed:finiteInRange(raw.maniaSpeed,20,8,40),
+ musicOn:typeof raw.musicOn==='boolean'?raw.musicOn:true,hitsoundsOn:typeof raw.hitsoundsOn==='boolean'?raw.hitsoundsOn:true,
  cursor:raw.cursor==='snake'?'snake':'pure'}}
 export function scoreKey(map,mods=[],mode='standard'){return [mode,map?.title||'map',map?.version||'Normal',[...mods].sort().join('')].join('|')}
 export function addLocalScore(list,entry,limit=10){return [...(list||[]),entry].sort((a,b)=>b.score-a.score).slice(0,limit)}
