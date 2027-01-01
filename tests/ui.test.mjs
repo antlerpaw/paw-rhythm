@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {RHYTHM_MODS,formatScore,formatLength,difficultyStars,songEntry,
-  filterSongs,resultRows,toggleMod,hudModsLabel} from '../ui.js';
+  filterSongs,resultRows,toggleMod,hudModsLabel,scoreComparison} from '../ui.js';
 import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmUpdate,rhythmMove,sliderBallAt} from '../rhythm.js';
 import {builtinMelody} from '../audio.js';
 
@@ -13,6 +13,15 @@ test('osu ui helpers format score, length, stars and results',()=>{
   assert.deepEqual(resultRows({n300:25,n100:2,n50:1,nMiss:3}).map(r=>r.value),
     [25,2,1,3]);
   assert.deepEqual(RHYTHM_MODS.map(m=>m.id),['EZ','NF','HT','DC','HR','DT','NC','HD','FL','SD','PF','SO','RX','AP','AT','FI','AC','MR','RD','HO','MU','BR','ST','SW','SV','FR','BU','GR','DF','TC','WG','DP','RP','MG','CN','SY','BL','SI','AL','SG','IN','NR','CO','NP','1K','2K','3K','4K','5K','6K','7K','8K','9K','10K','AD','WU','WD','AS','BM','DA','TD','RF','CL','TP','FF','MF','SR','CS','NS','DS','TR']);
+});
+
+test('score comparison reports first play, record, tie, and gap to record',()=>{
+  assert.equal(scoreComparison([],{score:123}),'First local score for this setup.');
+  const prior=[{score:500},{score:800},{score:700},null,{score:NaN}];
+  assert.equal(scoreComparison(prior,{score:900}),'New local best! +100 over your previous best.');
+  assert.equal(scoreComparison(prior,{score:800}),'Tied your local best score.');
+  assert.equal(scoreComparison(prior,{score:650}),'Local best: 00000800 (150 points ahead).');
+  assert.equal(scoreComparison('bad',{score:1}),'First local score for this setup.');
 });
 
 test('builtin difficulties and song select filtering',()=>{

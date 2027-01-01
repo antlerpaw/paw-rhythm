@@ -203,6 +203,20 @@ export function countBars(counts={}){
   const total=rows.reduce((a,r)=>a+r.value,0)||1;
   return rows.map(r=>({...r,percent:Math.round(r.value/total*1000)/10}));
 }
+// Compare a just-finished play against the existing local leaderboard for
+// the same map/mode/mod setup. The result is plain text so the caller can
+// add it to the existing results summary without opening another overlay.
+export function scoreComparison(previous=[],current={}){
+  const rows=(Array.isArray(previous)?previous:[])
+    .filter(s=>s&&Number.isFinite(s.score)&&s.score>=0)
+    .sort((a,b)=>b.score-a.score);
+  if(!rows.length)return 'First local score for this setup.';
+  const best=rows[0].score;
+  if(current.score>best)return `New local best! +${current.score-best} over your previous best.`;
+  if(current.score===best)return 'Tied your local best score.';
+  const gap=best-current.score;
+  return `Local best: ${formatScore(best)} (${gap} points ahead).`;
+}
 // Letterboxed 512x384 playfield geometry, with an osu style margin
 // around it: osu! centres the 512x384 playfield in a 640x480 screen,
 // leaving room for approach rings, which spawn at 3x circle radius and
