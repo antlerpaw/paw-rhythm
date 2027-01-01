@@ -37,7 +37,26 @@ test('deep-link settings serialize and round-trip without losing supported value
  assert.ok(html.includes('id="shareSetupBtn"'),'game exposes setup sharing');
  assert.ok(html.includes('serializeDeepLinkOptions({mods:[...mods]'),'share button uses current game settings');
 });
-test('local scores sorted',()=>{assert.deepEqual(addLocalScore([{score:1}],{score:9}).map(x=>x.score),[9,1])});
+test('local leaderboard drops malformed rows, ranks deterministically, and clamps limits',()=>{
+ const good=(score,accuracy=90,maxCombo=4,date=10)=>({score,accuracy,grade:'A',maxCombo,date});
+ const rows=[good(5),null,{score:99},good(9,80),good(9,95,2),good(9,95,8)];
+ assert.deepEqual(addLocalScore(rows,good(9,95,8,20)).map(x=>[x.score,x.accuracy,x.maxCombo,x.date]),[
+  [9,95,8,10],[9,95,8,20],[9,95,2,10],[9,80,4,10],[5,90,4,10]
+ ]);
+ assert.deepEqual(addLocalScore(rows,good(1),2).map(x=>x.score),[9,9]);
+ assert.deepEqual(addLocalScore(rows,good(1),NaN),addLocalScore(rows,good(1),10));
+ assert.deepEqual(addLocalScore(rows,good(1),-3),[]);
+ assert.deepEqual(addLocalScore('broken',good(1)).map(x=>x.score),[1]);
+});
+test('local leaderboard rejects NaN, infinities, and out-of-domain fields',()=>{
+ const good={score:10,accuracy:99.5,grade:'SS',maxCombo:12,date:1};
+ for(const field of ['score','accuracy','maxCombo','date'])for(const value of [NaN,Infinity,-Infinity])
+  assert.deepEqual(addLocalScore([{...good,[field]:value}],good),[good],`${field} ${value}`);
+ for(const row of [{...good,score:-1},{...good,accuracy:100.1},{...good,accuracy:-.1},
+  {...good,maxCombo:-1},{...good,date:-1},{...good,grade:''},{...good,grade:'TOO-LONG-GRADE'},[],false])
+  assert.deepEqual(addLocalScore([row],good),[good]);
+ assert.deepEqual(addLocalScore([good],{...good,score:NaN}),[good]);
+});
 test('editor export parses',()=>{const text=exportOsu({objects:[{kind:'circle',x:128,y:96,time:1000},{kind:'slider',x:128,y:192,time:1500},{kind:'spinner',x:256,y:192,time:2500,endTime:4500}]});const m=parseOsu(text);assert.equal(m.objects.length,3);assert.equal(m.objects[1].kind,'slider')});
 test('taiko notes and score key',()=>{assert.equal(taikoNotes(builtinMap())[2].kat,true);assert.ok(scoreKey(builtinMap(),['DT']).includes('DT'))});
 test('separate game has required screens',()=>{const h=readFileSync(new URL('../index.html',import.meta.url),'utf8');for(const s of ['Song select','Local scores','Editor basics','Settings','Taiko','Catch','Mania','Export .osu'])assert.ok(h.includes(s),s);assert.ok(!h.includes('—'))});

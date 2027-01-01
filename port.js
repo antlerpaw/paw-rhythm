@@ -50,7 +50,22 @@ export function serializeDeepLinkOptions(options={}){
  return p.toString();
 }
 export function scoreKey(map,mods=[],mode='standard'){return [mode,map?.title||'map',map?.version||'Normal',[...mods].sort().join('')].join('|')}
-export function addLocalScore(list,entry,limit=10){return [...(list||[]),entry].sort((a,b)=>b.score-a.score).slice(0,limit)}
+// Keep the local leaderboard usable even when old or manually edited storage
+// contains malformed rows. Scores are ranked only when every displayed field
+// is finite and within its gameplay domain.
+export function addLocalScore(list,entry,limit=10){
+ const cap=typeof limit==='number'&&Number.isFinite(limit)?Math.max(0,Math.min(100,Math.floor(limit))):10;
+ const valid=(row)=>row&&typeof row==='object'&&!Array.isArray(row)
+  &&typeof row.score==='number'&&Number.isFinite(row.score)&&row.score>=0
+  &&typeof row.accuracy==='number'&&Number.isFinite(row.accuracy)&&row.accuracy>=0&&row.accuracy<=100
+  &&typeof row.grade==='string'&&row.grade.length>0&&row.grade.length<=8
+  &&typeof row.maxCombo==='number'&&Number.isFinite(row.maxCombo)&&row.maxCombo>=0
+  &&typeof row.date==='number'&&Number.isFinite(row.date)&&row.date>=0;
+ if(!cap)return[];
+ const rows=Array.isArray(list)?list.filter(valid):[];
+ if(valid(entry))rows.push(entry);
+ return rows.sort((a,b)=>b.score-a.score||b.accuracy-a.accuracy||b.maxCombo-a.maxCombo||a.date-b.date).slice(0,cap);
+}
 export function editorObject(kind,x,y,time,endTime){return{kind,x:Math.round(x),y:Math.round(y),time:Math.round(time),endTime:endTime?Math.round(endTime):undefined}}
 export function exportOsu({title='Paw Rhythm Edit',artist='Antler and Paw Labs',creator='cwel',version='Normal',bpm=120,objects=[],mode=0}={}){
  const beat=Math.round(60000/bpm);const lines=['osu file format v14','','[General]','AudioFilename: ',`Mode: ${mode}`,'','[Metadata]',
