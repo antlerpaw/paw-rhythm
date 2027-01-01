@@ -2328,7 +2328,7 @@ test('mirror axis: lazer Reflection H/V/both, Standard only',()=>{
     });
   }
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-  assert.ok(html.includes("get('mr')"),'deep link axis');
+  assert.ok(html.includes('normalizeDeepLinkOptions(new URLSearchParams(location.search)'),'deep link axis uses strict shared parser');
   assert.ok(html.includes('Mirror axis: '),'song select selector');
   assert.ok(html.includes('mirrorAxis:mrAxis'),'state wired');
 });
@@ -2366,7 +2366,7 @@ test('custom rate: lazer DT/NC 1.01-2.00 and HT/DC 0.50-0.99',()=>{
   assert.equal(st.speed,1.8);
   assert.equal(createRhythmState(builtinMap(),{mods:['DT']}).speed,1.5);
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-  assert.ok(html.includes("get('rate')"),'deep link rate');
+  assert.ok(html.includes('normalizeDeepLinkOptions(new URLSearchParams(location.search)'),'deep link rate uses strict shared parser');
   assert.ok(html.includes('Custom rate: '),'song select slider');
   assert.ok(html.includes('rate:rateVal'),'state wired');
   assert.ok(html.includes('rateReadout(diff2.speed)'),'live readout');
@@ -2405,7 +2405,7 @@ test('no scope hidden-at: lazer customisation 0-50, default 10',()=>{
   assert.equal(createRhythmState(builtinMap(),{mods:['NS']})
     .difficulty.noScopeHiddenAt,10);
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-  assert.ok(html.includes("get('ns')"),'deep link hidden-at');
+  assert.ok(html.includes('normalizeDeepLinkOptions(new URLSearchParams(location.search)'),'deep link hidden-at uses strict shared parser');
   assert.ok(html.includes('No Scope hidden at: '),'song select slider');
   assert.ok(html.includes('noScopeHiddenAt:nsHiddenAt'),'state wired in play');
   assert.ok(html.includes('state.difficulty.noScopeHiddenAt'),

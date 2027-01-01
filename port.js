@@ -17,6 +17,38 @@ export function normalizePortSettings(raw={}){const d=defaultPortSettings();if(!
  maniaKeys:finiteInRange(raw.maniaKeys,0,0,10),maniaSpeed:finiteInRange(raw.maniaSpeed,20,8,40),
  musicOn:typeof raw.musicOn==='boolean'?raw.musicOn:true,hitsoundsOn:typeof raw.hitsoundsOn==='boolean'?raw.hitsoundsOn:true,
  cursor:raw.cursor==='snake'?'snake':'pure'}}
+// Parse and serialize the game-facing shareable select options in one place.
+// Numeric fields require a complete finite number; parseFloat's prefix
+// acceptance made values like "1.7oops" silently look valid.
+export function normalizeDeepLinkOptions(params, saved={}){
+ const get=(key)=>params instanceof URLSearchParams?params.get(key):null;
+ const numeric=(value)=>value!==null&&value.trim()!==''&&Number.isFinite(Number(value))?Number(value):null;
+ const finiteSaved=(value)=>value!==null&&value!==undefined&&String(value).trim()!==''&&Number.isFinite(Number(value))?Number(value):null;
+ const da={ar:9,od:8,cs:4,hp:5};
+ if(saved.da&&typeof saved.da==='object')for(const k of Object.keys(da)){
+  const n=finiteSaved(saved.da[k]);if(n!==null)da[k]=Math.max(0,Math.min(10,n));
+ }
+ const daParam=get('da');
+ if(daParam!==null){const parts=daParam.split(',');for(let i=0;i<4;i++){
+  const n=numeric(parts[i]??null);if(n!==null)da[['ar','od','cs','hp'][i]]=Math.max(0,Math.min(10,n));
+ }}
+ const rate=numeric(get('rate'))??finiteSaved(saved.rate);
+ const ns=numeric(get('ns'))??finiteSaved(saved.ns);
+ const mr=get('mr');
+ return{mods:get('mods')??saved.mods??'',da,rate:rate===null?null:Math.max(.5,Math.min(2,rate)),
+  ns:ns===null?10:Math.max(0,Math.min(50,Math.round(ns))),
+  mr:['h','v','both','horizontal','vertical'].includes(mr)?mr:(['h','v','both','horizontal','vertical'].includes(saved.mr)?saved.mr:'horizontal')};
+}
+export function serializeDeepLinkOptions(options={}){
+ const p=new URLSearchParams();
+ if(options.mods)p.set('mods',Array.isArray(options.mods)?options.mods.join(','):String(options.mods));
+ const da=options.da;
+ if(da&&['ar','od','cs','hp'].every(k=>Number.isFinite(Number(da[k]))))p.set('da',['ar','od','cs','hp'].map(k=>String(Math.max(0,Math.min(10,Number(da[k]))))).join(','));
+ if(Number.isFinite(Number(options.rate))&&options.rate!==null)p.set('rate',String(Math.max(.5,Math.min(2,Number(options.rate)))));
+ if(Number.isFinite(Number(options.ns))&&options.ns!==null)p.set('ns',String(Math.max(0,Math.min(50,Math.round(Number(options.ns))))));
+ if(['h','v','both','horizontal','vertical'].includes(options.mr))p.set('mr',options.mr);
+ return p.toString();
+}
 export function scoreKey(map,mods=[],mode='standard'){return [mode,map?.title||'map',map?.version||'Normal',[...mods].sort().join('')].join('|')}
 export function addLocalScore(list,entry,limit=10){return [...(list||[]),entry].sort((a,b)=>b.score-a.score).slice(0,limit)}
 export function editorObject(kind,x,y,time,endTime){return{kind,x:Math.round(x),y:Math.round(y),time:Math.round(time),endTime:endTime?Math.round(endTime):undefined}}

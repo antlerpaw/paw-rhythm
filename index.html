@@ -108,7 +108,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </section>
 <section id="select" class="grid hidden"><div class="card"><p class="small">Paw Rhythm by Antler &amp; Paw Labs. A separate rhythm game, original assets, mechanics studied from ppy/osu FOSS MIT. Snake 3D is a <a href="https://antlerpaw.github.io/snake-3d/">separate game that links here</a>.</p><h1 id="title"></h1><p id="meta"></p><p id="stats"></p>
 <div class="modes" id="modes"></div><div class="mods" id="mods"></div><div id="daAdjust" class="small"></div>
-<p><button id="selectMenuBtn">Main menu</button> <button id="previewBtn">Preview music</button> <button id="selectBrowseBtn">Browse beatmaps</button></p><p><button id="play" class="primary">PLAY</button> <button id="editorBtn">Editor</button> <button id="settingsBtn">Settings</button> <button id="statsBtn">Stats</button></p>
+<p><button id="selectMenuBtn">Main menu</button> <button id="previewBtn">Preview music</button> <button id="selectBrowseBtn">Browse beatmaps</button> <button id="shareSetupBtn">Copy setup link</button></p><p><button id="play" class="primary">PLAY</button> <button id="editorBtn">Editor</button> <button id="settingsBtn">Settings</button> <button id="statsBtn">Stats</button></p>
 <h2>Local scores</h2><ol class="scores" id="scores"></ol></div>
 <div class="card"><h2>Song select</h2><div id="songs"></div><p id="status" class="small"></p><div id="passCosmetics" class="small"></div>
 <p class="small">All four modes: Standard circles sliders spinners, Taiko don kat, Catch fruit droplets bananas hyperdash, Mania keys and hold notes. Imported beatmaps and skins stay on your device, nothing is uploaded.</p></div></section>
@@ -163,7 +163,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,classicReadout,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,movingFastDash,movingFastReadout,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,noScopeAlpha,noScopeReadout,normalizeNoScopeHiddenAt,dualStagesReadout,transformOffset,transformReadout,mirrorReadout,normalizeMirrorAxis,normalizeCustomRate,rateReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
 import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,normalizeMods,hudModsLabel,lifetimeStats,countBars,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
-import {normalizePortSettings,parseStoredJson,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
+import {normalizePortSettings,parseStoredJson,normalizeDeepLinkOptions,serializeDeepLinkOptions,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject} from './port.js';
 import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
 import {searchBeatmapsWithSource,fetchWithTimeout,BROWSE_DOWNLOAD_TIMEOUT_MS,formatPlays,modeLabel} from './browse.js';
 import {MUSIC_PASS_SONGS,passSongMap,unlockedPassSongs,readPawverseSave,grantMusicXp,musicCosmetics,passComboColors,equippedEmote} from './pass-songs.js';
@@ -186,30 +186,13 @@ let selected=2,practiceRun=false;
 const wantSong=new URLSearchParams(location.search).get('song');
 if(wantSong){const wi=maps.findIndex(e=>e.passSong?.id===wantSong);if(wi>=0)selected=wi}
 let mods=normalizeMods(new URLSearchParams(location.search).get('mods')||[]),activeMods=[],skin=null,audio=null,state=null,map=maps[selected].map;
-// Difficulty Adjust values: saved sliders, or ?da=ar,od,cs,hp deep link.
-let daAdjust={ar:9,od:8,cs:4,hp:5};
-try{const saved=parseStoredJson(localStorage,'paw-rhythm-da',null);
- if(saved)for(const k of['ar','od','cs','hp'])if(Number.isFinite(saved[k]))daAdjust[k]=Math.min(10,Math.max(0,saved[k]))}catch(e){}
-// Mirror axis (lazer Reflection): saved choice, or ?mr=v|both deep link.
-let mrAxis=normalizeMirrorAxis(localStorage.getItem('paw-rhythm-mr'));
-{const mr=new URLSearchParams(location.search).get('mr');
- if(mr)mrAxis=normalizeMirrorAxis(mr)}
-// Custom rate (lazer DT/NC 1.01-2.00, HT/DC 0.50-0.99): saved
-// slider value, or ?rate=1.8 deep link. Null means the default.
-let rateVal=null;
-try{const savedRate=parseFloat(localStorage.getItem('paw-rhythm-rate'));
- if(Number.isFinite(savedRate))rateVal=savedRate}catch(e){}
-{const rateParam=new URLSearchParams(location.search).get('rate');
- if(rateParam!==null&&Number.isFinite(parseFloat(rateParam)))
-  rateVal=parseFloat(rateParam)}
-// No Scope hidden-at (lazer customisation 0 to 50, default 10):
-// saved slider value, or ?ns=25 deep link.
-let nsHiddenAt=normalizeNoScopeHiddenAt(localStorage.getItem('paw-rhythm-ns'));
-{const ns=new URLSearchParams(location.search).get('ns');
- if(ns!==null)nsHiddenAt=normalizeNoScopeHiddenAt(ns)}
-{const da=new URLSearchParams(location.search).get('da');
- if(da){const v=da.split(',').map(Number);
-  ['ar','od','cs','hp'].forEach((k,i)=>{if(Number.isFinite(v[i]))daAdjust[k]=Math.min(10,Math.max(0,v[i]))})}}
+// Select options share one strict parser so storage and URL values stay finite.
+const deepOptions=normalizeDeepLinkOptions(new URLSearchParams(location.search),{
+ da:parseStoredJson(localStorage,'paw-rhythm-da',null),
+ mr:localStorage.getItem('paw-rhythm-mr'),rate:localStorage.getItem('paw-rhythm-rate'),
+ ns:localStorage.getItem('paw-rhythm-ns')});
+let daAdjust=deepOptions.da,mrAxis=normalizeMirrorAxis(deepOptions.mr),
+ rateVal=deepOptions.rate,nsHiddenAt=normalizeNoScopeHiddenAt(deepOptions.ns);
 let mode='standard',startAt=0,pausedAt=0,pauseTotal=0,lastFrame=0;
 let cursor={x:256,y:192},target={...cursor},held=false,heldKey=null,bindTarget=null,editObjects=[];
 // custom mode state
@@ -1110,6 +1093,12 @@ $('menuSettings').onclick=()=>{audioStarted=true;syncSettings();show('settings')
 $('menuImport').onclick=()=>{audioStarted=true;show('select');$('file').click()};
 $('selectMenuBtn').onclick=enterMenu;
 $('previewBtn').onclick=startPreview;
+$('shareSetupBtn').onclick=async()=>{const url=new URL(location.href);
+ url.search='';url.hash='';
+ const query=serializeDeepLinkOptions({mods:[...mods],da:daAdjust,mr:mrAxis,rate:rateVal,ns:nsHiddenAt});
+ new URLSearchParams(query).forEach((v,k)=>url.searchParams.set(k,v));
+ try{await navigator.clipboard.writeText(url.href);$('status').textContent='Setup link copied.'}
+ catch{$('status').textContent='Clipboard unavailable. Copy this link: '+url.href}};
 $('resultsMenuBtn').onclick=enterMenu;
 const browseCache=new Map();let browseAbort=null,browsePreviewAudio=null,browseTimer=null,browseRequest=0;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
