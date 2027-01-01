@@ -64,30 +64,63 @@ export function buildSearchUrl(query,{mode=-1,status='any',amount=BROWSE_MAX_AMO
     params.set('status',String(status));
   return String(apiBase||BROWSE_API)+'?'+params.toString();
 }
+function positiveId(value,label='beatmapset ID'){
+  const n=typeof value==='number'?value:Number(value);
+  if(!Number.isSafeInteger(n)||n<=0)throw new Error('Invalid '+label);
+  return n;
+}
+function finiteNumber(value,fallback=0){
+  if(value===''||value===null||value===undefined)return fallback;
+  const n=Number(value);
+  return Number.isFinite(n)?n:fallback;
+}
+function nonnegativeInt(value,fallback=0){
+  const n=finiteNumber(value,fallback);
+  return n>=0?Math.floor(n):fallback;
+}
 export function downloadUrls(setId,mirrors=BROWSE_MIRRORS){
-  return mirrors.map(m=>m.download+Number(setId));
+  const id=positiveId(setId);
+  if(!Array.isArray(mirrors)||mirrors.some(m=>!m||typeof m.download!=='string'))
+    throw new Error('Invalid beatmap download mirrors');
+  return mirrors.map(m=>m.download+id);
 }
 export function downloadUrl(setId){return downloadUrls(setId)[0]}
-export function previewUrl(setId){return 'https://b.ppy.sh/preview/'+Number(setId)+'.mp3'}
+export function previewUrl(setId){return 'https://b.ppy.sh/preview/'+positiveId(setId)+'.mp3'}
 export function coverUrl(setId){
-  return 'https://assets.ppy.sh/beatmaps/'+Number(setId)+'/covers/cover.jpg';
+  return 'https://assets.ppy.sh/beatmaps/'+positiveId(setId)+'/covers/cover.jpg';
 }
 export function officialUrl(setId){
-  return 'https://osu.ppy.sh/beatmapsets/'+Number(setId);
+  return 'https://osu.ppy.sh/beatmapsets/'+positiveId(setId);
 }
 export function normalizeSet(raw={}){
-  const diffs=(raw.ChildrenBeatmaps||[]).map(d=>({
-    id:d.BeatmapID,name:d.DiffName||'Normal',mode:d.Mode|0,
-    stars:Math.round((d.DifficultyRating||0)*100)/100,
-    length:d.TotalLength|0,plays:(d.Playcount??d.PlayCount)|0,bpm:d.BPM||0,
-    ar:d.AR,od:d.OD,cs:d.CS,hp:d.HP,
-  })).sort((a,b)=>a.stars-b.stars);
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))
+    throw new Error('Invalid beatmapset: expected an object');
+  const id=positiveId(raw.SetID,'beatmapset ID');
+  if(raw.ChildrenBeatmaps!==undefined&&!Array.isArray(raw.ChildrenBeatmaps))
+    throw new Error('Invalid beatmapset '+id+': difficulties must be a list');
+  const diffs=[];
+  for(const [index,d] of (raw.ChildrenBeatmaps||[]).entries()){
+    if(!d||typeof d!=='object'||Array.isArray(d))continue;
+    const mode=Number(d.Mode);
+    if(!Number.isSafeInteger(mode)||mode<0||mode>3)continue;
+    const diffId=Number(d.BeatmapID);
+    if(!Number.isSafeInteger(diffId)||diffId<=0)continue;
+    diffs.push({id:diffId,name:typeof d.DiffName==='string'&&d.DiffName.trim()?d.DiffName:'Normal',mode,
+      stars:Math.round(Math.max(0,finiteNumber(d.DifficultyRating))*100)/100,
+      length:nonnegativeInt(d.TotalLength),plays:nonnegativeInt(d.Playcount??d.PlayCount),bpm:Math.max(0,finiteNumber(d.BPM)),
+      ar:finiteNumber(d.AR),od:finiteNumber(d.OD),cs:finiteNumber(d.CS),hp:finiteNumber(d.HP),_index:index});
+  }
+  diffs.sort((a,b)=>a.stars-b.stars||a._index-b._index);
+  diffs.forEach(d=>delete d._index);
+  if(!diffs.length)throw new Error('Invalid beatmapset '+id+': no valid difficulties');
+  const favourites=nonnegativeInt(raw.Favourites??raw.FavoriteCount);
+  const submitted=raw.SubmittedDate||raw.LastUpdate||'';
   return {
-    id:raw.SetID,title:raw.Title||'Untitled',artist:raw.Artist||'Unknown artist',
+    id,title:typeof raw.Title==='string'&&raw.Title.trim()?raw.Title:'Untitled',artist:typeof raw.Artist==='string'&&raw.Artist.trim()?raw.Artist:'Unknown artist',
     creator:raw.Creator||'Unknown mapper',source:raw.Source||'',
     status:raw.RankedStatus,statusLabel:statusLabel(raw.RankedStatus),
-    favourites:(raw.Favourites??raw.FavoriteCount)|0,hasVideo:!!raw.HasVideo,
-    submitted:raw.SubmittedDate||raw.LastUpdate||'',updated:raw.LastUpdate||'',
+    favourites,hasVideo:!!raw.HasVideo,
+    submitted:typeof submitted==='string'?submitted:'',updated:typeof raw.LastUpdate==='string'?raw.LastUpdate:'',
     plays:diffs.reduce((sum,d)=>sum+d.plays,0),
     maxStars:diffs.length?Math.max(...diffs.map(d=>d.stars)):0,
     difficulties:diffs,
@@ -164,9 +197,14 @@ export async function searchBeatmapsWithSource(query,options={},fetchFn=fetch){
       try{data=await response.json()}
       catch{throw new Error('returned invalid JSON')}
       if(!Array.isArray(data))throw new Error('returned no list');
-      const sets=sortSets(filterSets(data.map(normalizeSet),options),
-        options.sort);
-      if(sets.length)return {sets,source:mirror.name};
+      const sets=[],invalid=[];
+      data.forEach((raw,index)=>{
+        try{sets.push(normalizeSet(raw))}
+        catch(err){invalid.push('result '+(index+1)+': '+err.message)}
+      });
+      const validSets=sortSets(filterSets(sets,options),options.sort);
+      if(validSets.length)return {sets:validSets,source:mirror.name,invalid};
+      if(invalid.length)throw new Error('invalid beatmap data ('+invalid.join('; ')+')');
       emptySource=mirror.name;
     }catch(err){
       if(options.signal?.aborted)throw abortError(options.signal);

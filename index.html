@@ -1121,10 +1121,10 @@ async function importOszBuffer(buffer,label){
   +(added.length===1?' difficulty':' difficulties')+', nothing uploaded.'
   +(notes.length?' Note: '+notes.join('. ')+'.':'');
  return added}
-function renderBrowse(sets,query,source){
+function renderBrowse(sets,query,source,validationNote=''){
  const box=$('browseResults');box.innerHTML='';$('browseRetry').classList.add('hidden');
  if(!sets.length){$('browseStatusLine').textContent='No beatmapsets found for "'+query+'" on any mirror. Try another title, artist or mapper, loosen the filters, or import a .osz file yourself.';return}
- $('browseStatusLine').textContent=sets.length+' beatmapsets for "'+query+'" from the '+(source||'public mirror')+'. Preview, then Download and play.';
+ $('browseStatusLine').textContent=sets.length+' beatmapsets for "'+query+'" from the '+(source||'public mirror')+'. Preview, then Download and play.'+(validationNote?' '+validationNote:'');
  sets.forEach(s=>{
   const card=document.createElement('article');card.className='set-card';
   const diffs=s.difficulties.slice(0,8).map(d=>`<span class="chip">${esc(modeLabel(d.mode))} ${esc(d.name)} ★${d.stars.toFixed(2)}</span>`).join('');
@@ -1177,7 +1177,7 @@ async function runBrowse(){
  const key=JSON.stringify([query.toLowerCase(),options]);
  const request=++browseRequest;
  $('browseRetry').classList.add('hidden');
- if(browseCache.has(key)){const hit=browseCache.get(key);renderBrowse(hit.sets,query,hit.source);return}
+ if(browseCache.has(key)){const hit=browseCache.get(key);renderBrowse(hit.sets,query,hit.source,hit.invalid?.length?hit.invalid.length+' malformed beatmapset response(s) were skipped.':'');return}
  browseAbort?.abort();browseAbort=new AbortController();
  const btn=$('browseBtn');btn.disabled=true;btn.textContent='Searching...';
  $('browseStatusLine').textContent='Searching beatmapsets for "'+query+'"...';
@@ -1188,7 +1188,7 @@ async function runBrowse(){
    onMirror:(m,i,total)=>{if(request===browseRequest&&i>0)
      $('browseStatusLine').textContent='Mirror '+(i)+' was slow or empty, trying '+m.name+' ('+(i+1)+' of '+total+') for "'+query+'"...'}});
   if(request!==browseRequest)return;
-  browseCache.set(key,result);renderBrowse(result.sets,query,result.source);
+  browseCache.set(key,result);renderBrowse(result.sets,query,result.source,result.invalid?.length?result.invalid.length+' malformed beatmapset response(s) were skipped.':'');
  }catch(err){
   if(request!==browseRequest||err.name==='AbortError')return;
   $('browseResults').innerHTML='';

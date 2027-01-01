@@ -160,3 +160,39 @@ test('hinai shaped sets without favourites or plays still normalize',()=>{
   assert.equal(set.submitted,'2012-06-23 03:19:39');
   assert.equal(set.downloads.length,3);
 });
+
+test('malformed beatmapsets and unsafe IDs fail with named errors',()=>{
+  for(const raw of [null,[],{...rockefeller,SetID:0},
+    {...rockefeller,SetID:'999999999999999999999'},
+    {...rockefeller,ChildrenBeatmaps:{}}])
+    assert.throws(()=>normalizeSet(raw),/Invalid beatmapset/);
+  assert.throws(()=>normalizeSet({...rockefeller,ChildrenBeatmaps:[
+    {BeatmapID:0,Mode:0}]}),/no valid difficulties/);
+  for(const id of [0,-1,NaN,Infinity,'nope']){
+    assert.throws(()=>downloadUrl(id),/Invalid beatmapset ID/);
+    assert.throws(()=>officialUrl(id),/Invalid beatmapset ID/);
+  }
+});
+
+test('normalization replaces non-finite stats and has stable difficulty order',()=>{
+  const set=normalizeSet({...rockefeller,ChildrenBeatmaps:[
+    {BeatmapID:8,Mode:0,DifficultyRating:2,TotalLength:NaN,Playcount:Infinity,BPM:'bad'},
+    {BeatmapID:9,Mode:0,DifficultyRating:2,TotalLength:40,Playcount:3,BPM:120},
+    {BeatmapID:10,Mode:7,DifficultyRating:1},
+  ]});
+  assert.deepEqual(set.difficulties.map(d=>d.id),[8,9]);
+  assert.deepEqual(set.difficulties.map(d=>[d.length,d.plays,d.bpm]),
+    [[0,0,0],[40,3,120]]);
+  assert.ok(Number.isFinite(set.plays)&&Number.isFinite(set.maxStars));
+});
+
+test('search skips malformed entries and reports an explicit validation error if all are broken',async()=>{
+  const fakeFetch=async()=>({ok:true,json:async()=>[
+    {...rockefeller,SetID:0},rockefeller]});
+  const result=await searchBeatmapsWithSource('mixed',{},fakeFetch);
+  assert.equal(result.sets.length,1);
+  assert.equal(result.invalid.length,1);
+  const broken=async()=>({ok:true,json:async()=>[{SetID:'bad'}]});
+  await assert.rejects(searchBeatmapsWithSource('broken',{},broken),
+    /all beatmap mirrors failed.*invalid beatmap data.*Invalid beatmapset ID/);
+});
