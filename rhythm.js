@@ -2008,8 +2008,22 @@ export function validateImportedMap(map,label='beatmap'){
   const objects=map.objects||[];
   if(!objects.length)
     throw new Error(label+': no hit objects, not a playable difficulty');
-  const bad=objects.find(o=>![o.x,o.y,o.time].every(Number.isFinite));
-  if(bad)throw new Error(label+': hit object with non-numeric position or time');
+  const nonNumeric=objects.find(o=>![o.x,o.y,o.time].every(Number.isFinite));
+  if(nonNumeric)throw new Error(label+': hit object with non-numeric position or time');
+  const outside=objects.find(o=>o.x<0||o.x>512||o.y<0||o.y>384||o.time<0);
+  if(outside)throw new Error(label+': hit object with invalid position or time');
+  for(const o of objects){
+    if(o.kind==='slider'&&(!Array.isArray(o.points)||o.points.length<2
+      ||o.points.some(p=>![p?.x,p?.y].every(Number.isFinite)
+        ||p.x<0||p.x>512||p.y<0||p.y>384)
+      ||!Number.isInteger(o.slides)||o.slides<1
+      ||!Number.isFinite(o.length)||o.length<=0
+      ||!Number.isFinite(o.endTime)||o.endTime<=o.time))
+      throw new Error(label+': slider has invalid curve or duration');
+    if((o.kind==='spinner'||o.kind==='hold')
+      &&(!Number.isFinite(o.endTime)||o.endTime<=o.time))
+      throw new Error(label+': '+o.kind+' has invalid duration');
+  }
   return map;
 }
 export function parseImportedOsu(text,label='beatmap'){

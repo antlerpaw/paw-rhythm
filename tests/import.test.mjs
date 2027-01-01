@@ -39,6 +39,18 @@ test('empty or broken .osu is a named error, not a playable entry',()=>{
   assert.equal(ok.version,'Fine');
 });
 
+test('import rejects malformed slider curves and impossible object coordinates',()=>{
+  assert.throws(()=>parseImportedOsu(osu('Outside','513,192,1000,1,0'),'outside.osu'),
+    /outside\.osu: hit object with invalid position or time/);
+  const badCurve=osu('Curve','256,192,1000,2,0,L|oops:192,1,120');
+  assert.throws(()=>parseImportedOsu(badCurve,'curve.osu'),
+    /curve\.osu: slider has invalid curve or duration/);
+  const badSpinner=osu('Spinner','256,192,1000,8,0,500');
+  assert.throws(()=>parseImportedOsu(badSpinner,'spinner.osu'),
+    /spinner\.osu: spinner has invalid duration/);
+  assert.equal(parseImportedOsu(osu('Boundary','512,384,0,1,0'),'boundary.osu').objects.length,1);
+});
+
 test('osz keeps playable difficulties in order and reports skipped ones',()=>{
   const {maps,skipped}=collectOszMaps([
     entry('a [Easy].osu',osu('Easy')),
