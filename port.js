@@ -2,6 +2,8 @@
 // from ppy/osu FOSS (MIT) and osu wiki. Original code and assets only.
 export const PORT_SETTINGS_KEY='paw-rhythm-settings';
 export const PORT_SCORES_KEY='paw-rhythm-scores';
+export const PLAYER_DATA_MAX_BYTES=2*1024*1024;
+const PORT_DATA_VERSION=1;
 export function defaultPortSettings(){return{offsetMs:0,volume:.8,cursor:'pure',key1:'KeyZ',key2:'KeyX',donKey:'KeyF',katKey:'KeyJ',backgroundDim:.7}}
 export function parseStoredJson(storage,key,fallback){
  try{const value=storage?.getItem(key);return value==null||value===''?fallback:JSON.parse(value)}catch{return fallback}
@@ -65,6 +67,54 @@ export function addLocalScore(list,entry,limit=10){
  const rows=Array.isArray(list)?list.filter(valid):[];
  if(valid(entry))rows.push(entry);
  return rows.sort((a,b)=>b.score-a.score||b.accuracy-a.accuracy||b.maxCombo-a.maxCombo||a.date-b.date).slice(0,cap);
+}
+const SETTINGS_FIELDS=['offsetMs','volume','cursor','key1','key2','donKey','katKey','backgroundDim','maniaKeys','maniaSpeed','musicOn','hitsoundsOn'];
+const SCORE_FIELDS=['score','accuracy','grade','maxCombo','date'];
+function exactKeys(value,keys,label){
+ if(!value||typeof value!=='object'||Array.isArray(value))throw new TypeError(`${label} must be an object`);
+ for(const key of Object.keys(value))if(!keys.includes(key))throw new TypeError(`${label} has unknown field: ${key}`);
+ for(const key of keys)if(!Object.hasOwn(value,key))throw new TypeError(`${label} is missing field: ${key}`);
+}
+function validateSettings(value){
+ exactKeys(value,SETTINGS_FIELDS,'settings');
+ if(!Number.isFinite(value.offsetMs)||value.offsetMs < -500||value.offsetMs>500)throw new TypeError('settings.offsetMs is invalid');
+ for(const k of ['volume','backgroundDim'])if(!Number.isFinite(value[k])||value[k]<0||value[k]>1)throw new TypeError(`settings.${k} is invalid`);
+ if(!Number.isInteger(value.maniaKeys)||value.maniaKeys<0||value.maniaKeys>10)throw new TypeError('settings.maniaKeys is invalid');
+ if(!Number.isInteger(value.maniaSpeed)||value.maniaSpeed<8||value.maniaSpeed>40)throw new TypeError('settings.maniaSpeed is invalid');
+ if(value.cursor!=='pure'&&value.cursor!=='snake')throw new TypeError('settings.cursor is invalid');
+ for(const k of ['key1','key2','donKey','katKey'])if(typeof value[k]!=='string'||value[k].length<1||value[k].length>32)throw new TypeError(`settings.${k} is invalid`);
+ for(const k of ['musicOn','hitsoundsOn'])if(typeof value[k]!=='boolean')throw new TypeError(`settings.${k} is invalid`);
+}
+function validateScore(value,label){
+ exactKeys(value,SCORE_FIELDS,label);
+ if(!Number.isFinite(value.score)||value.score<0)throw new TypeError(`${label}.score is invalid`);
+ if(!Number.isFinite(value.accuracy)||value.accuracy<0||value.accuracy>100)throw new TypeError(`${label}.accuracy is invalid`);
+ if(!Number.isFinite(value.maxCombo)||value.maxCombo<0)throw new TypeError(`${label}.maxCombo is invalid`);
+ if(!Number.isFinite(value.date)||value.date<0)throw new TypeError(`${label}.date is invalid`);
+ if(typeof value.grade!=='string'||!value.grade.length||value.grade.length>8)throw new TypeError(`${label}.grade is invalid`);
+}
+export function exportPlayerData(settings, scores){
+ const cleanSettings=normalizePortSettings(settings);validateSettings(cleanSettings);
+ if(!scores||typeof scores!=='object'||Array.isArray(scores))throw new TypeError('scores must be an object');
+ for(const [key,rows] of Object.entries(scores)){
+  if(!key||key.length>512||!Array.isArray(rows)||rows.length>100)throw new TypeError(`scores.${key} is invalid`);
+  rows.forEach((row,i)=>validateScore(row,`scores.${key}[${i}]`));
+ }
+ const text=JSON.stringify({format:'paw-rhythm-player-data',version:PORT_DATA_VERSION,settings:cleanSettings,scores});
+ if(new TextEncoder().encode(text).byteLength>PLAYER_DATA_MAX_BYTES)throw new RangeError('Player data file exceeds size limit');
+ return text;
+}
+export function importPlayerData(text){
+ if(typeof text!=='string')throw new TypeError('Player data must be text');
+ if(new TextEncoder().encode(text).byteLength>PLAYER_DATA_MAX_BYTES)throw new RangeError('Player data file exceeds size limit');
+ let data;try{data=JSON.parse(text)}catch{throw new SyntaxError('Player data is not valid JSON')}
+ exactKeys(data,['format','version','settings','scores'],'player data');
+ if(data.format!=='paw-rhythm-player-data'||data.version!==PORT_DATA_VERSION)throw new TypeError('Unsupported player data format or version');
+ validateSettings(data.settings);
+ if(!data.scores||typeof data.scores!=='object'||Array.isArray(data.scores))throw new TypeError('scores must be an object');
+ const keys=Object.keys(data.scores);if(keys.length>10000)throw new RangeError('Too many score groups');
+ for(const key of keys){const rows=data.scores[key];if(!key||key.length>512||!Array.isArray(rows)||rows.length>100)throw new TypeError(`scores.${key} is invalid`);rows.forEach((row,i)=>validateScore(row,`scores.${key}[${i}]`))}
+ return{settings:{...data.settings},scores:Object.fromEntries(keys.map(k=>[k,data.scores[k].map(row=>({...row}))]))};
 }
 export function editorObject(kind,x,y,time,endTime){return{kind,x:Math.round(x),y:Math.round(y),time:Math.round(time),endTime:endTime?Math.round(endTime):undefined}}
 export function exportOsu({title='Paw Rhythm Edit',artist='Antler and Paw Labs',creator='cwel',version='Normal',bpm=120,objects=[],mode=0}={}){
