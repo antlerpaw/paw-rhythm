@@ -15,6 +15,8 @@ uploaded.
 
 ## News
 
+- Session stats show finished plays and their average accuracy, including retries,
+  failed plays and practice. They reset when the page reloads.
 - Song select has local favourites: add or remove the selected difficulty,
   then filter the library to favourites while still using search. Favourites
   survive reloads on this device and are included in player data exports.

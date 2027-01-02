@@ -345,3 +345,12 @@ export function tutorialStep(index){
   return {...TUTORIAL_STEPS[i],index:i,total:TUTORIAL_STEPS.length,
     first:i===0,last:i===TUTORIAL_STEPS.length-1};
 }
+
+// A session lasts until the page is reloaded. Each finished play counts once.
+export function recordSessionPlay(session, accuracy){
+  if(!Number.isFinite(accuracy)||accuracy<0||accuracy>100) return session;
+  return {plays:session.plays+1,totalAccuracy:session.totalAccuracy+accuracy};
+}
+export function sessionStats(session){
+  return {plays:session.plays,averageAccuracy:session.plays?session.totalAccuracy/session.plays:0};
+}

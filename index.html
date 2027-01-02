@@ -134,6 +134,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 <div class="stats-wrap"><div><div class="stats-grade" id="statsGrade">S</div>
 <p id="statsTitle" style="text-align:center;font-weight:900"></p></div>
 <div><div class="stats-grid" id="statsGrid"></div><div id="statsBars"></div><div id="timingSummary"></div></div></div>
+<h2>Session (this page)</h2><p class="small">Finished plays, including retries, failed plays and practice. Resets on reload.</p><div class="stats-grid" id="sessionGrid"></div>
 <h2>Lifetime (this device)</h2><div class="stats-grid" id="lifetimeGrid"></div>
 <p><button id="statsRetry" class="primary">Retry</button> <button id="statsBack">Song select</button> <button id="statsMenu">Main menu</button></p></section>
 
@@ -167,7 +168,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 </main>
 <script type="module">
 import {builtinMap,practiceMap,createRhythmState,rhythmTap,rhythmMove,rhythmUpdate,unzipEntries,importFileKind,parseImportedOsu,collectOszMaps,findOszAudio,parseImportedSkin,accuracy,gradeFor,silverGrade,isSilverGrade,preemptMs,circleRadius,sliderBallAt,applyMods,flashlightRadius,flashlightReadout,fadeInAlpha,fadeInWindowAlpha,hiddenAlpha,coverRect,accuracyChallenge,mutedMusicFactor,barrelRollAngle,barrelRollPoint,barrelRollReadout,bubbleSpawn,bubbleAt,growScale,deflateScale,traceableCircleAlpha,wiggleOffset,depthState,repelOffset,magnetisedOffset,blindsHalfHeight,blindsReadout,spinInState,approachDifferentScale,windUpRate,windUpSongTime,windDownRate,windDownSongTime,adaptiveSpeedRate,createAdaptiveSpeed,adaptiveSpeedUpdate,bloomScale,bloomReadout,withTouchDevice,touchDeviceReadout,rottenFruitsReadout,classicReadout,targetPracticeReadout,floatingFruitsOffset,floatingFruitsShiftMs,floatingFruitsReadout,movingFastDash,movingFastReadout,simplifiedRhythmReadout,maniaScrollMs,constantSpeedReadout,noScopeAlpha,noScopeReadout,normalizeNoScopeHiddenAt,dualStagesReadout,transformOffset,transformReadout,mirrorReadout,normalizeMirrorAxis,normalizeCustomRate,rateReadout,createScoreV2,scoreV2AddCombo,scoreV2Score} from './rhythm.js';
-import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,normalizeMods,hudModsLabel,lifetimeStats,countBars,scoreComparison,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
+import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,normalizeMods,hudModsLabel,lifetimeStats,recordSessionPlay,sessionStats,countBars,scoreComparison,clientToPlayfield,insidePlayfield,letterboxBands,bandTitleLines,playfieldRect,editorPoint,TUTORIAL_KEY,TUTORIAL_STEPS,shouldShowTutorial,tutorialStep} from './ui.js';
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,parseStoredJson,normalizeDeepLinkOptions,serializeDeepLinkOptions,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject,exportPlayerData,importPlayerData,PLAYER_DATA_MAX_BYTES} from './port.js';
 import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
@@ -189,6 +190,7 @@ const passUnlocked=new Set([...unlockedPassSongs(readPawverseSave(localStorage))
 MUSIC_PASS_SONGS.forEach((s,i)=>{const e=songEntry(passSongMap(s.id),'pass',i);
   e.locked=!passUnlocked.has(s.id);e.passSong=s;maps.push(e)});
 let selected=2,practiceRun=false;
+let session={plays:0,totalAccuracy:0};
 let favorites=readFavorites(parseStoredJson(localStorage,FAVORITES_KEY,[])),onlyFavorites=false;
 // Deep link from Pawverse pass preview: ?song=paw-night preselects the
 // claimed song in select (locked songs still show the claim hint).
@@ -429,6 +431,7 @@ function finish(){
  if(!practiceRun){const all=parseStoredJson(localStorage,PORT_SCORES_KEY,{}),k=scoreKey(map,activeMods.length?activeMods:[...mods],mode);
   resultLine.textContent=(practiceRun?'Practice complete, score not saved. ':'')+text+' · '+scoreComparison(all[k],{score});
  }else resultLine.textContent='Practice complete, score not saved. '+text;
+ session=recordSessionPlay(session,acc);
  pawAudio.stopBuiltin();audio?.pause();pawAudio.setVolumes(settings.volume,settings.volume);if(audio)audio.volume=settings.volume;hit(grade==='F'?'miss':'finish');$('grade').textContent=grade;$('grade').classList.toggle('silver',isSilverGrade(grade));if(!practiceRun)saveScore(score,acc,grade,maxCombo);if(!practiceRun){const mx=grantMusicXp(localStorage,grade,acc);if(mx)resultLine.textContent+=' +'+mx+' Music Pass XP in Pawverse.'}renderStats(grade,acc,score,maxCombo);const em=equippedEmote(readPawverseSave(localStorage));if(em)$('statsTitle').textContent+=' · 💃 '+em;show('statsScreen')}
 function renderStats(grade,acc,score,maxCombo){
  const counts=mode==='standard'?state.counts:custom.counts;
@@ -441,6 +444,8 @@ function renderStats(grade,acc,score,maxCombo){
   `<div class="stat-row"><span style="width:52px">${r.label}</span><div class="bar"><i class="${r.className}" style="width:${r.percent}%"></i></div><span>${r.value}</span></div>`).join('');
  const timing=mode==='standard'?state?.timingHistogram:null;
  $('timingSummary').innerHTML=timing?renderTimingHistogram(timing):'';
+ const current=sessionStats(session);
+ $('sessionGrid').innerHTML=box(current.plays,'plays')+box(current.plays?current.averageAccuracy.toFixed(2)+'%':'-','average accuracy');
  const life=lifetimeStats(parseStoredJson(localStorage,PORT_SCORES_KEY,{}));
  $('lifetimeGrid').innerHTML=box(life.plays,'plays')+box(life.maps,'maps scored')
   +box(formatScore(life.totalScore),'total score')+box(life.bestAccuracy.toFixed(2)+'%','best accuracy')
