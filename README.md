@@ -15,6 +15,17 @@ uploaded.
 
 ## News
 
+- Audio / input calibration in Settings: listen to two count-in clicks,
+  then tap along to eight clicks with the button or Space. At least five
+  taps are needed; the median timing suggests a universal offset which
+  can be applied and saved locally. A late tap gives a negative offset.
+  The existing shared game clock uses that value for judgement in all
+  modes. Use the same audio device and input used for play; repeat the
+  measurement after changing devices. Positive offset advances game time.
+  PL: kalibracja w Settings, dwa odliczenia i osiem uderzen, mediana,
+  zapis offsetu i wplyw na ocene we wszystkich trybach.
+  SZ: c!PR calibration clicks+tap median>offset save; judgement all modes.
+
 - 2026-12-29: No Scope hidden-at customisation. NS only hid
   the cursor and catcher at the fixed default of 10 combo, but
   lazer lets the player pick the hidden-at combo. Song select

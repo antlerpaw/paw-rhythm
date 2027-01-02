@@ -139,6 +139,10 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 
 <section id="settings" class="card hidden"><h2>Settings</h2>
 <label>Universal offset ms <input id="offset" type="number" min="-500" max="500"></label>
+<div><h3>Audio / input calibration</h3>
+<p class="small">Listen to the clicks and tap along, using the button or Space. Use headphones or your usual audio setup. The first two clicks are a count-in; tap once per click after that. The result replaces the universal offset.</p>
+<p><button id="calStart">Start calibration</button> <button id="calTap" disabled>Tap to the beat</button> <button id="calApply" disabled>Apply result</button></p>
+<p id="calStatus" role="status" aria-live="polite">Ready. Positive offset advances game time; negative offset delays it.</p></div>
 <label>Volume <input id="volume" type="range" min="0" max="1" step=".01"></label>
 <label><input id="musicOn" type="checkbox"> Music and previews</label><label><input id="hitsoundsOn" type="checkbox"> Hitsounds, original synthesized samples</label><label>Background dim <input id="dim" type="range" min="0" max="1" step=".01"></label>
 <label>Mania keys <select id="maniaKeys"><option value="0">Auto from map</option><option value="1">1K</option><option value="2">2K</option><option value="3">3K</option><option value="4">4K</option><option value="5">5K</option><option value="6">6K</option><option value="7">7K</option><option value="8">8K</option><option value="9">9K</option><option value="10">10K</option></select></label>
@@ -167,6 +171,7 @@ import {RHYTHM_MODS,formatScore,songEntry,filterSongs,toggleMod,normalizeMods,hu
 import {SKIN,approachState,makeParticles,particleAt,drawHitCircle,drawApproach,drawSliderBody,drawSliderBall,drawReverseArrow,drawSpinner,drawCursor,drawJudgement,drawFollowPoint} from './skin.js';
 import {normalizePortSettings,parseStoredJson,normalizeDeepLinkOptions,serializeDeepLinkOptions,PORT_SETTINGS_KEY,PORT_SCORES_KEY,scoreKey,addLocalScore,exportOsu,editorObject,exportPlayerData,importPlayerData,PLAYER_DATA_MAX_BYTES} from './port.js';
 import {PawAudio,previewStartMs,hitsoundForBits} from './audio.js';
+import {calibrationTap,calibrationOffset} from './calibration.js';
 import {searchBeatmapsWithSource,fetchWithTimeout,BROWSE_DOWNLOAD_TIMEOUT_MS,formatPlays,modeLabel} from './browse.js';
 import {MUSIC_PASS_SONGS,passSongMap,unlockedPassSongs,readPawverseSave,grantMusicXp,musicCosmetics,passComboColors,equippedEmote} from './pass-songs.js';
 import {GAME_MODES,catchObjects,catchWidth,catchJudge,catchAccuracy,catchGrade,CATCH_WALK_SPEED,CATCH_DASH_SPEED,maniaNotes,maniaKeys,maniaAccuracy,maniaGrade,maniaWindows,maniaNotePress,maniaNoteRelease,maniaNoteUpdate,createManiaInputTracker,taikoNotes,taikoNoteScore,taikoAccuracy,taikoGrade,taikoSpecialHit,taikoNoteHit,taikoNoteUpdate,accuracyProgress,scoreV2MaxCombo} from './modes.js';
@@ -1035,6 +1040,7 @@ function pointerDone(e){activePointers.delete(e.pointerId);if(!activePointers.si
 addEventListener('pointerup',pointerDone);
 addEventListener('pointercancel',pointerDone);
 addEventListener('keydown',e=>{
+ if(calibration&&e.code==='Space'&&!e.repeat&&!$('settings').classList.contains('hidden')){e.preventDefault();recordCalibrationTap();return}
  if(bindTarget){settings[bindTarget]=e.code;bindTarget=null;saveSettings();syncSettings();return}
  if(e.code==='Escape'&&!$('game').classList.contains('hidden'))return pause();
  if(!custom)return;
@@ -1073,10 +1079,43 @@ $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;
    $('status').textContent='Skin imported: '+skin.name+(hasColors?' ('+skin.comboColors.length+' combo colors)':' (no combo colors in skin.ini, default colors kept)')+'.'}
   else{await importOszBuffer(await f.arrayBuffer(),f.name);renderSelect()}
  }catch(err){$('status').textContent='Import failed: '+err.message}};
+let calibration=null,calibrationTimer=null,calibrationResult=null,calibrationRun=0;
+function stopCalibration(){calibrationRun++;clearInterval(calibrationTimer);calibrationTimer=null;calibration=null;$('calTap').disabled=true}
+async function startCalibration(){
+ stopCalibration();const run=calibrationRun;calibrationResult=null;$('calApply').disabled=true;
+ pawAudio.stopBuiltin();audio?.pause();
+ const unlocked=await pawAudio.unlock();
+ if(run!==calibrationRun)return;
+ if(!unlocked){$('calStatus').textContent='Audio could not start. Try again after enabling audio.';return}
+ pawAudio.setVolumes(settings.volume,settings.volume);
+ const ctx=pawAudio.ctx,start=ctx.currentTime+.3,interval=.6;
+ calibration={beats:Array.from({length:8},(_,i)=>(start+(i+2)*interval)*1000),taps:[],next:0,start};
+ $('calTap').disabled=false;$('calStatus').textContent='Listen: two count-in clicks, then tap along to eight clicks.';
+ calibrationTimer=setInterval(()=>{
+  if(!calibration||ctx.state!=='running'){stopCalibration();$('calStatus').textContent='Audio stopped. Start calibration again.';return}
+  while(calibration.next<10&&start+calibration.next*interval<ctx.currentTime+.15){
+   const when=Math.max(0,start+calibration.next*interval-ctx.currentTime);
+   pawAudio.tone(880,880,.045,'sine',.5,pawAudio.hitGain,when);calibration.next++;
+  }
+  if(ctx.currentTime>start+9*interval+.3){
+   calibrationResult=calibrationOffset(calibration.taps);
+   const count=calibration.taps.length;stopCalibration();
+   $('calStatus').textContent=calibrationResult===null?`Only ${count} taps captured; at least 5 are needed. Try again.`:`${count} taps captured. Suggested offset: ${calibrationResult} ms. Apply it or try again.`;
+   $('calApply').disabled=calibrationResult===null;
+  }
+ },50);
+}
+function recordCalibrationTap(){if(!calibration||pawAudio.ctx.state!=='running')return;
+ calibration.taps=calibrationTap(calibration.beats,calibration.taps,pawAudio.ctx.currentTime*1000);
+ $('calStatus').textContent=`${calibration.taps.length} of 8 taps captured.`}
+$('calStart').onclick=startCalibration;
+$('calTap').addEventListener('pointerdown',e=>{e.preventDefault();recordCalibrationTap()});
+$('calTap').addEventListener('click',e=>{if(e.detail===0)recordCalibrationTap()});
+$('calApply').onclick=()=>{if(calibrationResult===null)return;settings.offsetMs=calibrationResult;saveSettings();syncSettings();$('calStatus').textContent=`Saved offset: ${settings.offsetMs} ms.`;$('calApply').disabled=true};
 function syncSettings(){$('musicOn').checked=settings.musicOn;$('hitsoundsOn').checked=settings.hitsoundsOn;$('offset').value=settings.offsetMs;$('volume').value=settings.volume;$('dim').value=settings.backgroundDim;
  $('maniaKeys').value=String(settings.maniaKeys);$('maniaSpeed').value=settings.maniaSpeed;
  ['key1','key2','donKey','katKey'].forEach(k=>$(k).textContent=settings[k])}
-$('settingsBtn').onclick=()=>{syncSettings();show('settings')};$('settingsBack').onclick=()=>show('select');
+$('settingsBtn').onclick=()=>{syncSettings();show('settings')};$('settingsBack').onclick=()=>{stopCalibration();show('select')};
 $('exportPlayerData').onclick=()=>{try{const blob=new Blob([exportPlayerData(settings,parseStoredJson(localStorage,PORT_SCORES_KEY,{}))],{type:'application/json'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='paw-rhythm-player-data.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}catch(error){alert(`Export failed: ${error.message}`)}};
 $('importPlayerData').onclick=()=>$('playerDataFile').click();
 $('playerDataFile').onchange=async event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;try{if(file.size>PLAYER_DATA_MAX_BYTES)throw new RangeError('Player data file exceeds size limit');const imported=importPlayerData(await file.text());localStorage.setItem(PORT_SETTINGS_KEY,JSON.stringify(imported.settings));localStorage.setItem(PORT_SCORES_KEY,JSON.stringify(imported.scores));settings=imported.settings;syncSettings();alert('Player data imported.');renderSelect()}catch(error){alert(`Import failed: ${error.message}`)}};

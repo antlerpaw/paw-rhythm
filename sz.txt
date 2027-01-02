@@ -11,6 +11,7 @@ c:PR Status=Ranked,Loved,Qualified,Pending,Graveyard
 c+PR LK Browse K=hinai,catboy.best,osu.direct;T=8s;Retry=1
 c+PR Import=.osz,.osu,.osk;Local=1;Upload=0;Redistribute=0
 c+PR Settings K=OffsetMs,Volume,Hitsound,Dim,ManiaKeys,Scroll,Key1,Key2,Don,Kat
+c+PR Calibration=2count+8click,Tap,Median,Apply>OffsetMs,LocalSave,JudgementAllModes
 c+PR Edit K=Click=Place,Snap=1,Tool=3,BPM,TimeMs,Undo,Clear,Export=.osu
 c:PR UI=HP100,Score,Acc,Combo,Pause,Retry,Scores
 c:PR OR;AI-art=0;Assets=OR;S3 LK https://antlerpaw.github.io/snake-3d/
