@@ -64,6 +64,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 @keyframes barfill{from{width:0}}
 .hit300{background:#55ccff}.hit100{background:#88ee55}.hit50{background:#ffcc22}.hitmiss{background:#ff4444}
 .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.timing-histogram{display:flex;align-items:end;gap:3px;height:72px;margin:8px 0}.timing-histogram i{flex:1;min-width:2px;background:#ff66aa;border-radius:3px 3px 0 0}.timing-histogram i.early{background:#66bbff}.timing-histogram i.late{background:#ff9ec7}.timing-legend{display:flex;justify-content:space-between;font-size:12px;opacity:.8}
 .stat-box{background:#1d1733;border-radius:20px;padding:14px;text-align:center;animation:screenin .5s both}
 .stat-box b{display:block;font-size:26px}.stat-box span{opacity:.8;font-size:13px;font-weight:800}
 #tutorial{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));background:rgba(10,7,20,.78)}
@@ -132,7 +133,7 @@ body.paused #help{display:block;position:absolute;left:0;right:0;bottom:14px;z-i
 <section id="statsScreen" class="card hidden"><h1>Stats</h1>
 <div class="stats-wrap"><div><div class="stats-grade" id="statsGrade">S</div>
 <p id="statsTitle" style="text-align:center;font-weight:900"></p></div>
-<div><div class="stats-grid" id="statsGrid"></div><div id="statsBars"></div></div></div>
+<div><div class="stats-grid" id="statsGrid"></div><div id="statsBars"></div><div id="timingSummary"></div></div></div>
 <h2>Lifetime (this device)</h2><div class="stats-grid" id="lifetimeGrid"></div>
 <p><button id="statsRetry" class="primary">Retry</button> <button id="statsBack">Song select</button> <button id="statsMenu">Main menu</button></p></section>
 
@@ -426,11 +427,20 @@ function renderStats(grade,acc,score,maxCombo){
   +box(maxCombo+'x','max combo')+box(grade,'grade');
  $('statsBars').innerHTML=countBars(counts).map(r=>
   `<div class="stat-row"><span style="width:52px">${r.label}</span><div class="bar"><i class="${r.className}" style="width:${r.percent}%"></i></div><span>${r.value}</span></div>`).join('');
+ const timing=mode==='standard'?state?.timingHistogram:null;
+ $('timingSummary').innerHTML=timing?renderTimingHistogram(timing):'';
  const life=lifetimeStats(parseStoredJson(localStorage,PORT_SCORES_KEY,{}));
  $('lifetimeGrid').innerHTML=box(life.plays,'plays')+box(life.maps,'maps scored')
   +box(formatScore(life.totalScore),'total score')+box(life.bestAccuracy.toFixed(2)+'%','best accuracy')
   +box(life.averageAccuracy.toFixed(2)+'%','average accuracy')+box(life.maxCombo+'x','best combo')
   +box('SS '+life.grades.SS+' · SSH '+life.grades.SSH+' · S '+life.grades.S+' · SH '+life.grades.SH+' · A '+life.grades.A,'top grades')}
+function renderTimingHistogram(hist){
+ const early=[...hist.early].reverse(),values=early.concat(hist.late);
+ const max=Math.max(1,...values);
+ const bars=values.map((v,i)=>{const earlySide=i<hist.early.length,bin=earlySide?hist.early.length-1-i:i-hist.early.length;
+  const centre=Math.round(hist.binSize/2+bin*hist.binSize);
+  return `<i class="${earlySide?'early':'late'}" title="${earlySide?'-':'+'}${centre} ms: ${v}" style="height:${Math.max(2,v/max*100)}%"></i>`}).join('');
+ return `<h3>Hit timing</h3><div class="timing-histogram">${bars}</div><div class="timing-legend"><span>Early</span><span>On time ${hist.onTime}</span><span>Late</span></div>`}
 function openLifetimeStats(){
  const life=lifetimeStats(parseStoredJson(localStorage,PORT_SCORES_KEY,{}));
  $('statsGrade').textContent=life.grades.SSH?'SSH':life.grades.SS?'SS':life.grades.SH?'SH':life.grades.S?'S':life.plays?'A':'-';

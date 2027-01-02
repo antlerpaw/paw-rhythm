@@ -1618,6 +1618,7 @@ export function createRhythmState(map,options={}){
   return{map,objects,difficulty,mods:difficulty.mods,scoreV2,
     speed:difficulty.speed,scoreMultiplier:difficulty.scoreMultiplier,
     combo:0,maxCombo:0,score:0,counts:{n300:0,n100:0,n50:0,nMiss:0},
+    timingHistogram:createTimingHistogram(),
     hp:100,failed:false,lives:difficulty.mods.includes('EZ')?2:0,judge:'',judgeAt:-9999,bursts:[],cursor:{x:256,y:192},
     held:false,finished:false,lastTime:null,startedAt:null,
     lastKeyChannel:null,singleTapChannel:null,heldKeyChannel:null,
@@ -1625,6 +1626,19 @@ export function createRhythmState(map,options={}){
     diffMult:difficultyMultiplier({hp:difficulty.hp,cs:difficulty.cs,
       od:difficulty.od,objectCount:map.objects.length,
       drainSeconds:map.durationMs/1000})};
+}
+// 10ms signed timing bins, centered on zero. Early is negative; late is positive.
+export function createTimingHistogram(binSize=10,maxMs=150){
+  const bins=Math.ceil(maxMs/binSize);
+  return{binSize,maxMs,early:Array(bins).fill(0),onTime:0,late:Array(bins).fill(0)};
+}
+export function recordTiming(histogram,errorMs){
+  if(!histogram||!Number.isFinite(errorMs))return histogram;
+  if(Math.abs(errorMs)<histogram.binSize/2){histogram.onTime++;return histogram}
+  const side=errorMs<0?histogram.early:histogram.late;
+  const index=Math.min(side.length-1,Math.floor((Math.abs(errorMs)-histogram.binSize/2)/histogram.binSize));
+  side[index]++;
+  return histogram;
 }
 // Relax, Autopilot and Autoplay are unranked at 0.00x: combo, counts and HP
 // still play out, but no score of any kind is earned, flat tick and
@@ -1770,6 +1784,7 @@ export function rhythmTap(st,time,x,y,auto=false,key=null){
   const j=d.targetPractice&&o.kind==='circle'
     ?targetPracticeJudge(Math.hypot(x-centre.x,y-centre.y),judgedR)
     :judgeCircle(time-o.time,d.od);
+  if(j.great>0)recordTiming(st.timingHistogram,time-o.time);
   if(o.kind==='circle'){o.state='done';award(st,j.great,time,{object:o});return j.label}
   o.state='sliding';o.headHit=j.great>0;st.held=true;
   const off=objectOffset(time,o,d,{x,y});
