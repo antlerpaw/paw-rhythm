@@ -64,6 +64,21 @@ test('player data JSON round-trips settings and score history',()=>{
  const scores={'standard|Example|Hard|HD':[{score:12345,accuracy:98.25,grade:'S',maxCombo:42,date:1700000000000}]};
  assert.deepEqual(importPlayerData(exportPlayerData(settings,scores)),{settings,scores});
 });
+test('player data backs up favourites and keeps older backups compatible',()=>{
+ const settings=normalizePortSettings({}),scores={};
+ const favorite='["imported","Song","Artist","Mapper","Hard",0]';
+ const backup=exportPlayerData(settings,scores,[favorite,favorite]);
+ assert.equal(JSON.parse(backup).version,2);
+ assert.deepEqual(importPlayerData(backup),{settings,scores,favorites:[favorite]});
+ assert.deepEqual(importPlayerData(exportPlayerData(settings,scores,[])).favorites,[]);
+ assert.equal(Object.hasOwn(importPlayerData(exportPlayerData(settings,scores)),'favorites'),false);
+ const invalid=JSON.parse(backup);
+ for(const value of [null,[42],[''],['x'.repeat(4097)],Array(10001).fill('x')]){
+  assert.throws(()=>importPlayerData(JSON.stringify({...invalid,favorites:value})),/favorites is invalid/);
+  assert.throws(()=>exportPlayerData(settings,scores,value),/favorites is invalid/);
+ }
+ assert.throws(()=>importPlayerData(JSON.stringify({...invalid,favorites:undefined})),/missing field/);
+});
 test('player data importer explicitly rejects broken JSON, unknown fields, and invalid scores',()=>{
  assert.throws(()=>importPlayerData('{'),SyntaxError);
  const base=JSON.parse(exportPlayerData(normalizePortSettings({}),{}));

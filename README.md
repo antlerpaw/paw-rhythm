@@ -17,8 +17,8 @@ uploaded.
 
 - Song select has local favourites: add or remove the selected difficulty,
   then filter the library to favourites while still using search. Favourites
-  survive reloads on this device; the existing player data export does not
-  include them. Identity uses source, title, artist, creator, difficulty
+  survive reloads on this device and are included in player data exports.
+  Importing a newer backup replaces favourites; older backups leave them intact. Identity uses source, title, artist, creator, difficulty
   and native mode, so maps with identical metadata share a favourite.
   PL: ulubione poziomy, filtr laczy sie z wyszukiwaniem; zapis lokalny.
 

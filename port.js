@@ -93,14 +93,18 @@ function validateScore(value,label){
  if(!Number.isFinite(value.date)||value.date<0)throw new TypeError(`${label}.date is invalid`);
  if(typeof value.grade!=='string'||!value.grade.length||value.grade.length>8)throw new TypeError(`${label}.grade is invalid`);
 }
-export function exportPlayerData(settings, scores){
+function validateFavorites(value){
+ if(!Array.isArray(value)||value.length>10000||value.some(key=>typeof key!=='string'||!key.length||key.length>4096))throw new TypeError('favorites is invalid');
+}
+export function exportPlayerData(settings, scores, favorites){
  const cleanSettings=normalizePortSettings(settings);validateSettings(cleanSettings);
  if(!scores||typeof scores!=='object'||Array.isArray(scores))throw new TypeError('scores must be an object');
  for(const [key,rows] of Object.entries(scores)){
   if(!key||key.length>512||!Array.isArray(rows)||rows.length>100)throw new TypeError(`scores.${key} is invalid`);
   rows.forEach((row,i)=>validateScore(row,`scores.${key}[${i}]`));
  }
- const text=JSON.stringify({format:'paw-rhythm-player-data',version:PORT_DATA_VERSION,settings:cleanSettings,scores});
+ if(favorites!==undefined)validateFavorites(favorites);
+ const text=JSON.stringify({format:'paw-rhythm-player-data',version:favorites===undefined?PORT_DATA_VERSION:2,settings:cleanSettings,scores,...(favorites===undefined?{}:{favorites:[...new Set(favorites)]})});
  if(new TextEncoder().encode(text).byteLength>PLAYER_DATA_MAX_BYTES)throw new RangeError('Player data file exceeds size limit');
  return text;
 }
@@ -108,13 +112,14 @@ export function importPlayerData(text){
  if(typeof text!=='string')throw new TypeError('Player data must be text');
  if(new TextEncoder().encode(text).byteLength>PLAYER_DATA_MAX_BYTES)throw new RangeError('Player data file exceeds size limit');
  let data;try{data=JSON.parse(text)}catch{throw new SyntaxError('Player data is not valid JSON')}
- exactKeys(data,['format','version','settings','scores'],'player data');
- if(data.format!=='paw-rhythm-player-data'||data.version!==PORT_DATA_VERSION)throw new TypeError('Unsupported player data format or version');
+ if(!data||data.format!=='paw-rhythm-player-data'||![PORT_DATA_VERSION,2].includes(data.version))throw new TypeError('Unsupported player data format or version');
+ exactKeys(data,data.version===2?['format','version','settings','scores','favorites']:['format','version','settings','scores'],'player data');
+ if(data.version===2)validateFavorites(data.favorites);
  validateSettings(data.settings);
  if(!data.scores||typeof data.scores!=='object'||Array.isArray(data.scores))throw new TypeError('scores must be an object');
  const keys=Object.keys(data.scores);if(keys.length>10000)throw new RangeError('Too many score groups');
  for(const key of keys){const rows=data.scores[key];if(!key||key.length>512||!Array.isArray(rows)||rows.length>100)throw new TypeError(`scores.${key} is invalid`);rows.forEach((row,i)=>validateScore(row,`scores.${key}[${i}]`))}
- return{settings:{...data.settings},scores:Object.fromEntries(keys.map(k=>[k,data.scores[k].map(row=>({...row}))]))};
+ return{settings:{...data.settings},scores:Object.fromEntries(keys.map(k=>[k,data.scores[k].map(row=>({...row}))])),...(data.version===2?{favorites:[...new Set(data.favorites)]}:{})};
 }
 export function editorObject(kind,x,y,time,endTime){return{kind,x:Math.round(x),y:Math.round(y),time:Math.round(time),endTime:endTime?Math.round(endTime):undefined}}
 export function exportOsu({title='Paw Rhythm Edit',artist='Antler and Paw Labs',creator='cwel',version='Normal',bpm=120,objects=[],mode=0}={}){
