@@ -15,6 +15,13 @@ uploaded.
 
 ## News
 
+- Song select has local favourites: add or remove the selected difficulty,
+  then filter the library to favourites while still using search. Favourites
+  survive reloads on this device; the existing player data export does not
+  include them. Identity uses source, title, artist, creator, difficulty
+  and native mode, so maps with identical metadata share a favourite.
+  PL: ulubione poziomy, filtr laczy sie z wyszukiwaniem; zapis lokalny.
+
 - Audio / input calibration in Settings: listen to two count-in clicks,
   then tap along to eight clicks with the button or Space. At least five
   taps are needed; the median timing suggests a universal offset which
